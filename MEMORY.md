@@ -31,18 +31,25 @@ und der Film Bild für Bild exportierbar, mit demselben Bild bei jedem Lauf.
 Ein `setTimeout` in einer Szene bricht genau das, und man sieht es erst im
 Export. Der Vertrag steht in `film/LIESMICH_Szenen.md`.
 
-**Der Sprechtext steht zweimal — im Drehbuch und in der Szene — und das
-Sprecher-Skript bricht ab, wenn beide auseinanderlaufen.** Das Drehbuch ist
-das, was ein Mensch liest und einspricht; die Szene ist das, was läuft.
+**Der Sprechtext steht zweimal — im Drehbuch und in der Szene — und die
+Taktprobe meldet, wenn beide auseinanderlaufen.** Das Drehbuch ist das, was
+ein Mensch liest und einspricht; die Szene ist das, was läuft.
 
-**Nicht im Repository:** der Export, die zwei eingebetteten Videos und die
-Computerstimme (`.gitignore`, rund 180 MB, neu erzeugbar). Eine echte
-Sprecheraufnahme wäre Quelle und käme hinein.
+**Der Film ist stumm, der Text läuft als Untertitel. Keine Computerstimme.**
+Bernd, 2026-11-21, nach dem ersten Anhören: „mach eine menschliche echte
+stimme oder gar nicht". Die Stimme von macOS war als Platzhalter gedacht und
+ist als Filmton verworfen — auch keine bessere künstliche ohne neue
+Entscheidung. `werkzeug/sprecher.mjs` spricht nur noch als Taktprobe nach
+`ausgabe/taktprobe/`; in `film/ton/` liegt allein, was ein Mensch
+eingesprochen hat, und das ist Quelle.
+
+**Nicht im Repository:** der Export und die zwei eingebetteten Videos
+(`.gitignore`, rund 160 MB, neu erzeugbar).
 
 **Offen, bevor der Film jemand Neuem gezeigt wird:** fachliche Abnahme (die
 3D-Animation zeigt einen älteren CAD-Stand mit 20 statt 18 Fächern, der
 Bewegungsablauf ist eine vereinfachte Darstellung, das Zielbild ist am
-Bildschirm retuschiert), eine echte Stimme, und die Entscheidung, wie der
+Bildschirm retuschiert), wer den Text einspricht, und die Entscheidung, wie der
 Film in die Kachel kommt — ein Video unter `medien/` wandert in jede
 Sicherung mit. Die Checkliste ist eine Arbeitsunterlage, kein Rechtsrat;
 Rechtsform, Kollektivvertrag und Art des Praktikums sind dort offene Fragen.

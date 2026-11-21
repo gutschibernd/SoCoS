@@ -42,8 +42,8 @@ Am Szenenbeginn blendet der Abspieler 0,4 s weich über das Schlussbild der vori
 ## Ton
 
 - Ohne Feld `ton` gilt `ton/<kennung>.m4a`; fehlt die Datei, läuft die Szene stumm (Konsole: nur Information). Der Abspieler spielt sie synchron zur Szenenzeit; Taste **T** oder Knopf schaltet stumm, `?ton=0` startet stumm.
-- Derzeit liegt dort eine **Platzhalter-Stimme (Computer)**, neu erzeugt mit `node werkzeug/sprecher.mjs [--szene <kennung>]` (aus dem Ordner `einschulung`) — ersetzt nur Dateien, die es selbst erzeugt hat (Merkdatei `<kennung>.computer`); eine echte Aufnahme bleibt liegen, außer mit `--ueberschreiben`.
-- **Echte Aufnahme einsetzen:** `film/ton/<kennung>.m4a` ersetzen (AAC, 48 kHz). Länge = Szenendauer, jede Zeile beginnt bei ihrem „ab“ — sonst laufen Wort und Bild auseinander. Export nimmt sie ohne weiteres Zutun mit.
+- **Derzeit liegt dort nichts, der Film ist stumm.** Keine Computerstimme im Film (Bernd, 2026-11-21: echte Stimme oder gar keine); `werkzeug/sprecher.mjs` schreibt seine Taktprobe deshalb nach `ausgabe/taktprobe/`.
+- **Echte Aufnahme einsetzen:** `film/ton/<kennung>.m4a` ablegen (AAC, 48 kHz). Länge = Szenendauer, jede Zeile beginnt bei ihrem „ab“ — sonst laufen Wort und Bild auseinander. Export nimmt sie ohne weiteres Zutun mit.
 
 ## Sicherheitszonen
 

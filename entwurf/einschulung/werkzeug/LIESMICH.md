@@ -7,7 +7,7 @@ cd /Users/bernd/Documents/GitHub/SoCoS/entwurf/einschulung
 node werkzeug/export.mjs                                # ganzer Film → ausgabe/Sopharmis_Einschulung_<Stand>.mp4
 node werkzeug/standbild.mjs --t 1,5,9.5 --ausgabe ausgabe/pruef.png    # → pruef_01.png …
 node werkzeug/kontaktbogen.mjs                          # je Szene → ausgabe/kontaktbogen/<nn>_<kennung>.png
-node werkzeug/sprecher.mjs                              # Platzhalter-Stimme → film/ton/<kennung>.m4a (je Szene)
+node werkzeug/sprecher.mjs                              # Taktprobe mit Computerstimme → ausgabe/taktprobe/ (nie in den Film)
 ```
 
 **export.mjs** — `--fps 30` · `--von S --bis S` · `--szene KENNUNG` (von/bis zählen dann ab Szenenbeginn) · `--untertitel an|aus` (Standard an: eingebrannt, solange es keine Sprecherstimme gibt) · `--ausgabe PFAD` · `--arbeiter 4` (parallele Chromes; Abschnitte auf ganze Bilder, Teile werden ohne Neukodierung zusammengefügt). H.264, yuv420p, BT.709, CRF 18, +faststart. Ton: `ton:` der Szene, ohne Angabe `ton/<kennung>.m4a`; liegt die Datei unter `film/`, kommt sie als AAC an ihren Szenenbeginn (auf die Szenenlänge beschnitten); sonst stumm (gewarnt wird nur bei ausdrücklich genannter, fehlender Datei).
@@ -16,7 +16,7 @@ node werkzeug/sprecher.mjs                              # Platzhalter-Stimme →
 
 **kontaktbogen.mjs** — ein Bild alle `--abstand 3` s (erstes nach der Blende bei 0,5 s, letztes = Schlussbild), 480×270, `--spalten 4` · `--szene KENNUNG` · `--gesamt` (zusätzlich `00_film.png`) · `--ausgabe ORDNER`.
 
-**sprecher.mjs** — Platzhalter-Stimme mit macOS `say` (braucht keinen Chrome). Liest den `sprechtext` aus den Szenendateien, gleicht ihn mit `Drehbuch.md` ab, legt jede Zeile an ihr „ab“, gleicht die Lautheit an (−18 LUFS) und schreibt je Szene `film/ton/<kennung>.m4a` (AAC, 48 kHz, Länge = Szenendauer). Passt eine Zeile nicht vor die nächste (0,15 s Luft), wird sie bis 15 % schneller gesprochen; reicht das nicht, steht sie am Ende unter „Passt nicht“ — abgeschnitten wird nichts. `--szene KENNUNG` · `--stimme Anna` · `--tempo 160` (Wörter/min). Aussprache-Ersatz (gilt nur fürs Sprechen) oben im Skript. Ganzer Film ≈ 1 min. Ersetzt nur Tondateien, die es selbst erzeugt hat (Merkdatei `film/ton/<kennung>.computer`); eine echte Aufnahme bleibt liegen, außer mit `--ueberschreiben`. Endet mit Fehlercode, wenn „Passt nicht“ nicht leer ist.
+**sprecher.mjs** — Taktprobe mit macOS `say` (braucht keinen Chrome); als Filmton ist die Computerstimme verworfen (Bernd, 2026-11-21), in `film/ton/` liegt nur eine echte Aufnahme. Liest den `sprechtext` aus den Szenendateien, gleicht ihn mit `Drehbuch.md` ab, legt jede Zeile an ihr „ab“, gleicht die Lautheit an (−18 LUFS) und schreibt je Szene `ausgabe/taktprobe/<kennung>.m4a` (AAC, 48 kHz, Länge = Szenendauer). Passt eine Zeile nicht vor die nächste (0,15 s Luft), wird sie bis 15 % schneller gesprochen; reicht das nicht, steht sie am Ende unter „Passt nicht“ — abgeschnitten wird nichts. `--szene KENNUNG` · `--stimme Anna` · `--tempo 160` (Wörter/min). Aussprache-Ersatz (gilt nur fürs Sprechen) oben im Skript. Ganzer Film ≈ 1 min. Endet mit Fehlercode, wenn „Passt nicht“ nicht leer ist.
 
 Export, Standbild, Kontaktbogen: `--film PFAD` nimmt ein anderes `film.html` (z. B. eine Testkopie).
 

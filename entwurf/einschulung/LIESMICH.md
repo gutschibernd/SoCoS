@@ -5,8 +5,8 @@ Praktikanten. Noch nicht in SoCoS eingebaut.
 
 | Was | Wo |
 |---|---|
-| Film als Datei (9:23 min, Untertitel eingebrannt, Platzhalter-Stimme) | `ausgabe/Sopharmis_Einschulung_2026-11-21.mp4` |
-| Film zum Durchklicken (Kapitel anspringen, Ton und Untertitel schalten) | `film.html` — Doppelklick, in Chrome |
+| Film als Datei (9:23 min, ohne Ton, Untertitel eingebrannt) | `ausgabe/Sopharmis_Einschulung_2026-11-21.mp4` |
+| Film zum Durchklicken (Kapitel anspringen, Untertitel schalten) | `film.html` — Doppelklick, in Chrome |
 | Text und Bildfolge aller 12 Szenen | `Drehbuch.md` |
 | Checkliste „Unterschriften und Nachweise" für die Geschäftsführung | `checkliste/Unterschriften_Checkliste.pdf` (Quelle `.md`, Druckfassung `.html`) |
 | Woher die Aussagen stammen | `material/01_firma_produkt.md`, `material/02_elektronik_kabelbaum.md` |
@@ -18,9 +18,9 @@ Jede Szene trägt ihr eigenes Datum — das Datum der Quelle, nicht das Baudatum
 
 1. Szene ändern: `film/szenen/<kennung>.js` (Text im Feld `sprechtext`, Bild im
    Feld `html`) und dort `stand: "JJJJ-MM-TT"` nachziehen.
-2. Denselben Satz in `Drehbuch.md` ändern — das Sprecher-Skript bricht ab, wenn
-   beide auseinanderlaufen.
-3. Stimme und Film neu erzeugen:
+2. Denselben Satz in `Drehbuch.md` ändern — die Taktprobe meldet, wenn beide
+   auseinanderlaufen.
+3. Takt prüfen (passt jeder Satz in seine Lücke?) und Film neu erzeugen:
 
 ```sh
 cd ~/Documents/GitHub/SoCoS/entwurf/einschulung
@@ -32,10 +32,10 @@ Der Stand des ganzen Films und die Reihenfolge der Szenen stehen in
 `film/ablauf.js`. Wie eine Szene gebaut ist: `film/LIESMICH_Szenen.md`.
 Die Werkzeuge: `werkzeug/LIESMICH.md`.
 
-## Nach dem Auschecken fehlen drei Dinge
+## Nach dem Auschecken fehlen zwei Dinge
 
-Der Export, die zwei eingebetteten Videos und die Computerstimme liegen nicht
-im Repository (`.gitignore`): zusammen rund 180 MB, alle neu erzeugbar.
+Der Export und die zwei eingebetteten Videos liegen nicht im Repository
+(`.gitignore`): zusammen rund 160 MB, beide neu erzeugbar.
 
 ```sh
 cd ~/Documents/GitHub/SoCoS/entwurf/einschulung
@@ -44,7 +44,6 @@ cd ~/Documents/GitHub/SoCoS/entwurf/einschulung/film/quellen/funktion3d
 node render.mjs film ../../bilder/funktion3d.mp4
 node render.mjs anker ../../szenen/funktion3d.js
 cd ~/Documents/GitHub/SoCoS/entwurf/einschulung
-node werkzeug/sprecher.mjs
 node werkzeug/export.mjs --arbeiter 6
 ```
 
@@ -53,13 +52,17 @@ node werkzeug/export.mjs --arbeiter 6
 Ohne die beiden Videos bleiben die Szenen „Blick ins Innere" und
 „Hardwareaufbau" leer, der Rest läuft.
 
-## Echte Stimme statt Computerstimme
+## Der Film ist stumm — bis ein Mensch einspricht
 
-Je Szene eine Aufnahme als `film/ton/<kennung>.m4a` ablegen (so lang wie die
-Szene, jede Zeile beginnt bei ihrem „ab" aus dem Drehbuch) und die Merkdatei
-`<kennung>.computer` daneben löschen. Danach neu exportieren — und in der
-`.gitignore` des Repositories die Zeile `entwurf/einschulung/film/ton/`
-streichen: Eine echte Aufnahme ist Quelle und gehört mit hinein.
+**Keine Computerstimme im Film** (Bernd, 2026-11-21: echte Stimme oder gar
+keine). Der Text läuft als Untertitel.
+
+Wer einspricht: je Szene eine Aufnahme als `film/ton/<kennung>.m4a` ablegen
+(so lang wie die Szene, jede Zeile beginnt bei ihrem „ab" aus dem Drehbuch),
+neu exportieren, mit committen. Der Export nimmt sie ohne weiteres Zutun mit.
+
+`werkzeug/sprecher.mjs` spricht den Text weiter mit der Computerstimme — nur
+als Taktprobe nach `ausgabe/taktprobe/`, nie in den Film.
 
 ## Was vor der Weitergabe noch jemand ansehen muss
 

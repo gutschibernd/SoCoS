@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Erzeugt die Platzhalter-Sprecherstimme: je Szene film/ton/<kennung>.m4a,
-// gesprochen von der Computerstimme von macOS (`say`).
+// Taktprobe: spricht den Text jeder Szene mit der Computerstimme von macOS
+// (`say`) und misst, ob jede Zeile in ihre Lücke passt.
 //
-// Wozu: Tempo und Bild-zu-Wort-Passung lassen sich erst beurteilen, wenn man
-// den Text hört. Bis ein Mensch einspricht, steht diese Stimme an seiner
-// Stelle. Jede Zeile beginnt genau bei ihrem „ab“ — so liegt die Aufnahme
-// so, wie später auch die echte liegen soll.
+// Die Tondateien landen in ausgabe/taktprobe/, NICHT in film/ton/: Die
+// Computerstimme ist als Filmton verworfen (Bernd, 2026-11-21: echte Stimme
+// oder gar keine). In film/ton/ liegt deshalb nur, was ein Mensch
+// eingesprochen hat — sonst nähme der Export die Probe wieder mit.
 //
 // Ohne npm-Pakete: macOS `say`, ffmpeg/ffprobe, Node ≥ 22.
 import { execFile } from "node:child_process";
@@ -20,6 +20,7 @@ import vm from "node:vm";
 const fuehreAus = promisify(execFile);
 const PROJEKT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const FILM = join(PROJEKT, "film");
+const PROBE = join(PROJEKT, "ausgabe", "taktprobe");
 
 // ---------- Aussprache ----------
 // Gilt nur fürs Sprechen; der Untertitel bleibt, wie er im sprechtext steht.
@@ -144,13 +145,13 @@ function vergleiche(szenen, drehbuch) {
 }
 
 // ---------- Schutz echter Aufnahmen ----------
-// Neben jede erzeugte Tondatei kommt film/ton/<kennung>.computer mit der
+// Neben jede erzeugte Tondatei kommt ausgabe/taktprobe/<kennung>.computer mit der
 // Prüfsumme der Datei. Überschrieben wird nur, was diese Merkdatei trägt und
 // noch genau so aussieht. Die Prüfsumme statt einer leeren Merkdatei: Wer eine
 // echte Aufnahme an die Stelle legt, denkt kaum daran, die Merkdatei zu
 // löschen — und dann ginge die Aufnahme beim nächsten Lauf verloren.
-const tonDatei = (kennung) => join(FILM, "ton", `${kennung}.m4a`);
-const merkDatei = (kennung) => join(FILM, "ton", `${kennung}.computer`);
+const tonDatei = (kennung) => join(PROBE, `${kennung}.m4a`);
+const merkDatei = (kennung) => join(PROBE, `${kennung}.computer`);
 const pruefsumme = (datei) => createHash("sha256").update(readFileSync(datei)).digest("hex");
 
 function vonHierErzeugt(kennung) {
@@ -162,7 +163,7 @@ function vonHierErzeugt(kennung) {
 
 function merke(kennung) {
   writeFileSync(merkDatei(kennung), `${pruefsumme(tonDatei(kennung))}\n` +
-    `Platzhalter-Stimme, erzeugt von werkzeug/sprecher.mjs. Diese Datei löschen, wer eine echte Aufnahme einlegt.\n`);
+    `Taktprobe, erzeugt von werkzeug/sprecher.mjs — kein Filmton.\n`);
 }
 
 // ---------- Ton ----------
@@ -282,7 +283,7 @@ async function main() {
   const uebersprungen = o.ueberschreiben ? [] : szenen.filter((s) => !vonHierErzeugt(s.kennung)).map((s) => s.kennung);
   szenen = szenen.filter((s) => !uebersprungen.includes(s.kennung));
   for (const k of uebersprungen)
-    console.error(`  ${k}: echte Aufnahme vorhanden — übersprungen (film/ton/${k}.m4a stammt nicht von hier; --ueberschreiben ersetzt sie)`);
+    console.error(`  ${k}: echte Aufnahme vorhanden — übersprungen (ausgabe/taktprobe/${k}.m4a stammt nicht von hier; --ueberschreiben ersetzt sie)`);
 
   const tmp = mkdtempSync(join(tmpdir(), "film-sprecher-"));
   const bericht = [], passtNicht = [], laengen = [];
@@ -317,7 +318,7 @@ async function main() {
 
   console.log("\nLänge der Tondateien:");
   for (const l of laengen.sort((a, b) => reihe.get(a.kennung) - reihe.get(b.kennung)))
-    console.log(`  film/ton/${l.kennung}.m4a  ${z2(l.ist)} s${Math.abs(l.ist - l.soll) > 0.05 ? `  ≠ Szenendauer ${l.soll} s` : ""}`);
+    console.log(`  ausgabe/taktprobe/${l.kennung}.m4a  ${z2(l.ist)} s${Math.abs(l.ist - l.soll) > 0.05 ? `  ≠ Szenendauer ${l.soll} s` : ""}`);
 
   console.log(`\nPasst nicht: ${passtNicht.length ? "" : "keine"}`);
   for (const p of passtNicht)
