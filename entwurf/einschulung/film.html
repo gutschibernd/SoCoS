@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Einschulung bei Sopharmis</title>
+<link rel="stylesheet" href="film/kern.css">
+</head>
+<body>
+<!-- Der Abspieler. Szenen kommen aus film/szenen/, ihre Reihenfolge aus
+     film/ablauf.js. Kein eingebettetes Skript: alles liegt als Datei daneben,
+     damit der Film per Doppelklick über file:// läuft. -->
+<div id="rahmen">
+  <div id="buehne">
+    <div id="szenen"></div>
+
+    <header id="kopf">
+      <img class="hell" src="film/bilder/sopharmis_wortmarke_dunkel.svg" alt="Sopharmis">
+      <img class="weiss" src="film/bilder/sopharmis_wortmarke_weiss.svg" alt="Sopharmis">
+      <span id="kapitel"></span>
+      <span id="stand"></span>
+    </header>
+
+    <div id="untertitel"><span></span></div>
+
+    <!-- Sicherheitszonen (Taste R): oben 110 px Kopf, unten 150 px Untertitel -->
+    <div id="raster" hidden>
+      <div class="zone oben">frei für Kopf · 110 px</div>
+      <div class="zone unten">frei für Untertitel · 150 px</div>
+      <div class="seite links"></div><div class="seite rechts"></div><div class="seite mitte"></div>
+    </div>
+
+    <button id="start" type="button" aria-label="Abspielen">
+      <svg viewBox="0 0 24 24"><path d="M6 3.5v17l14-8.5z" fill="currentColor"/></svg>
+    </button>
+  </div>
+</div>
+
+<div id="leiste">
+  <button id="knopf-spielen" type="button" title="Abspielen / Pause (Leertaste)" aria-label="Abspielen">
+    <svg class="zeichen-spielen" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>
+    <svg class="zeichen-pause" viewBox="0 0 24 24" hidden><path d="M8 5v14M16 5v14"/></svg>
+  </button>
+  <div id="spur" role="slider" aria-label="Zeitleiste" tabindex="-1">
+    <div class="bahn"></div><div class="gelaufen"></div><div class="knopf"></div>
+  </div>
+  <span id="zeit">0:00 / 0:00</span>
+  <button id="knopf-kapitel" type="button" title="Kapitel" aria-label="Kapitel">
+    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+  </button>
+  <button id="knopf-untertitel" type="button" title="Untertitel an/aus (U)" aria-pressed="true">UT</button>
+  <span id="hinweis-ton">Platzhalter-Stimme (Computer)</span>
+  <button id="knopf-ton" type="button" title="Ton an/aus (T)" aria-label="Ton" aria-pressed="true">
+    <svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wellen" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="stumm" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+  </button>
+  <button id="knopf-vollbild" type="button" title="Vollbild (F)" aria-label="Vollbild">
+    <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+  </button>
+</div>
+<div id="kapitelliste" hidden></div>
+
+<script src="film/ablauf.js"></script>
+<script src="film/kern.js"></script>
+</body>
+</html>

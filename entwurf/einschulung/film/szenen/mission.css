@@ -1,0 +1,67 @@
+/* Szene 03 · Woran wir arbeiten. Jede Regel beginnt mit .szene-mission, eigene
+   @keyframes heißen mission-…. Alle Lagen in Bühnenpixeln (1920 × 1080).
+   Eine Strichstärke für alle Linien: 4 px. Tinte zeichnet die Dinge (Häuser,
+   Zeichen), Petrol die Menschen und das, was sich bewegt. */
+
+.szene-mission .mi-phase{position:absolute;inset:0}
+.szene-mission .mi-phase > *{position:absolute}
+.szene-mission .mi-flaeche{left:0;top:0;width:1920px;height:1080px;overflow:visible}
+.szene-mission .linie{fill:none;stroke:var(--tinte);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.szene-mission .linie.mi-akzent{stroke:var(--petrol)}
+
+/* A · drei Satzteile */
+.szene-mission .mi-a-etikett{left:325px;top:248px}
+.szene-mission .mi-satz{left:495px;white-space:nowrap}
+.szene-mission .mi-zeiger{transform-box:view-box;transform-origin:385px 550px;
+  animation:mission-uhr 2.4s linear var(--ab) both}
+/* 100° statt 240°: Der Zeiger soll laufen, nicht kreisen („Bewegung ruhig“). */
+@keyframes mission-uhr{from{transform:rotate(0)}to{transform:rotate(100deg)}}
+
+/* B · zwei Häuser */
+.szene-mission .mi-b-etikett{left:112px;top:170px}
+.szene-mission .mi-boden{fill:none;stroke:var(--linie);stroke-width:4;stroke-linecap:round}
+.szene-mission .linie.mi-band{stroke:var(--petrol-hell)}
+/* Laufende Punkte: kurze Striche mit runden Enden ergeben Punkte; der
+   Versatz läuft endlos, der Abspieler stellt ihn wie jede Animation. */
+.szene-mission .mi-fluss{fill:none;stroke:var(--petrol);stroke-width:8;stroke-linecap:round;stroke-dasharray:.1 26;
+  animation:mission-fluss .9s linear var(--ab) infinite both}
+@keyframes mission-fluss{from{stroke-dashoffset:0}to{stroke-dashoffset:-26.1}}
+.szene-mission .mi-b-text{top:724px;width:760px;margin-left:-380px;text-align:center;display:flex;flex-direction:column;gap:4px}
+.szene-mission .mi-gross{font-family:var(--schrift-kopf);font-weight:700;font-size:var(--g-titel);line-height:1.1}
+
+/* C · Zeitstrahl */
+.szene-mission .mi-achse{fill:none;stroke:var(--linie);stroke-width:4;stroke-linecap:round}
+.szene-mission .mi-spanne{fill:var(--mint)}
+.szene-mission .linie.mi-lauf,.szene-mission .linie.mi-knoten{stroke:var(--petrol)}
+.szene-mission .mi-c .linie{stroke:var(--petrol)}
+.szene-mission .mi-punkt{fill:var(--petrol)}
+.szene-mission .mi-ort{left:1200px;width:600px;top:326px;text-align:center;font-family:var(--schrift-kopf);font-weight:700;
+  font-size:var(--g-zahl);line-height:1;color:var(--petrol-text)}
+.szene-mission .mi-station{top:566px;width:640px;margin-left:-320px;white-space:nowrap;text-align:center;display:flex;flex-direction:column;gap:8px}
+.szene-mission .mi-datum{font-family:var(--schrift-kopf);font-weight:700;font-size:var(--g-titel);line-height:1.1;font-variant-numeric:tabular-nums}
+
+.szene-mission .mi-klein{font-size:var(--g-mikro);color:var(--gedaempft)}
+
+/* D · Team */
+/* Die Überschrift steht über dem Foto (vorher über der Beirat-Spalte, die
+   sich dadurch wie ein Teil des Gründungsteams las). Das Foto verliert dafür
+   unten 80 px; seine Unterkante und die Namen bleiben, wo sie waren. */
+.szene-mission .mi-foto{left:112px;top:230px;width:960px;height:560px;border-radius:var(--kante);overflow:hidden;
+  background:var(--bildgrund)}
+/* Ausschnitt: das Foto ohne leere Wand links und rechts, damit die drei
+   Personen groß genug für ihre Namen stehen. Die Lagen der Namen unten
+   (300 / 571 / 862 px) hängen an genau diesem Ausschnitt. */
+.szene-mission .mi-foto img{position:absolute;left:-120px;top:-113px;width:1130px;height:auto;max-width:none;
+  transform-origin:50% 75%;will-change:transform;animation:mission-heran 9.2s linear 26.5s both}   /* endet 0,8 s vor Szenenende */
+@keyframes mission-heran{from{transform:scale(1)}to{transform:scale(1.035)}}
+.szene-mission .mi-name{top:824px;width:400px;margin-left:-200px;display:flex;flex-direction:column;align-items:center;
+  white-space:nowrap}   /* zentriert über margin, nicht transform: von-unten belegt transform */
+.szene-mission .mi-name span:first-child{font-size:var(--g-text);font-weight:600;line-height:1.25}
+.szene-mission .mi-d-titel{left:112px;top:140px}
+.szene-mission .mi-rolle{left:1132px;display:flex;flex-direction:column;gap:0}
+.szene-mission .mi-rolle .untertitel{color:var(--tinte)}
+.szene-mission .mi-rolle .titel{color:var(--petrol-text)}
+.szene-mission .mi-beirat-kopf{left:1132px;top:298px;white-space:nowrap}
+.szene-mission .mi-beirat-kopf span{font-size:var(--g-untertitel)}
+.szene-mission .mi-d .linie{stroke:var(--petrol)}
+.szene-mission .mi-fach{left:1176px;font-size:var(--g-text);line-height:40px}

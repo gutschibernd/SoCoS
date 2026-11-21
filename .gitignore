@@ -42,3 +42,11 @@ protokolle/
 # Dateien daneben — 2,6 MB, die sich bei jedem Neubau ändern.
 entwurf/redesign/socos-ui-entwuerfe.html
 entwurf/redesign/verworfen/
+
+# Einschulungsfilm: Was groß ist und sich aus den Quellen neu erzeugen lässt,
+# bleibt draußen — der fertige Export, die beiden eingebetteten Videos und die
+# Computerstimme. Wie man sie neu erzeugt, steht in entwurf/einschulung/LIESMICH.md.
+# Kommt eine echte Sprecheraufnahme, ist sie Quelle: dann die ton-Zeile streichen.
+entwurf/einschulung/ausgabe/
+entwurf/einschulung/film/bilder/*.mp4
+entwurf/einschulung/film/ton/

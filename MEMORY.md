@@ -7,6 +7,46 @@ betrifft.
 
 ---
 
+## 2026-11-21 — Einschulung: Film und Checkliste als Entwurf, noch nicht eingebaut
+
+**Bernd:** Für die Kachel „Einschulung" unter Praktikanten ein animiertes
+Video — Produkt, Hardwareaufbau, Elektronik und Kabelbaum, wohin wir wollen,
+Stand der Dinge — und für die Geschäftsführung eine Checkliste, was neue
+Leute unterschreiben müssen. „Ich schreibe auch immer ein Datum vom Stand
+dazu, weil das wird sich natürlich viel ändern."
+
+**Alles liegt unter `entwurf/einschulung/`, die Kachel ist weiter eine
+Leerstelle.** Der Film ist kein Teil der Anwendung: eine eigenständige
+HTML-Seite (`film.html`), die per Doppelklick läuft, und ein MP4 daraus.
+Einstieg: `entwurf/einschulung/LIESMICH.md`.
+
+**Jede Szene trägt ihr eigenes Datum — das der Quelle, nicht das Baudatum.**
+Ändert sich etwas, wird eine Szene und ihr `stand` geändert, nicht der Film.
+Darum ist er kein geschnittenes Video, sondern zwölf Szenendateien: Ein
+Video müsste man für eine geänderte Jahreszahl neu schneiden.
+
+**Die ganze Bewegung sind CSS-Animationen, die der Abspieler anhält und über
+`currentTime` stellt.** Nichts läuft frei. Nur so ist jede Stelle anspringbar
+und der Film Bild für Bild exportierbar, mit demselben Bild bei jedem Lauf.
+Ein `setTimeout` in einer Szene bricht genau das, und man sieht es erst im
+Export. Der Vertrag steht in `film/LIESMICH_Szenen.md`.
+
+**Der Sprechtext steht zweimal — im Drehbuch und in der Szene — und das
+Sprecher-Skript bricht ab, wenn beide auseinanderlaufen.** Das Drehbuch ist
+das, was ein Mensch liest und einspricht; die Szene ist das, was läuft.
+
+**Nicht im Repository:** der Export, die zwei eingebetteten Videos und die
+Computerstimme (`.gitignore`, rund 180 MB, neu erzeugbar). Eine echte
+Sprecheraufnahme wäre Quelle und käme hinein.
+
+**Offen, bevor der Film jemand Neuem gezeigt wird:** fachliche Abnahme (die
+3D-Animation zeigt einen älteren CAD-Stand mit 20 statt 18 Fächern, der
+Bewegungsablauf ist eine vereinfachte Darstellung, das Zielbild ist am
+Bildschirm retuschiert), eine echte Stimme, und die Entscheidung, wie der
+Film in die Kachel kommt — ein Video unter `medien/` wandert in jede
+Sicherung mit. Die Checkliste ist eine Arbeitsunterlage, kein Rechtsrat;
+Rechtsform, Kollektivvertrag und Art des Praktikums sind dort offene Fragen.
+
 ## 2026-11-19 — Einstellungen und Profil umgebaut, Passwort-Befehl zum Kopieren
 
 **Bernd:** „könnte ein UI rework vertragen, das ist noch nicht so smooth wie

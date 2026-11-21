@@ -1,0 +1,46 @@
+/* Szene 12 · Deine ersten Tage. Jede Regel beginnt mit .szene-erste-tage,
+   eigene @keyframes heißen erste-tage-…. Alle Lagen in Bühnenpixeln
+   (1920 × 1080). Eine Strichstärke für alle Linien: 4 px, runde Enden. */
+
+.szene-erste-tage .et-phase{position:absolute;inset:0}
+.szene-erste-tage .et-phase > *{position:absolute}
+.szene-erste-tage svg{overflow:visible}
+.szene-erste-tage .linie{fill:none;stroke:var(--tinte);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.szene-erste-tage .linie.et-akzent{stroke:var(--petrol)}
+.szene-erste-tage .linie.et-zart{stroke:var(--linie)}
+.szene-erste-tage .et-mitte{left:0;right:0;text-align:center}
+
+/* A · Checkliste */
+.szene-erste-tage .et-titel{left:112px;top:150px}
+/* Eine erledigte Zeile tritt zurück: Sie bleibt als Haken stehen, aber das
+   Auge geht zur Zeile, über die gerade gesprochen wird. */
+/* Zurück auf 0,6, nicht tiefer: Die Unterzeilen sind Text und müssen lesbar
+   bleiben (Hausregel ≥ 0,55). Bei 22,5 s kommen alle vier Zeilen gemeinsam
+   zurück — das Schlussbild der Checkliste ist die Zusammenfassung. */
+.szene-erste-tage .et-zeile{left:112px;width:1040px;display:flex;gap:32px;align-items:flex-start;
+  animation:erste-tage-zurueck .6s ease-out var(--ab) both,erste-tage-wieder .5s ease-out 22.5s forwards}
+.szene-erste-tage .et-letzte{animation:none}
+@keyframes erste-tage-zurueck{from{opacity:1}to{opacity:.6}}
+@keyframes erste-tage-wieder{from{opacity:.6}to{opacity:1}}
+.szene-erste-tage .et-kasten{width:72px;height:72px;flex:none}
+.szene-erste-tage .et-kasten .linie{stroke:var(--petrol)}
+.szene-erste-tage .et-kasten .linie.et-leer{stroke:var(--linie)}
+.szene-erste-tage .et-kasten .et-haken{stroke:var(--petrol)}
+.szene-erste-tage .et-text{display:flex;flex-direction:column;gap:6px;padding-top:4px}
+.szene-erste-tage .et-zeilentitel{font-family:var(--schrift-kopf);font-weight:700;font-size:var(--g-titel);line-height:1.1}
+.szene-erste-tage .et-unter{font-size:var(--g-text);line-height:1.35;color:var(--gedaempft)}
+.szene-erste-tage .et-bild{left:1220px;top:320px;width:520px;height:520px}
+/* Der Bügel des Schlosses hebt sich: Zugang offen */
+.szene-erste-tage .et-buegel{animation:erste-tage-auf .6s cubic-bezier(.2,.7,.2,1) 12.8s both}
+@keyframes erste-tage-auf{from{transform:none}to{transform:translateY(-18px)}}
+.szene-erste-tage .et-punkt{fill:var(--tinte)}
+.szene-erste-tage .et-punkt-akzent{fill:var(--petrol)}
+
+/* B · Schlussbild */
+.szene-erste-tage .et-marke{left:580px;top:300px;width:760px;height:92px}
+.szene-erste-tage .et-marke path{fill:var(--tinte);fill-rule:evenodd}
+.szene-erste-tage .et-gruss{top:440px}
+.szene-erste-tage .et-strich{left:0;top:566px;width:1920px;height:10px}
+.szene-erste-tage .et-strich .linie{stroke:var(--petrol)}
+.szene-erste-tage .et-fragen{top:612px;color:var(--tinte)}
+.szene-erste-tage .et-stand{top:686px;color:var(--gedaempft)}

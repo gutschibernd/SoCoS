@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unterschriften-Checkliste</title>
+<!--
+  Druckfassung der Checkliste „Unterschriften und Nachweise beim Eintritt“.
+  Inhalt identisch mit Unterschriften_Checkliste.md; wer dort ändert, ändert hier mit.
+  Stil nach dem Sopharmis-Dokument-Baukasten (A4-Ausprägung, a4.css).
+
+  Warum der Text fließt statt fester Seiten wie in der A4-Vorlage: Die Checkliste
+  wird je Person ausgedruckt und wächst mit jeder Ergänzung; feste Seiten müssten
+  dann jedes Mal von Hand neu umbrochen werden. Kopf- und Fußzeile kommen deshalb
+  aus den @page-Randfeldern (Chrome ab Version 131), nicht aus jeder Seite.
+
+  PDF:  cd ~/Documents/GitHub/SoCoS/entwurf/einschulung/checkliste
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless \
+          --no-pdf-header-footer --print-to-pdf=Unterschriften_Checkliste.pdf \
+          "file://$PWD/Unterschriften_Checkliste.html"
+-->
+<style>
+@font-face{font-family:"Sansation";src:url("schriften/Sansation_Bold.ttf") format("truetype");font-weight:700}
+@font-face{font-family:"Source Sans 3";src:url("schriften/source-sans-3-latin-300-normal.woff2") format("woff2");font-weight:300}
+@font-face{font-family:"Source Sans 3";src:url("schriften/source-sans-3-latin-400-normal.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Source Sans 3";src:url("schriften/source-sans-3-latin-400-italic.woff2") format("woff2");font-weight:400;font-style:italic}
+@font-face{font-family:"Source Sans 3";src:url("schriften/source-sans-3-latin-600-normal.woff2") format("woff2");font-weight:600}
+@font-face{font-family:"Source Sans 3";src:url("schriften/source-sans-3-latin-700-normal.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"Fira Mono";src:url("schriften/fira-mono-latin-400-normal.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Fira Mono";src:url("schriften/fira-mono-latin-500-normal.woff2") format("woff2");font-weight:500}
+
+/* Farben aus a4.css (Sopharmis-Baukasten), gleiche Werte, deutsche Namen */
+:root{
+  --tinte:#001524; --text:#1D2D3B; --leise:#515E69;
+  --petrol:#31A49A; --petrol-text:#0B736B; --petrol-tief:#06534D;
+  --mint:#EAFBF9; --mint-2:#CBF3EE; --mint-linie:#9FE4DB;
+  --koralle-text:#B2422C; --koralle-flaeche:#FFEFE8; --koralle-pill:#FFDCCE;
+  --linie:#DAE0E6; --linie-stark:#C0C8D0; --flaeche:#F6F8FA; --pill:#EDF1F4;
+  --kopf:"Sansation","Trebuchet MS",sans-serif;
+  --sans:"Source Sans 3","Helvetica Neue",Arial,sans-serif;
+  --mono:"Fira Mono",Menlo,monospace;
+}
+
+@page{
+  size:A4;
+  margin:20mm 11mm 15mm 11mm;
+  @top-left{content:url("logo/sopharmis_wortmarke_dunkel.svg");vertical-align:bottom;padding-bottom:5pt;border-bottom:.75pt solid #DAE0E6}
+  @top-center{content:"";vertical-align:bottom;border-bottom:.75pt solid #DAE0E6}
+  @top-right{content:"Unterschriften und Nachweise · Stand 2026-11-21";vertical-align:bottom;padding-bottom:4pt;
+    border-bottom:.75pt solid #DAE0E6;font-family:"Source Sans 3",Arial,sans-serif;font-size:8.5pt;font-weight:600;color:#515E69}
+  @bottom-left{content:"Sopharmis · Arbeitsunterlage, kein Rechtsrat";vertical-align:top;padding-top:5pt;
+    border-top:.75pt solid #DAE0E6;font-family:"Source Sans 3",Arial,sans-serif;font-size:8pt;color:#515E69}
+  @bottom-center{content:"";vertical-align:top;border-top:.75pt solid #DAE0E6}
+  @bottom-right{content:counter(page,decimal-leading-zero) " / " counter(pages,decimal-leading-zero);vertical-align:top;padding-top:5pt;
+    border-top:.75pt solid #DAE0E6;font-family:"Fira Mono",Menlo,monospace;font-size:8pt;color:#001524}
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#cfd6d9}
+body{font-family:var(--sans);font-size:9pt;line-height:1.4;color:var(--text);background:#fff;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;hyphens:auto;-webkit-hyphens:auto}
+@media screen{
+  body{max-width:210mm;margin:16pt auto;padding:14mm 11mm;box-shadow:0 2pt 16pt rgba(0,21,36,.18)}
+}
+@media screen and (max-width:640px){
+  body{margin:0;padding:16px;box-shadow:none}
+  .tabelle-rahmen{overflow-x:auto}
+}
+b,strong{font-weight:700;color:var(--tinte)}
+a{color:inherit;text-decoration:none}
+
+/* ---------- Kopf von Teil A ---------- */
+.dachzeile{font-family:var(--mono);font-size:8.5pt;letter-spacing:.05em;text-transform:uppercase;color:var(--petrol-text)}
+h1{font-family:var(--kopf);font-weight:700;font-size:24pt;line-height:1.1;color:var(--tinte);margin-top:4pt;hyphens:manual}
+p.lead{font-weight:300;font-size:11pt;line-height:1.4;margin-top:4pt;max-width:470pt}
+
+.warnung{background:var(--koralle-flaeche);border-radius:6pt;padding:8pt 10pt;margin-top:10pt;display:grid;grid-template-columns:78pt 1fr;gap:8pt;break-inside:avoid}
+.warnung .etikett{font-family:var(--mono);font-size:8pt;letter-spacing:.05em;text-transform:uppercase;color:var(--koralle-text);padding-top:1pt}
+.warnung p{color:var(--tinte)}
+
+/* Felder je Person */
+.felder{display:grid;grid-template-columns:1fr 1fr;gap:0 16pt;margin-top:12pt;border-top:.75pt solid var(--tinte);break-inside:avoid}
+.feld{display:grid;grid-template-columns:92pt 1fr;align-items:end;min-height:22pt;border-bottom:.75pt solid var(--linie);padding:4pt 0 3pt}
+.feld.breit{grid-column:1 / -1}
+.feld dt{font-family:var(--mono);font-size:7.5pt;letter-spacing:.05em;text-transform:uppercase;color:var(--leise)}
+.feld dd{font-size:8.5pt;color:var(--tinte)}
+.wahl{display:inline-flex;align-items:center;gap:3pt;margin-right:10pt;white-space:nowrap}
+
+.kk{display:inline-block;width:9pt;height:9pt;border:1pt solid var(--tinte);border-radius:1.5pt;vertical-align:-1pt;flex:none;background:#fff}
+
+/* ---------- Überschriften ---------- */
+h2{font-family:var(--kopf);font-weight:700;font-size:13pt;line-height:1.15;color:var(--tinte);margin-top:16pt;
+  display:flex;align-items:baseline;gap:7pt;break-after:avoid}
+h2 .nr{font-family:var(--mono);font-weight:500;font-size:9pt;color:var(--petrol-text)}
+h3{font-size:9.5pt;font-weight:700;color:var(--petrol-tief);margin-top:10pt;break-after:avoid}
+.teil{break-before:page}
+.teil > h2:first-child{margin-top:0}
+.kapitel{display:flex;align-items:center;gap:9pt}
+.kapitel .kreis{flex:none;width:22pt;height:22pt;border-radius:50%;background:var(--petrol);color:var(--tinte);
+  font-family:var(--kopf);font-weight:700;font-size:11pt;display:flex;align-items:center;justify-content:center}
+.kapitel h1{font-size:17pt;margin:0}
+p + p,p + ul,ul + p{margin-top:5pt}
+.klein{font-size:8pt;color:var(--leise)}
+.hinweis{margin-top:5pt}
+
+/* ---------- Pills für die Einstufung ---------- */
+.pill{display:inline-block;font-size:7.5pt;font-weight:600;line-height:1.3;padding:.5pt 5pt 1pt;border-radius:99pt;background:var(--pill);color:#35434F;white-space:nowrap}
+.pill.pflicht{background:var(--petrol);color:var(--tinte)}
+.pill.dringend{background:var(--mint-2);color:var(--petrol-tief)}
+
+/* ---------- Tabellen ---------- */
+table{width:100%;border-collapse:collapse;font-size:8pt;line-height:1.35;margin-top:6pt}
+thead{display:table-header-group}
+thead th{font-family:var(--mono);font-weight:500;font-size:7pt;letter-spacing:.03em;text-transform:uppercase;color:var(--leise);
+  text-align:left;padding:4pt 4pt 3.5pt;border-top:.75pt solid var(--linie);border-bottom:.75pt solid var(--tinte);vertical-align:bottom}
+tbody td{padding:3pt 4pt 3.5pt;vertical-align:top;border-bottom:.75pt solid var(--linie)}
+@media print{html{background:none}}
+tbody tr{break-inside:avoid}
+
+/* Abhakliste je Phase */
+table.haken td.k{width:16pt;padding-top:5pt}
+table.haken td.dok{width:150pt}
+table.haken td.dok b{display:block;font-size:8.5pt;line-height:1.3}
+table.haken td.dok .rg{display:block;font-size:7.5pt;color:var(--leise);margin-top:2pt}
+table.haken td.dok .pill{margin-top:3pt}
+table.haken td.text span{display:block}
+table.haken td.text span + span{margin-top:2pt}
+table.haken td.text .wozu::before{content:"Wozu ";font-weight:700;color:var(--petrol-tief)}
+table.haken td.text .falle::before{content:"Falle ";font-weight:700;color:var(--koralle-text)}
+table.haken td.eintrag{width:62pt;border-left:.75pt dotted var(--linie-stark)}
+table.haken td.ablage{width:72pt;border-left:.75pt dotted var(--linie-stark)}
+table.haken th.k{width:16pt}
+
+/* Übersicht */
+table.uebersicht{font-size:7.5pt}
+table.uebersicht td:first-child{font-family:var(--mono);color:var(--petrol-text);width:14pt}
+table.uebersicht td.dok{font-weight:600;color:var(--tinte);width:120pt}
+table.uebersicht td.stufe{width:80pt}
+table.uebersicht td.stufe .zusatz{display:block;color:var(--leise);margin-top:2pt}
+table.uebersicht td.fuer{width:66pt}
+table.uebersicht td.wer{width:64pt}
+table.uebersicht td.wann{width:64pt}
+
+table.schwellen td:first-child{font-weight:600;color:var(--tinte);width:170pt}
+table.kuerzel td:first-child{font-family:var(--mono);font-weight:500;color:var(--petrol-text);width:44pt}
+
+/* Kasten „Gestrichen“ und Merklisten */
+.kasten{background:var(--flaeche);border-radius:6pt;padding:8pt 10pt;margin-top:8pt;break-inside:avoid}
+.kasten .etikett,.blick .etikett{display:block;font-family:var(--mono);font-size:7.5pt;letter-spacing:.05em;text-transform:uppercase;color:var(--petrol-tief);margin-bottom:3pt}
+.blick{background:var(--mint);border-radius:6pt;padding:8pt 10pt;margin-top:8pt;break-inside:avoid}
+.blick p{color:var(--tinte);font-weight:500}
+
+ul.punkte{list-style:none;display:flex;flex-direction:column;gap:2.5pt;margin-top:4pt}
+ul.punkte li{position:relative;padding-left:11pt}
+ul.punkte li::before{content:"";position:absolute;left:1pt;top:4.5pt;width:3.5pt;height:3.5pt;background:var(--petrol);border-radius:.6pt}
+ol.zahlen{list-style:none;counter-reset:n;display:flex;flex-direction:column;gap:3pt;margin-top:4pt}
+ol.zahlen li{counter-increment:n;position:relative;padding-left:20pt;break-inside:avoid}
+ol.zahlen li::before{content:counter(n,decimal-leading-zero);position:absolute;left:0;top:.5pt;font-family:var(--mono);font-size:8pt;color:var(--petrol-text)}
+
+/* Reihenfolge 2027 */
+.schritte{display:grid;grid-template-columns:1fr 1fr;gap:6pt 10pt;margin-top:6pt}
+.schritt{background:var(--flaeche);border-radius:6pt;padding:7pt 9pt 8pt;break-inside:avoid;font-size:8.5pt}
+.schritt .nr{font-family:var(--mono);font-size:8pt;color:var(--petrol-text);display:block}
+.schritt b{display:block;font-size:9pt;margin:1pt 0 2pt}
+.schritt.fokus{background:var(--mint);outline:.75pt solid var(--petrol)}
+
+.prio{display:grid;grid-template-columns:repeat(3,1fr);gap:8pt;margin-top:6pt}
+.prio .karte{background:var(--flaeche);border-radius:6pt;padding:8pt 9pt;break-inside:avoid;font-size:8.5pt}
+.prio .karte.eins{background:var(--mint);outline:.75pt solid var(--petrol)}
+.prio .karte .etikett{display:block;font-family:var(--mono);font-size:7.5pt;letter-spacing:.05em;text-transform:uppercase;color:var(--petrol-tief);margin-bottom:3pt}
+
+/* Quellen: lange Adressen dürfen überall umbrechen */
+table.quellen{font-size:7pt}
+table.quellen td:first-child{font-family:var(--mono);color:var(--petrol-text);width:22pt}
+table.quellen td:nth-child(2){width:200pt;font-weight:600;color:var(--tinte)}
+table.quellen td:nth-child(3){font-family:var(--mono);font-size:6.5pt;word-break:break-all;color:var(--leise)}
+</style>
+</head>
+<body>
+
+<!-- ===================================================================== -->
+<!-- TEIL A · CHECKLISTE JE PERSON                                          -->
+<!-- ===================================================================== -->
+<p class="dachzeile">Teil A · Checkliste je Person · Eintritt bis Austritt</p>
+<h1>Unterschriften und Nachweise</h1>
+<p class="lead">Was neue Mitarbeiter:innen und Praktikant:innen unterschreiben oder nachweislich erhalten – zum Abhaken, je Person ein Ausdruck von Teil A (Seiten 01–04).</p>
+
+<div class="warnung">
+  <span class="etikett">Kein Rechtsrat</span>
+  <p>Arbeitsunterlage, Stand 2026-11-21, aus amtlichen und halbamtlichen Quellen (Teil B, Quellen). <b>Jede Vorlage wird vor dem ersten Einsatz von Arbeitsrechtsberatung und Steuerberatung bzw. Lohnverrechnung geprüft.</b> „Ungeprüft“ heißt: an keiner Quelle belegt. Der anzuwendende Kollektivvertrag ist noch nicht bekannt und kann jeden Punkt ergänzen.</p>
+</div>
+
+<dl class="felder">
+  <div class="feld"><dt>Name</dt><dd></dd></div>
+  <div class="feld"><dt>Eintritt am</dt><dd></dd></div>
+  <div class="feld"><dt>Befristet bis</dt><dd></dd></div>
+  <div class="feld"><dt>Unter 18?</dt><dd><span class="wahl"><span class="kk"></span>ja</span><span class="wahl"><span class="kk"></span>nein</span><span class="wahl"><span class="kk"></span>Eltern informiert</span></dd></div>
+  <div class="feld breit"><dt>Beschäftigungsform</dt><dd>
+    <span class="wahl"><span class="kk"></span>A Angestellte:r</span>
+    <span class="wahl"><span class="kk"></span>PP-AV Pflichtpraktikum, Arbeitsverhältnis</span>
+    <span class="wahl"><span class="kk"></span>PP-AU Pflichtpraktikum, Ausbildung</span><br>
+    <span class="wahl"><span class="kk"></span>FP Ferialpraktikum / Ferialjob</span>
+    <span class="wahl"><span class="kk"></span>V Volontariat</span>
+    <span class="wahl"><span class="kk"></span>fDN freier Dienstvertrag</span></dd></div>
+  <div class="feld"><dt>Schule / Hochschule</dt><dd></dd></div>
+  <div class="feld"><dt>Förderprojekt(e)</dt><dd></dd></div>
+  <div class="feld"><dt>Ansprechperson</dt><dd></dd></div>
+  <div class="feld"><dt>Personalakt liegt</dt><dd></dd></div>
+  <div class="feld"><dt>Geprüft von</dt><dd></dd></div>
+  <div class="feld"><dt>Geprüft am</dt><dd></dd></div>
+</dl>
+<p class="klein hinweis">Trifft ein Punkt für diese Person nicht zu: in „unterschrieben am“ <b>entfällt</b> eintragen und in einem Wort begründen. Die Nummern (#) verweisen auf die Übersicht in Teil B. <span class="pill pflicht">Pflicht</span> gesetzlich · <span class="pill dringend">dringend empfohlen</span> · <span class="pill">optional</span></p>
+
+<!-- ---------- 01 Vor dem ersten Tag ---------- -->
+<h2><span class="nr">01</span>Vor dem ersten Tag</h2>
+<table class="haken">
+  <thead><tr><th class="k"></th><th>Dokument</th><th>Wozu · Falle</th><th>unterschrieben am</th><th>abgelegt wo</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Form festlegen</b><span class="rg">#1–3 · USP, AK</span><span class="pill pflicht">Pflicht</span></td>
+      <td class="text"><span class="wozu">Arbeits-, Ausbildungsverhältnis, Volontariat oder freier Dienstvertrag – davon hängen Entgelt, Anmeldung und alle weiteren Dokumente ab.</span><span class="falle">Laut AK ist ein Pflichtpraktikum „in der Regel ein Arbeitsverhältnis“. Volontär:innen haben keine Arbeitspflicht; wer Aufgaben zuteilt, hat Arbeitnehmer:innen und zahlt nach.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Arbeitsvertrag mit allen Pflichtangaben</b><span class="rg">#1 · AVRAG § 2; AngG § 19 Abs. 2</span><span class="pill pflicht">Pflicht</span></td>
+      <td class="text"><span class="wozu">Ein vollständiger schriftlicher Vertrag ersetzt den Dienstzettel. Seit 28.03.2024 u. a.: Sitz, Tätigkeit, Kündigungsverfahren, Grundgehalt als Betrag, Überstundenvergütung, ÖGK und MV-Kasse, Probezeit, Fortbildung.</span><span class="falle">Auch ein Arbeitsverhältnis bis zu einem Monat braucht seit 2024 einen Dienstzettel. Probezeit höchstens ein Monat, nur wenn vereinbart.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Praktikums- oder Volontariats­vereinbarung mit Ausbildungsplan</b><span class="rg">#2 · Abgrenzung USP, AK</span><span class="pill dringend">dringend empfohlen</span></td>
+      <td class="text"><span class="wozu">Belegt den Lernzweck, der Ausbildung und Arbeit trennt; Schulen verlangen oft ihr eigenes Formular.</span><span class="falle">Fixe Dienstzeiten, Weisungen und produktive Arbeit ohne Anleitung machen das Papier wertlos – es zählt, wie das Praktikum gelebt wird.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Freier Dienstvertrag</b><span class="rg">#3 · ABGB § 1164a; ASVG § 4 Abs. 4</span><span class="pill pflicht">Pflicht</span></td>
+      <td class="text"><span class="wozu">Nur bei freier Mitarbeit; sonst Dienstzettel für freie Dienstnehmer:innen unverzüglich nach Beginn.</span><span class="falle">Die Sozialversicherung prüft den „wahren wirtschaftlichen Gehalt“, nicht die Überschrift. Ein Werkvertrag passt zu keinem Praktikum.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Zustimmung der Eltern (unter 18)</b><span class="rg">#4 · ABGB §§ 170, 171; AVRAG § 2d</span><span class="pill pflicht">Pflicht</span> <span class="pill">bei Ausbildungsvertrag</span></td>
+      <td class="text"><span class="wozu">Mündige Minderjährige schließen einen Dienstvertrag selbst, einen Ausbildungsvertrag nur mit Zustimmung; sonst empfohlen.</span><span class="falle">Ohne Zustimmung ist ein Ausbildungsvertrag schwebend unwirksam. Bei unter 15-Jährigen sind die Eltern zusätzlich über die Gefahren zu informieren (KJBG § 24).</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Geheimhaltungs­vereinbarung (NDA)</b><span class="rg">#7 · UWG §§ 26a ff., § 26b</span><span class="pill dringend">dringend empfohlen</span></td>
+      <td class="text"><span class="wozu">Geschäftsgeheimnis ist nur, was durch „angemessene Geheimhaltungsmaßnahmen“ geschützt ist; die Unterschrift ist eine davon. Gilt nachvertraglich, regelt die Rückgabe.</span><span class="falle">Das NDA allein genügt nicht: ohne Rechte nach Bedarf und Sperre beim Austritt kein Schutz (OGH 4 Ob 195/24s).</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Vereinbarung über Diensterfindungen</b><span class="rg">#8 · PatG § 7 Abs. 1, 3, § 8, § 12</span><span class="pill dringend">dringend empfohlen</span></td>
+      <td class="text"><span class="wozu">Ohne sie bleibt die Erfindung bei der Person. Gültig nur schriftlich.</span><span class="falle">Meldung, dann vier Monate Frist für die Erklärung des Arbeitgebers, sonst bleibt sie bei der Person. Für jede übernommene Erfindung gebührt eine angemessene Vergütung.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Übertragung der Nutzungsrechte an Arbeitsergebnissen</b><span class="rg">#9 · UrhG § 40b; sonst Vertrag</span><span class="pill dringend">dringend empfohlen</span></td>
+      <td class="text"><span class="wozu">CAD, Schaltpläne, Texte, Fotos, Designs gehören nicht von selbst dem Unternehmen.</span><span class="falle">§ 40b UrhG erfasst nur Software und nur Dienstnehmer:innen. Bei PP-AU, V und fDN gibt es keine gesetzliche Zuordnung, auch nicht für Erfindungen (ungeprüft) – ausdrücklich übertragen.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Vereinbarung zur Abschlussarbeit</b><span class="rg">#25 · UG § 86 Abs. 4</span><span class="pill dringend">wenn eine Arbeit entsteht</span></td>
+      <td class="text"><span class="wozu">Vor der Themenvergabe klären: was veröffentlicht wird, was die Hochschule sieht, ob gesperrt wird.</span><span class="falle">Eine Universität sperrt nur auf Antrag bei der Abgabe, höchstens fünf Jahre; Titel und Kurzfassung bleiben auffindbar. FH und HTL: ungeprüft.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Personalstammblatt, Identität, Arbeitsmarktzugang</b><span class="rg">#5 · ASVG § 33; AuslBG</span><span class="pill dringend">dringend empfohlen</span></td>
+      <td class="text"><span class="wozu">Die Daten braucht die Anmeldung, die vor Arbeitsantritt erfolgen muss.</span><span class="falle">Drittstaatsangehörige brauchen eine Berechtigung für diesen Arbeitgeber; Arbeit vor der Erteilung ist unzulässig. EU, EWR, Schweiz: frei.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Gleitzeit- und Telearbeits­vereinbarung</b><span class="rg">#16, #17 · AZG § 4b; AVRAG § 2h</span><span class="pill pflicht">Pflicht, wenn genutzt</span></td>
+      <td class="text"><span class="wozu">Gleitzeit ohne Betriebsrat nur mit schriftlicher Einzelvereinbarung; Telearbeit schriftlich (elektronisch möglich).</span><span class="falle">Mündliche Gleitzeit ist unwirksam und kann Überstunden­nachforderungen auslösen. Telearbeit kann niemand einseitig anordnen oder verlangen.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+  </tbody>
+</table>
+
+<!-- ---------- 02 Erster Tag ---------- -->
+<h2><span class="nr">02</span>Erster Tag</h2>
+<table class="haken">
+  <thead><tr><th class="k"></th><th>Dokument</th><th>Wozu · Falle</th><th>unterschrieben am</th><th>abgelegt wo</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Kopie der ÖGK-Anmeldung, Empfang bestätigt</b><span class="rg">#6 · AVRAG § 2f Abs. 2; ASVG § 41</span><span class="pill pflicht">Pflicht</span></td>
+      <td class="text"><span class="wozu">Die Person sieht, dass und wie sie angemeldet ist.</span><span class="falle">Auch Taschengeld macht anmeldepflichtig. Volontär:innen werden direkt bei der AUVA gemeldet.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Dienstzettel, falls der Vertrag Angaben offen lässt</b><span class="rg">#1 · AVRAG § 2 Abs. 1, 6</span><span class="pill pflicht">Pflicht</span></td>
+      <td class="text"><span class="wozu">Unverzüglich nach Beginn; auf Wunsch elektronisch.</span><span class="falle">Jede spätere Änderung spätestens am Tag ihres Wirksamwerdens schriftlich mitteilen.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Verpflichtung auf das Datengeheimnis, Belehrung</b><span class="rg">#10 · DSG § 6 Abs. 2, 3</span><span class="pill pflicht">Pflicht</span></td>
+      <td class="text"><span class="wozu">Vertragliche Verpflichtung und Belehrung über Übermittlungsanordnungen und Folgen; gilt über das Ende hinaus.</span><span class="falle">Studien-, Usability- und Krankmeldedaten sind Gesundheitsdaten (Art. 9 DSGVO): Zugriff nur, wer ihn braucht.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Datenschutzinformation für Beschäftigte</b><span class="rg">#11 · DSGVO Art. 13</span><span class="pill pflicht">Pflicht</span></td>
+      <td class="text"><span class="wozu">Information bei der Erhebung; Empfang bestätigen lassen.</span><span class="falle">Die Information ist keine Einwilligung. Wer daneben „zustimmen“ lässt, verwischt die Rechtsgrundlagen.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>IT- und KI-Nutzungsrichtlinie, Lesebestätigung</b><span class="rg">#13, #29 · Empfehlung; AVRAG § 10</span><span class="pill dringend">dringend empfohlen</span></td>
+      <td class="text"><span class="wozu">Persönliche Konten, Passwörter, Zwei-Faktor-Anmeldung, Synology-Ablage, Freigaben nach Bedarf. Nicht in KI-Werkzeuge: Personen- und Gesundheitsdaten, Entwicklungs- und Patentdetails, Förder- und Partnerunterlagen.</span><span class="falle">Ohne Betriebsrat braucht eine Kontrollmaßnahme, die die Menschenwürde berührt (z. B. personenbezogene Protokollierung), die Zustimmung jeder Person (ungeprüft).</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Übergabeprotokoll Geräte, Schlüssel, Zutritt, Konten</b><span class="rg">#14 · Empfehlung, keine Rechtspflicht</span><span class="pill dringend">dringend empfohlen</span></td>
+      <td class="text"><span class="wozu">Grundlage für die Rückgabe am letzten Tag.</span><span class="falle">Ein Konto, das hier fehlt, wird beim Austritt nicht gesperrt.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Erst-Unterweisung: Fluchtwege, Erste Hilfe, Brand, Bildschirm</b><span class="rg">#12 · ASchG § 14</span><span class="pill pflicht">Pflicht</span></td>
+      <td class="text"><span class="wozu">Vor Aufnahme der Tätigkeit, in der Arbeitszeit, nachweislich.</span><span class="falle">Eine bloße Unterschrift ist laut AUVA „auf jeden Fall zu wenig“: festhalten, wann, worüber, wie das Verständnis geprüft wurde.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Keine Werkstattarbeit vor der Werkstatt-Unterweisung</b><span class="rg">KJBG-VO §§ 4, 6, 7</span><span class="pill pflicht">Pflicht bei Jugendlichen</span></td>
+      <td class="text"><span class="wozu">Löten, Netzspannung, Akkus und Werkzeuge haben eigene Gefahren.</span><span class="falle">Lehrlings-Ausnahmen gelten für Pflichtpraktikant:innen nicht. Unter 18: nichts unter Spannung über 25 V AC / 60 V DC (Messen nur mit FI ≤ 30 mA), kein Laser 3R/3B/4, keine handgeführten Sägen, Trenn- oder Fräsmaschinen über 1.200 W.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+  </tbody>
+</table>
+
+<!-- ---------- 03 Erste Woche ---------- -->
+<h2><span class="nr">03</span>Erste Woche</h2>
+<table class="haken">
+  <thead><tr><th class="k"></th><th>Dokument</th><th>Wozu · Falle</th><th>unterschrieben am</th><th>abgelegt wo</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Werkstatt-, Labor- und Elektro-Unterweisung</b><span class="rg">#12 · ASchG § 14; ESV 2012; KJBG § 24</span><span class="pill pflicht">Pflicht</span></td>
+      <td class="text"><span class="wozu">Arbeitsplatzbezogen und persönlich, mit Verständnisfragen; Elektro-Unterweisung durch eine Elektrofachkraft.</span><span class="falle">Arbeit unter Spannung verlangt auch bei Erwachsenen eine Spezialausbildung (ESV 2012 § 13 Abs. 2). Jugendliche: mindestens jährlich wiederholen.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Lesebestätigung Verfahrens­anweisungen, Schulungsnachweis (QM)</b><span class="rg">#27 · ISO 13485, 6.2 – Norm</span><span class="pill">empfohlen</span></td>
+      <td class="text"><span class="wozu">Nachgewiesene Kompetenz des Personals; später kaum nachzuholen.</span><span class="falle">Eine Lesebestätigung belegt Kenntnis, nicht Kompetenz; bei qualitätsrelevanten Tätigkeiten gehört eine Wirksamkeitsprüfung dazu (ungeprüft).</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Nachweis KI-Schulung</b><span class="rg">#28 · VO (EU) 2024/1689 Art. 4</span><span class="pill">empfohlen</span></td>
+      <td class="text"><span class="wozu">Betreiber müssen für ausreichende KI-Kompetenz sorgen; die RTR rät zu Richtlinie und Dokumentation je Person.</span><span class="falle">Keine eigene Strafe, aber Fehler schlecht geschulten Personals werden dem Unternehmen zugerechnet. Änderung durch den Digital-Omnibus 2026: Umfang ungeprüft.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Verhaltensregeln, Lesebestätigung</b><span class="rg">#26 · Empfehlung, keine Rechtspflicht</span><span class="pill">empfohlen</span></td>
+      <td class="text"><span class="wozu">Geschenke, Interessenkonflikte, Förder- und Partnerunterlagen, soziale Medien, Aussagen über das Projekt.</span><span class="falle">Förder- und Partnerunterlagen sind oft selbst vertraulich; wer sie weitergibt, verletzt Pflichten des Unternehmens gegenüber Dritten.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Zeiterfassung mit Projektzuordnung</b><span class="rg">#15 · AZG § 26; FFG-Kostenleitfaden</span><span class="pill pflicht">Pflicht</span></td>
+      <td class="text"><span class="wozu">Ohne saubere Projektstunden sind Personalkosten im Förderprojekt nicht abrechenbar.</span><span class="falle">FFG: Tagesbasis, Tätigkeit, monatlich von Person und Vorgesetzter:m unterschrieben; Excel galt nach früherer FAQ als unzulässig (für 3.1 ungeprüft).</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Einwilligung Foto/Video; BYOD</b><span class="rg">#23, #24 · DSGVO Art. 6, 7, 32; UrhG § 78</span><span class="pill">optional</span></td>
+      <td class="text"><span class="wozu">Nur, wenn veröffentlicht bzw. mit privaten Geräten gearbeitet wird.</span><span class="falle">Im Arbeitsverhältnis nur gültig, wenn freiwillig; jederzeit widerrufbar – dann das Bild online entfernen.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+  </tbody>
+</table>
+
+<!-- ---------- 04 Laufend ---------- -->
+<h2><span class="nr">04</span>Laufend und jährlich</h2>
+<table class="haken">
+  <thead><tr><th class="k"></th><th>Dokument</th><th>Wozu · Falle</th><th>zuletzt am</th><th>abgelegt wo</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Zeit- bzw. Projektstunden­nachweis, monatlich unterschrieben</b><span class="rg">#15 · AZG § 26; KJBG § 26</span><span class="pill pflicht">Pflicht</span></td>
+      <td class="text"><span class="wozu">Aufzeichnungspflicht; Förderstellen verlangen die Unterschrift; bei Jugendlichen Teil des Verzeichnisses.</span><span class="falle">Bei Gleitzeit mit Selbstaufzeichnung muss der Arbeitgeber nach jeder Periode einholen und prüfen. Jugendliche: 8 h am Tag, 40 h in der Woche, keine Überstunden (Ausnahmen ungeprüft).</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Unterweisung wiederholen</b><span class="rg">#12 · ASchG § 14; KJBG § 24</span><span class="pill pflicht">Pflicht</span></td>
+      <td class="text"><span class="wozu">Bei neuen Geräten, Verfahren, Versetzung, nach Unfällen; Abstände laut Evaluierung.</span><span class="falle">Für Jugendliche mindestens jährlich.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Urlaubsaufzeichnung</b><span class="rg">UrlG § 8</span><span class="pill pflicht">Pflicht</span></td>
+      <td class="text"><span class="wozu">Grundlage für die Urlaubsersatzleistung beim Austritt.</span><span class="falle">Keine Unterschrift nötig, aber eine Verwaltungsübertretung, wenn sie fehlt.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Änderungen schriftlich mitteilen</b><span class="rg">AVRAG § 2 Abs. 6</span><span class="pill pflicht">Pflicht</span></td>
+      <td class="text"><span class="wozu">Arbeitszeit, Entgelt, Ort, Aufgaben.</span><span class="falle">Wird aus dem Praktikum eine Weiterbeschäftigung, ist das ein neues Verhältnis mit neuem Vertrag und neuer Anmeldung.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Erfindungsmeldungen beantworten</b><span class="rg">PatG § 12</span><span class="pill pflicht">Pflicht, wenn gemeldet</span></td>
+      <td class="text"><span class="wozu">Inanspruchnahme schriftlich erklären oder freigeben.</span><span class="falle">Vier Monate ab Mitteilung; Schweigen heißt: Die Erfindung bleibt bei der Person.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+  </tbody>
+</table>
+
+<!-- ---------- 05 Austritt ---------- -->
+<h2><span class="nr">05</span>Austritt</h2>
+<table class="haken">
+  <thead><tr><th class="k"></th><th>Dokument</th><th>Wozu · Falle</th><th>erledigt am</th><th>abgelegt wo</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Rückgabeprotokoll</b><span class="rg">#30 · Empfehlung; stützt UWG § 26b</span><span class="pill dringend">dringend empfohlen</span></td>
+      <td class="text"><span class="wozu">Geräte, Schlüssel, Unterlagen, Datenträger, auch private Kopien.</span><span class="falle">Leichter durchzusetzen, wenn die Rückgabe schon im NDA vereinbart ist.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Alle Zugänge am letzten Tag sperren</b><span class="rg">UWG § 26b; OGH 4 Ob 195/24s</span><span class="pill dringend">dringend empfohlen</span></td>
+      <td class="text"><span class="wozu">Synology, E-Mail, Cloud, Repositorien, KI-Konten – laut Übergabeprotokoll.</span><span class="falle">Im OGH-Fall griff eine ehemalige Mitarbeiterin nach der Kündigung weiter auf die Kundendatenbank zu; das fehlende Schutzniveau ging zulasten des Unternehmens.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Austrittsschreiben: nachvertragliche Geheimhaltung</b><span class="rg">#30 · DSG § 6; NDA</span><span class="pill dringend">dringend empfohlen</span></td>
+      <td class="text"><span class="wozu">Datengeheimnis und Geheimhaltung gelten weiter.</span><span class="falle">Ohne Erinnerung behauptet später jemand, nicht gewusst zu haben, was vertraulich war.</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Abmeldung ÖGK binnen sieben Tagen</b><span class="rg">ASVG § 33 · bei Volontariat AUVA</span><span class="pill pflicht">Pflicht</span></td>
+      <td class="text"><span class="wozu">Ende der Pflichtversicherung.</span><span class="falle">Endabrechnung mit Urlaubsersatzleistung und Sonderzahlungen laut Kollektivvertrag nicht vergessen (Details ungeprüft).</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+    <tr><td class="k"><span class="kk"></span></td>
+      <td class="dok"><b>Dienstzeugnis bzw. Praktikums­bestätigung</b><span class="rg">#31 · AngG § 39; AlVG § 46</span><span class="pill pflicht">Pflicht auf Verlangen</span></td>
+      <td class="text"><span class="wozu">Dauer und Art der Tätigkeit; Schulen verlangen eine Bestätigung als Nachweis.</span><span class="falle">Nichts, was die Stellensuche erschwert; tatsächliches Ausstellungsdatum. Arbeitsbescheinigung für das AMS kann dazukommen (Absatz ungeprüft).</span></td>
+      <td class="eintrag"></td><td class="ablage"></td></tr>
+  </tbody>
+</table>
+
+<!-- ===================================================================== -->
+<!-- TEIL B · HINTERGRUND                                                   -->
+<!-- ===================================================================== -->
+<section class="teil">
+  <div class="kapitel"><span class="kreis">B</span><h1>Hintergrund für die Geschäftsführung</h1></div>
+
+  <div class="blick">
+    <span class="etikett">Grundregel</span>
+    <p>Entscheidend ist, wie das Praktikum gelebt wird, nicht wie der Vertrag heißt. Arbeitspflicht, Weisungen, fixe Zeiten und Eingliederung ergeben ein Arbeitsverhältnis mit Kollektivvertragsentgelt und Anmeldung. Steht der Lernzweck im Vordergrund und fließt kein Entgelt, ist es ein Ausbildungsverhältnis; fließt Taschengeld, wird angemeldet. [Q4, Q5]</p>
+  </div>
+
+  <h2><span class="nr">B1</span>Offene Fragen an die Geschäftsführung</h2>
+  <ol class="zahlen">
+    <li><b>Rechtsform und Arbeitgeber.</b> Welche Gesellschaft schließt die Verträge, ist sie im Firmenbuch eingetragen, wer zeichnet? (Die A4-Vorlage des Dokument-Baukastens nennt „FlexCo (in Gründung)“ – nicht geprüft, nicht übernommen.)</li>
+    <li><b>Kollektivvertrag.</b> Welcher Fachverband bzw. welche Gewerbeberechtigung und damit welcher Kollektivvertrag? Er bestimmt Mindestentgelt auch für Pflichtpraktikant:innen, Probezeit, Verfall, Überstunden und Gleitzeit.</li>
+    <li><b>Alter.</b> Ist jemand unter 18 (KJBG) oder unter 15 bzw. schulpflichtig? Dann sind nur Pflicht- oder Ferialpraktikum zulässig, mit engen Zeitgrenzen – laut Arbeitsinspektion höchstens 2 h im Betrieb und mit Unterricht und Weg höchstens 7 h; ob auch in den Ferien: ungeprüft. [Q10, Q49]</li>
+    <li><b>Art des Praktikums.</b> Vom Lehr- oder Studienplan vorgeschrieben? Dauer, Wochenstunden, Entgelt? Abschlussarbeit?</li>
+    <li><b>Vorhandenes.</b> Vertragsmuster, NDA, Evaluierung, Unterweisungsprotokolle, Dienstgeberkonto bei der ÖGK, MV-Kasse, Lohnverrechnung?</li>
+    <li><b>Förderprojekte.</b> Buchen Praktikant:innen Stunden auf FFG-, aws- oder KWF-Projekte? Mit welchem Zeiterfassungssystem?</li>
+    <li><b>Werkstatt und Labor.</b> Was genau sollen Praktikant:innen dort tun – Löten, Netzspannung, Akkus, Laser, Maschinen?</li>
+    <li><b>Telearbeit, private Geräte, Staatsangehörigkeit.</b> Arbeit von zu Hause? Private Geräte? Jemand aus einem Drittstaat?</li>
+  </ol>
+
+  <h2><span class="nr">B2</span>Abkürzungen</h2>
+  <table class="kuerzel">
+    <tbody>
+      <tr><td>A</td><td>Angestellte bzw. Arbeitnehmer:innen, auch befristet</td></tr>
+      <tr><td>PP</td><td>Pflichtpraktikum laut Lehr- oder Studienplan; <b>PP-AV</b> als Arbeitsverhältnis (laut AK „in der Regel“), <b>PP-AU</b> als reines Ausbildungsverhältnis</td></tr>
+      <tr><td>FP</td><td>Ferialpraktikum (echt: unbezahlt, Lernzweck) bzw. Ferialjob (Arbeitsverhältnis)</td></tr>
+      <tr><td>V</td><td>Volontariat: keine Arbeitspflicht, kein Entgelt</td></tr>
+      <tr><td>fDN</td><td>freie:r Dienstnehmer:in nach § 4 Abs. 4 ASVG</td></tr>
+      <tr><td>AG · gV</td><td>Arbeitgeber (zeichnungsberechtigte Person) · gesetzliche Vertreter:innen bei Minderjährigen</td></tr>
+    </tbody>
+  </table>
+
+  <h2><span class="nr">B3</span>Übersicht aller Dokumente</h2>
+  <p class="klein"><span class="pill pflicht">Pflicht</span> gesetzlich verlangt – der Vertrag selbst, ein Nachweis oder eine Schriftform, sobald man die Sache nutzt · <span class="pill dringend">dringend empfohlen</span> · <span class="pill">optional</span>. Quellen [Q…] in B8.</p>
+  <div class="tabelle-rahmen">
+  <table class="uebersicht">
+    <thead><tr><th>#</th><th>Dokument</th><th>Einstufung</th><th>gilt für</th><th>wer unterschreibt</th><th>wann</th><th>Rechtsgrundlage</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td class="dok">Arbeitsvertrag mit allen Dienstzettel-Angaben, sonst Dienstzettel</td><td class="stufe"><span class="pill pflicht">Pflicht</span><span class="zusatz">Vertrag oder Dienstzettel</span></td><td class="fuer">A, PP-AV, FP (Ferialjob)</td><td class="wer">AG + Mitarbeiter:in</td><td class="wann">vor dem 1. Tag; Dienstzettel unverzüglich nach Beginn</td><td>AVRAG § 2 Abs. 1, 2, 4 [Q1]; AngG § 19 Abs. 2 [Q41]</td></tr>
+      <tr><td>2</td><td class="dok">Praktikums- bzw. Volontariatsvereinbarung mit Ausbildungsplan</td><td class="stufe"><span class="pill dringend">dringend empfohlen</span><span class="zusatz">schulrechtlich verlangt laut AK, Norm ungeprüft</span></td><td class="fuer">PP-AU, FP (echt), V</td><td class="wer">AG + Praktikant:in + gV; ggf. Schule</td><td class="wann">vor dem 1. Tag</td><td>Abgrenzung [Q4, Q5]; ABGB § 171 [Q8]</td></tr>
+      <tr><td>3</td><td class="dok">Freier Dienstvertrag, sonst Dienstzettel für freie DN</td><td class="stufe"><span class="pill pflicht">Pflicht</span><span class="zusatz">Vertrag oder Dienstzettel</span></td><td class="fuer">fDN</td><td class="wer">AG + fDN</td><td class="wann">vor Beginn; Dienstzettel unverzüglich</td><td>ABGB § 1164a [Q7]; ASVG § 4 Abs. 4 [Q6]</td></tr>
+      <tr><td>4</td><td class="dok">Zustimmung der gesetzlichen Vertreter:innen</td><td class="stufe"><span class="pill pflicht">Pflicht</span><span class="zusatz">bei Ausbildungsvertrag und Kostenrückersatz; sonst dringend empfohlen</span></td><td class="fuer">alle Minderjährigen</td><td class="wer">gV</td><td class="wann">vor dem 1. Tag</td><td>ABGB §§ 170, 171 [Q8]; AVRAG § 2d Abs. 3 Z 1 [Q2]</td></tr>
+      <tr><td>5</td><td class="dok">Personalstammblatt, Identität, Staatsangehörigkeit</td><td class="stufe"><span class="pill dringend">dringend empfohlen</span></td><td class="fuer">alle</td><td class="wer">Mitarbeiter:in</td><td class="wann">vor dem 1. Tag</td><td>Daten für ASVG § 33 [Q12]; AuslBG [Q15]</td></tr>
+      <tr><td>6</td><td class="dok">Kopie der ÖGK-Anmeldung, Empfang bestätigt</td><td class="stufe"><span class="pill pflicht">Pflicht</span><span class="zusatz">Aushändigung; Bestätigung empfohlen</span></td><td class="fuer">alle Angemeldeten</td><td class="wer">AG übergibt, Person bestätigt</td><td class="wann">1. Tag</td><td>AVRAG § 2f Abs. 2 [Q2]; ASVG § 41, Abs. ungeprüft [Q13]</td></tr>
+      <tr><td>7</td><td class="dok">Geheimhaltungsvereinbarung (NDA), nachvertraglich, mit Rückgabe</td><td class="stufe"><span class="pill dringend">dringend empfohlen</span></td><td class="fuer">alle</td><td class="wer">AG + Person (+ gV)</td><td class="wann">vor dem ersten Zugang zu Unterlagen</td><td>UWG §§ 26a ff., § 26b [Q16, Q17]</td></tr>
+      <tr><td>8</td><td class="dok">Vereinbarung über Diensterfindungen</td><td class="stufe"><span class="pill dringend">dringend empfohlen</span><span class="zusatz">Schriftform ist Gültigkeits­voraussetzung</span></td><td class="fuer">A, PP-AV, FP (Ferialjob); sonst #9</td><td class="wer">AG + Mitarbeiter:in</td><td class="wann">vor dem 1. Tag</td><td>PatG § 7 Abs. 1, 3, § 8, § 12 [Q18, Q19]</td></tr>
+      <tr><td>9</td><td class="dok">Übertragung der Nutzungsrechte an Arbeitsergebnissen; bei Nicht-Dienstnehmer:innen auch Erfindungen</td><td class="stufe"><span class="pill dringend">dringend empfohlen</span><span class="zusatz">bei PP-AU, V, fDN unverzichtbar</span></td><td class="fuer">alle</td><td class="wer">AG + Person (+ gV)</td><td class="wann">vor dem 1. Tag</td><td>UrhG § 40b nur Software, nur Dienstnehmer [Q20]; sonst Vertrag</td></tr>
+      <tr><td>10</td><td class="dok">Verpflichtung auf das Datengeheimnis mit Belehrung</td><td class="stufe"><span class="pill pflicht">Pflicht</span></td><td class="fuer">alle mit Datenzugang</td><td class="wer">Person; AG dokumentiert</td><td class="wann">1. Tag, vor Datenzugang</td><td>DSG § 6 Abs. 2, 3 [Q22, Q23]</td></tr>
+      <tr><td>11</td><td class="dok">Datenschutzinformation für Beschäftigte</td><td class="stufe"><span class="pill pflicht">Pflicht</span><span class="zusatz">Empfang bestätigen lassen</span></td><td class="fuer">alle</td><td class="wer">AG übergibt, Person bestätigt</td><td class="wann">1. Tag</td><td>DSGVO Art. 13 [Q25, Q24]</td></tr>
+      <tr><td>12</td><td class="dok">Unterweisungsnachweis allgemein und Werkstatt/Labor/Elektro</td><td class="stufe"><span class="pill pflicht">Pflicht</span><span class="zusatz">Nachweis</span></td><td class="fuer">A, PP, FP, V; fDN empfohlen (ungeprüft)</td><td class="wer">Unterwiesene + Unterweisende</td><td class="wann">vor der Tätigkeit; Jugendliche mind. jährlich</td><td>ASchG § 14 [Q28, Q29]; KJBG § 24 [Q9]; ESV 2012 [Q31]</td></tr>
+      <tr><td>13</td><td class="dok">IT- und KI-Nutzungsrichtlinie mit Lesebestätigung</td><td class="stufe"><span class="pill dringend">dringend empfohlen</span></td><td class="fuer">alle</td><td class="wer">Person bestätigt</td><td class="wann">1. Tag</td><td>Empfehlung, keine Rechtspflicht; stützt UWG § 26b, DSGVO Art. 32, AI Act Art. 4 [Q16, Q25, Q27]</td></tr>
+      <tr><td>14</td><td class="dok">Übergabeprotokoll Geräte, Schlüssel, Zutritt, Konten</td><td class="stufe"><span class="pill dringend">dringend empfohlen</span></td><td class="fuer">alle</td><td class="wer">AG + Person</td><td class="wann">1. Tag; Gegenstück beim Austritt</td><td>Empfehlung, keine Rechtspflicht</td></tr>
+      <tr><td>15</td><td class="dok">Arbeitszeitaufzeichnung bzw. Projektstundennachweis</td><td class="stufe"><span class="pill pflicht">Pflicht</span><span class="zusatz">Aufzeichnung; Unterschrift verlangt die Förderstelle</span></td><td class="fuer">A, PP, FP; fDN nur bei Förderung</td><td class="wer">Person + Vorgesetzte:r</td><td class="wann">laufend, monatlich</td><td>AZG § 26 [Q34]; KJBG § 26 [Q9]; FFG-KLF 3.1 [Q38]</td></tr>
+      <tr><td>16</td><td class="dok">Gleitzeitvereinbarung</td><td class="stufe"><span class="pill pflicht">Pflicht, wenn Gleitzeit</span><span class="zusatz">Schriftform</span></td><td class="fuer">A, PP-AV, FP (Ferialjob)</td><td class="wer">AG + Mitarbeiter:in</td><td class="wann">vor Beginn der Gleitzeit</td><td>AZG § 4b [Q35]</td></tr>
+      <tr><td>17</td><td class="dok">Telearbeitsvereinbarung</td><td class="stufe"><span class="pill pflicht">Pflicht, wenn Telearbeit</span><span class="zusatz">schriftlich, elektronisch möglich</span></td><td class="fuer">A, PP-AV</td><td class="wer">AG + Mitarbeiter:in</td><td class="wann">vor dem ersten Telearbeitstag</td><td>AVRAG § 2h [Q2, Q36]</td></tr>
+      <tr><td>18</td><td class="dok">Überstunden- bzw. All-in-Regel (im Vertrag)</td><td class="stufe"><span class="pill">optional</span><span class="zusatz">bei All-in: Grundgehalt als Betrag ist Pflicht</span></td><td class="fuer">A</td><td class="wer">im Vertrag</td><td class="wann">vor dem 1. Tag</td><td>AVRAG § 2g, § 2 Abs. 2 Z 9 [Q1, Q2]</td></tr>
+      <tr><td>19</td><td class="dok">Nebenbeschäftigung: Meldepflicht statt Verbot (im Vertrag)</td><td class="stufe"><span class="pill">optional</span></td><td class="fuer">A</td><td class="wer">im Vertrag</td><td class="wann">vor dem 1. Tag</td><td>AVRAG § 2i [Q2]</td></tr>
+      <tr><td>20</td><td class="dok">Konkurrenzklausel</td><td class="stufe"><span class="pill">optional</span><span class="zusatz">für Praktikant:innen nicht verwenden</span></td><td class="fuer">A über rund 4.620 € im Monat (2026)</td><td class="wer">im Vertrag</td><td class="wann">vor dem 1. Tag</td><td>AVRAG § 2c [Q2, Q39]; AngG § 36</td></tr>
+      <tr><td>21</td><td class="dok">Ausbildungskostenrückersatz</td><td class="stufe"><span class="pill">optional</span><span class="zusatz">nur bei teurer externer Ausbildung</span></td><td class="fuer">A</td><td class="wer">AG + Mitarbeiter:in (+ gV)</td><td class="wann">vor der Ausbildung</td><td>AVRAG § 2d, § 11b [Q2]</td></tr>
+      <tr><td>22</td><td class="dok">Verfallsklausel (im Vertrag)</td><td class="stufe"><span class="pill">optional</span></td><td class="fuer">A</td><td class="wer">im Vertrag</td><td class="wann">vor dem 1. Tag</td><td>kein Gesetz; Rechtsprechung laut AK/WKO: mindestens 3 Monate [Q40]</td></tr>
+      <tr><td>23</td><td class="dok">Einwilligung Foto, Video, Website</td><td class="stufe"><span class="pill">optional</span><span class="zusatz">nur bei Veröffentlichung</span></td><td class="fuer">alle</td><td class="wer">Person; bei Minderjährigen gV (ungeprüft)</td><td class="wann">bei Bedarf</td><td>DSGVO Art. 6 Abs. 1 lit. a, Art. 7 [Q25]; UrhG § 78 [Q26]</td></tr>
+      <tr><td>24</td><td class="dok">Vereinbarung über private Geräte (BYOD)</td><td class="stufe"><span class="pill">optional</span><span class="zusatz">nur bei privaten Geräten</span></td><td class="fuer">alle</td><td class="wer">AG + Person</td><td class="wann">vor der ersten Nutzung</td><td>Empfehlung, keine Rechtspflicht; DSGVO Art. 32 [Q25]</td></tr>
+      <tr><td>25</td><td class="dok">Vereinbarung zur Abschlussarbeit (Geheimhaltung, Veröffentlichung, Sperre)</td><td class="stufe"><span class="pill dringend">dringend empfohlen</span><span class="zusatz">wenn eine Arbeit entsteht</span></td><td class="fuer">PP, Studierende</td><td class="wer">AG + Studierende:r + Hochschule</td><td class="wann">vor der Themenvergabe</td><td>UG § 86 Abs. 4: höchstens 5 Jahre [Q21, Q50]; FH, HTL ungeprüft</td></tr>
+      <tr><td>26</td><td class="dok">Verhaltens- und Compliance-Regeln mit Lesebestätigung</td><td class="stufe"><span class="pill">empfohlen</span></td><td class="fuer">alle</td><td class="wer">Person bestätigt</td><td class="wann">1. Woche</td><td>Empfehlung, keine Rechtspflicht</td></tr>
+      <tr><td>27</td><td class="dok">Schulungsnachweis, Lesebestätigung Verfahrensanweisungen, Kompetenznachweis (QM)</td><td class="stufe"><span class="pill">empfohlen</span></td><td class="fuer">alle in der Entwicklung</td><td class="wer">Person + Schulende</td><td class="wann">1. Woche, laufend</td><td>ISO 13485, 6.2 – Norm, keine Rechtspflicht; ungeprüft [Q48]</td></tr>
+      <tr><td>28</td><td class="dok">Nachweis KI-Schulung</td><td class="stufe"><span class="pill">empfohlen</span><span class="zusatz">die Pflicht betrifft die Maßnahme</span></td><td class="fuer">alle mit KI-Werkzeugen</td><td class="wer">Person + Schulende</td><td class="wann">1. Woche</td><td>VO (EU) 2024/1689 Art. 4; Änderung 2026 ungeprüft [Q27]</td></tr>
+      <tr><td>29</td><td class="dok">Zustimmung zu Kontrollmaßnahmen (z. B. personenbezogene Protokollierung)</td><td class="stufe"><span class="pill pflicht">Pflicht, wenn eingesetzt</span><span class="zusatz">ohne Betriebsrat</span></td><td class="fuer">A, PP-AV</td><td class="wer">Mitarbeiter:in</td><td class="wann">vor dem Einsatz</td><td>AVRAG § 10, Wortlaut ungeprüft [Q2]</td></tr>
+      <tr><td>30</td><td class="dok">Rückgabeprotokoll und Austrittsschreiben</td><td class="stufe"><span class="pill dringend">dringend empfohlen</span></td><td class="fuer">alle</td><td class="wer">AG + Person</td><td class="wann">letzter Tag</td><td>UWG § 26b; OGH 4 Ob 195/24s [Q16, Q17]</td></tr>
+      <tr><td>31</td><td class="dok">Dienstzeugnis bzw. Praktikumsbestätigung</td><td class="stufe"><span class="pill pflicht">Pflicht auf Verlangen</span><span class="zusatz">Bestätigung laut Schule</span></td><td class="fuer">A, PP, FP</td><td class="wer">AG</td><td class="wann">Austritt</td><td>AngG § 39 [Q45]; ABGB § 1163 (ungeprüft)</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="kasten">
+    <span class="etikett">Gestrichen, mit Begründung</span>
+    <ul class="punkte">
+      <li><b>Werkvertrag für Praktikant:innen.</b> Er schuldet ein fertiges Werk auf eigenes Risiko; wer angeleitet mitarbeitet, ist kein Werkunternehmer. Die Sozialversicherung beurteilt nach dem „wahren wirtschaftlichen Gehalt“ [Q6].</li>
+      <li><b>Konkurrenzklausel für Praktikant:innen.</b> Bei Minderjährigen unwirksam (AVRAG § 2c Abs. 1 Z 1), sonst unter der Entgeltgrenze unwirksam (§ 2c Abs. 2: 20-fache tägliche Höchstbeitragsgrundlage, laut AK 2026 rund 4.620 € brutto) [Q2, Q39]. Den Schutz liefern NDA und Rechteübertragung.</li>
+      <li><b>Ausbildungskostenrückersatz für Praktikant:innen.</b> Einschulungskosten zählen nicht (§ 2d Abs. 1); eine vorgeschriebene Ausbildung zahlt der Arbeitgeber und sie ist Arbeitszeit (§ 11b) [Q2].</li>
+    </ul>
+  </div>
+
+  <h2><span class="nr">B4</span>Was der Arbeitgeber tun muss, ohne dass jemand unterschreibt</h2>
+  <h3>Einmal, vor der ersten Anstellung</h3>
+  <ul class="punkte">
+    <li><b>Dienstgeberkonto bei der ÖGK</b> und elektronischer Meldeweg; Lohnverrechnung intern oder über die Steuerberatung (Paragraf ungeprüft).</li>
+    <li><b>Mitarbeitervorsorgekasse</b> auswählen, Beitrittsvertrag schließen. Ohne Betriebsrat: Belegschaft binnen einer Woche schriftlich informieren; widerspricht ein Drittel binnen zwei Wochen, andere Kasse vorschlagen; nach sechs Monaten weist die ÖGK zu [Q14]. Beiträge, wenn die Beschäftigung länger als einen Monat dauert [Q4].</li>
+    <li><b>Arbeitsplatzevaluierung</b> mit Sicherheits- und Gesundheitsschutzdokument (ASchG §§ 4, 5) für Büro, Werkstatt, Labor; <b>Mutterschutz-Evaluierung</b> für jeden Arbeitsplatz, an dem Frauen arbeiten (MSchG § 2a) [Q33]; bei Jugendlichen <b>Evaluierung nach KJBG § 23</b> [Q11].</li>
+    <li><b>Präventivdienste</b>: Sicherheitsfachkraft und Arbeitsmedizin; bis 50 Arbeitnehmer:innen je Arbeitsstätte kostenlos über AUVAsicher (ASchG §§ 78, 78a), bei 1–10 Beschäftigten Begehung alle zwei Jahre, bei reinen Büros alle drei [Q32].</li>
+    <li><b>Ersthelfer:in</b>: bis 19 Beschäftigte eine Person (Büro bis 29); 8 h Ausbildung bei 1–4, 16 h ab 5 Beschäftigten; Auffrischung alle 4 Jahre 8 h oder alle 2 Jahre 4 h (ASchG § 26 Abs. 3, 6; AStV § 40 Abs. 1) [Q30]. Personen für Brandbekämpfung und Evakuierung benennen.</li>
+    <li><b>Stelleninserat mit Mindestentgelt</b> und Hinweis auf Überzahlungsbereitschaft (GlBG § 9) [Q47]. Zusatzpflichten aus der EU-Entgelttransparenzrichtlinie (Umsetzung bis 7. Juni 2026): ungeprüft.</li>
+  </ul>
+  <h3>Je Person</h3>
+  <ul class="punkte">
+    <li><b>Anmeldung bei der ÖGK vor Arbeitsantritt</b> (ASVG § 33); nach Vor-Ort-Anmeldung vollständige Meldung binnen sieben Tagen [Q12]. Echtes unbezahltes Praktikum: keine Anmeldung, Schüler- bzw. Studierenden-Unfallversicherung; Volontariat: Meldung an die AUVA; Geringfügigkeitsgrenze 2026: 551,10 € im Monat [Q4].</li>
+    <li><b>Kopie der Anmeldung</b> aushändigen (AVRAG § 2f Abs. 2) [Q2].</li>
+    <li><b>Arbeitsmarktzugang</b> prüfen (AuslBG); bei Beschäftigungsbewilligung Beginn und Ende binnen drei Tagen an das AMS [Q15].</li>
+    <li><b>Verzeichnis der Jugendlichen</b> ab der ersten jugendlichen Person, mit Arbeitszeiten, Pausen, Entlohnung; zwei Jahre aufbewahren (KJBG § 26) [Q10].</li>
+    <li><b>Lohnabrechnung</b> schriftlich und nachvollziehbar bei Fälligkeit (AVRAG § 2f Abs. 1) [Q2]; Lohnkonto und Jahreslohnzettel (EStG, Paragrafen ungeprüft).</li>
+    <li><b>Arbeitszeit- und Urlaubsaufzeichnungen</b> (AZG § 26, UrlG § 8) [Q34, Q37]; <b>Verarbeitungsverzeichnis</b> um Personaldaten ergänzen (DSGVO Art. 30) [Q24, Q25].</li>
+    <li><b>Konten mit minimalen Rechten</b>; Gesundheits- und Studiendaten nur bei Bedarf.</li>
+    <li><b>Austritt</b>: Abmeldung binnen sieben Tagen [Q4], Endabrechnung, Arbeitsbescheinigung falls nötig [Q46], Sperre aller Zugänge.</li>
+  </ul>
+
+  <h3>Gilt (noch) nicht – Schwellen, die bei dieser Größe nicht greifen</h3>
+  <table class="schwellen">
+    <thead><tr><th>Schwelle</th><th>Was dann gilt</th><th>Rechtsgrundlage</th></tr></thead>
+    <tbody>
+      <tr><td>ab 5 dauernd beschäftigten stimmberechtigten Arbeitnehmer:innen (ab 16)</td><td>Belegschaft <b>kann</b> einen Betriebsrat wählen; dann Betriebsvereinbarungen statt Einzelvereinbarungen (etwa Gleitzeit)</td><td>ArbVG § 40 [Q42]</td></tr>
+      <tr><td>ab 11 Arbeitnehmer:innen</td><td>Sicherheitsvertrauensperson bestellen</td><td>ASchG § 10 [Q44]</td></tr>
+      <tr><td>ab 50 Beschäftigten</td><td>Interne Meldestelle nach Hinweisgeberschutzgesetz</td><td>HSchG [Q43]</td></tr>
+      <tr><td>über 50 in einer Arbeitsstätte</td><td>keine AUVAsicher-Betreuung, eigene Präventivdienste</td><td>ASchG § 78 [Q32]</td></tr>
+    </tbody>
+  </table>
+  <p class="klein">Ob Praktikant:innen für diese Schwellen mitzählen: ungeprüft.</p>
+
+  <h2><span class="nr">B5</span>Reihenfolge für die drei Praktikanten 2027</h2>
+  <p>Ein Vorschlag. Wer im Februar beginnt, braucht Schritt 01 bis 03 noch 2026.</p>
+  <div class="schritte">
+    <div class="schritt"><span class="nr">01 · Dezember 2026</span><b>Grundlagen klären</b>Offene Fragen 1, 2 und 5 beantworten. Lohnverrechnung beauftragen, Dienstgeberkonto anlegen, MV-Kasse auswählen.</div>
+    <div class="schritt"><span class="nr">02 · Dez. 2026–Jän. 2027</span><b>Evaluierung und Werkstattregeln</b>Büro, Werkstatt, Labor, Mutterschutz, Jugendliche. Daraus eine Liste: erlaubt, nur unter Aufsicht, verboten. AUVAsicher anfordern, Ersthelfer:in bestellen.</div>
+    <div class="schritt fokus"><span class="nr">03 · Jänner 2027</span><b>Vorlagen der Priorität 1 prüfen lassen</b>Erst nach Prüfung durch Arbeitsrechts- und Steuerberatung verwenden.</div>
+    <div class="schritt"><span class="nr">04</span><b>Form je Person festlegen</b>Schule, Alter, Pflichtpraktikum, Dauer, Stunden, Entgelt, Abschlussarbeit. Im Zweifel befristetes Arbeitsverhältnis mit Kollektivvertragsentgelt – die Form, die nachträglich nicht umgedeutet wird.</div>
+    <div class="schritt"><span class="nr">05</span><b>Unterlagen der Schulen anfordern</b>Praktikumsvertrag, Bestätigungsformular, Regeln zu Abschlussarbeit und Sperre; Widersprüche zu den eigenen Vorlagen vor der Unterschrift klären.</div>
+    <div class="schritt"><span class="nr">06 · zwei Wochen vorher</span><b>Unterschreiben lassen</b>Vertrag, NDA, Erfindungs- und Rechteübertragung, Zustimmung der Eltern; Stammblatt, Identität, Arbeitsmarktzugang; ggf. Gleitzeit, Telearbeit.</div>
+    <div class="schritt"><span class="nr">07 · vor dem ersten Tag</span><b>Anmelden und einrichten</b>ÖGK bzw. AUVA, persönliche Konten mit minimalen Rechten, Zeiterfassung mit Projektzuordnung, Verzeichnis der Jugendlichen, Schutzausrüstung.</div>
+    <div class="schritt"><span class="nr">08 · erster Tag</span><b>Erster Tag</b>Kopie der Anmeldung, Datengeheimnis, Datenschutzinformation, IT- und KI-Richtlinie, Übergabeprotokoll, Erst-Unterweisung. Noch keine Werkstatt.</div>
+    <div class="schritt"><span class="nr">09 · erste Woche</span><b>Erste Woche</b>Werkstatt- und Elektro-Unterweisung mit Verständnisfragen, QM-Lesebestätigungen, KI-Schulung, Verhaltensregeln, feste Ansprechperson.</div>
+    <div class="schritt"><span class="nr">10 · monatlich und am Ende</span><b>Laufend und Austritt</b>Zeitnachweise unterschreiben; am letzten Tag Rückgabe, Sperre, Austrittsschreiben; binnen sieben Tagen Abmeldung; Bestätigung bzw. Dienstzeugnis.</div>
+  </div>
+
+  <h2><span class="nr">B6</span>Vorlagen, die wir erstellen (lassen) müssen</h2>
+  <div class="prio">
+    <div class="karte eins"><span class="etikett">Priorität 1 · vor dem ersten Eintritt</span>
+      <ol class="zahlen">
+        <li>Vertragsmuster: befristetes Arbeitsverhältnis und Ausbildungsverhältnis, beide mit allen Angaben nach AVRAG § 2 Abs. 2</li>
+        <li>Geheimhaltung, Diensterfindungen und Rechteübertragung in einer Urkunde – je eine Fassung für Dienstnehmer:innen und für PP-AU/fDN</li>
+        <li>Verpflichtung Datengeheimnis (WKO-Muster [Q23] + Gesundheitsdaten)</li>
+        <li>Datenschutzinformation für Beschäftigte</li>
+        <li>Zustimmung der Eltern</li>
+        <li>Unterweisungsprotokoll allgemein und Werkstatt/Labor/Elektro, mit Verständnisfragen und Verbotsliste für Jugendliche</li>
+        <li>Personalstammblatt</li>
+      </ol></div>
+    <div class="karte"><span class="etikett">Priorität 2 · erste Woche</span>
+      <ol class="zahlen">
+        <li>IT- und KI-Nutzungsrichtlinie mit Lesebestätigung</li>
+        <li>Übergabe- und Rückgabeprotokoll</li>
+        <li>Zeit- und Projektstundenblatt im Format der Förderstellen</li>
+        <li>Verzeichnis der Jugendlichen (Muster der Arbeitsinspektion)</li>
+      </ol></div>
+    <div class="karte"><span class="etikett">Priorität 3 · bei Bedarf</span>
+      <ol class="zahlen">
+        <li>Gleitzeit- und Telearbeitsvereinbarung</li>
+        <li>Einwilligung Foto/Video, BYOD</li>
+        <li>Vereinbarung zur Abschlussarbeit</li>
+        <li>Verhaltensregeln auf einer Seite, QM-Lesebestätigung</li>
+        <li>Austrittsschreiben, Praktikumsbestätigung, Dienstzeugnis</li>
+      </ol></div>
+  </div>
+
+  <h2><span class="nr">B7</span>Was ungeprüft blieb</h2>
+  <ul class="punkte">
+    <li>Absatz der Abschriftspflicht in § 41 ASVG, Absatz der Arbeitsbescheinigung in § 46 AlVG, Paragrafen zu Lohnkonto und Lohnzettel im EStG.</li>
+    <li>Ob PatG-Diensterfindungsrecht und § 40b UrhG für Praktikant:innen im Ausbildungsverhältnis und freie Dienstnehmer:innen gelten – deshalb dort eigene Übertragung.</li>
+    <li>Geltung des ASchG für freie Dienstnehmer:innen; Mitzählen von Praktikant:innen bei Schwellen.</li>
+    <li>Ausnahmen vom Überstundenverbot für Jugendliche ab 16; Arbeitszeitaufzeichnung bei reinem Ausbildungsverhältnis.</li>
+    <li>Schulrechtliche Pflicht zum Praktikumsvertrag (nur AK-Aussage); Sperrregeln an FH und HTL.</li>
+    <li>Wortlaut von AVRAG § 10 und ABGB § 1163; Änderung von Art. 4 AI Act durch den Digital-Omnibus 2026; ISO 13485 Abschnitt 6.2 gegen den Normtext.</li>
+    <li>Excel-Zeitlisten nach FFG-Kostenleitfaden 3.1; Anforderungen von aws und KWF; Umsetzung der EU-Entgelttransparenzrichtlinie; Inhalt des Kollektivvertrags.</li>
+  </ul>
+
+  <h2><span class="nr">B8</span>Quellen</h2>
+  <p class="klein">Abgerufen am 2026-11-21.</p>
+  <table class="quellen">
+    <tbody>
+      <tr><td>Q1</td><td>RIS – AVRAG § 2 (Dienstzettel), ab 28.03.2024</td><td>https://www.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40260833/NOR40260833.html</td></tr>
+      <tr><td>Q2</td><td>RIS – AVRAG, geltende Fassung</td><td>https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&amp;Gesetzesnummer=10008872</td></tr>
+      <tr><td>Q3</td><td>WKO Steiermark – Vieles neu rund um den Dienstzettel</td><td>https://www.wko.at/stmk/news/vieles-neu-rund-um-den-dienstzettel</td></tr>
+      <tr><td>Q4</td><td>USP – Sonstige Arten der Beschäftigung</td><td>https://www.usp.gv.at/themen/mitarbeiter-und-gesundheit/einstellung-mitarbeiter-und-arten-der-beschaeftigung/sonstige-arten-der-beschaeftigung.html</td></tr>
+      <tr><td>Q5</td><td>AK Oberösterreich – Pflichtpraktikum</td><td>https://ooe.arbeiterkammer.at/beratung/bildung/arbeitenindenferien/Pflichtpraktikum.html</td></tr>
+      <tr><td>Q6</td><td>USP – Freie Dienstnehmer</td><td>https://www.usp.gv.at/themen/mitarbeiter-und-gesundheit/einstellung-mitarbeiter-und-arten-der-beschaeftigung/freie-dienstnehmer.html</td></tr>
+      <tr><td>Q7</td><td>RIS – ABGB § 1164a</td><td>https://www.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40053769/NOR40053769.html</td></tr>
+      <tr><td>Q8</td><td>oesterreich.gv.at – Vertragsabschluss durch Kinder und Jugendliche</td><td>https://www.oesterreich.gv.at/de/themen/gesetze_und_recht/gerichtsorganisation_der_justiz/zivilrecht/8/Seite.1740317</td></tr>
+      <tr><td>Q9</td><td>RIS – KJBG, geltende Fassung</td><td>https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&amp;Gesetzesnummer=10008632</td></tr>
+      <tr><td>Q10</td><td>Arbeitsinspektion – FAQ Kinder und Jugendliche</td><td>https://www.arbeitsinspektion.gv.at/arbeitsschutz/kinder-jugendliche/faq_beschaeftigung_kinder_jugendliche.html</td></tr>
+      <tr><td>Q11</td><td>Arbeitsinspektion – Kommentierte KJBG-VO</td><td>https://www.arbeitsinspektion.gv.at/arbeitsschutz/kinder-jugendliche/kommentierte_rechtsvorschriften/kommentiert_kjbg-vo.html</td></tr>
+      <tr><td>Q12</td><td>USP – Anmelden von Personal</td><td>https://www.usp.gv.at/themen/mitarbeiter-und-gesundheit/einstellung-mitarbeiter-und-arten-der-beschaeftigung/weitere-informationen-einstellen-von-personal/anmeldung-dienstnehmer.html</td></tr>
+      <tr><td>Q13</td><td>RIS – ASVG § 41</td><td>https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&amp;Gesetzesnummer=10008147&amp;Paragraf=41</td></tr>
+      <tr><td>Q14</td><td>WKO – Auswahl der MV-Kasse ohne Betriebsrat</td><td>https://www.wko.at/abfertigung/auswahl-mitarbeitervorsorgekasse-ohne-betriebsrat</td></tr>
+      <tr><td>Q15</td><td>USP – Ausländische Beschäftigte</td><td>https://www.usp.gv.at/themen/mitarbeiter-und-gesundheit/einstellung-mitarbeiter-und-arten-der-beschaeftigung/auslaendische-beschaeftigte.html</td></tr>
+      <tr><td>Q16</td><td>RIS – UWG, geltende Fassung</td><td>https://ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&amp;Gesetzesnummer=10002665</td></tr>
+      <tr><td>Q17</td><td>RIS – OGH 4 Ob 195/24s</td><td>https://www.ris.bka.gv.at/Dokumente/Justiz/JJT_20241119_OGH0002_0040OB00195_24S0000_000/JJT_20241119_OGH0002_0040OB00195_24S0000_000.html</td></tr>
+      <tr><td>Q18</td><td>RIS – PatG § 7</td><td>https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&amp;Gesetzesnummer=10002181&amp;Paragraf=7</td></tr>
+      <tr><td>Q19</td><td>RIS – PatG, geltende Fassung</td><td>https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&amp;Gesetzesnummer=10002181</td></tr>
+      <tr><td>Q20</td><td>RIS – UrhG § 40b</td><td>https://ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&amp;Gesetzesnummer=10001848&amp;Paragraf=40b</td></tr>
+      <tr><td>Q21</td><td>RIS – Universitätsgesetz 2002</td><td>https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&amp;Gesetzesnummer=20002128</td></tr>
+      <tr><td>Q22</td><td>RIS – DSG, geltende Fassung</td><td>https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&amp;Gesetzesnummer=10001597</td></tr>
+      <tr><td>Q23</td><td>WKO – Muster Verpflichtungserklärung Datengeheimnis</td><td>https://www.wko.at/dsgvo4kmu/muster-verpflichtungserklaerung-datengeheimnis</td></tr>
+      <tr><td>Q24</td><td>Datenschutzbehörde – Pflichten als Verantwortliche:r</td><td>https://dsb.gv.at/rechte-pflichten/ihre-pflichten-als-verantwortlicher</td></tr>
+      <tr><td>Q25</td><td>EUR-Lex – DSGVO, VO (EU) 2016/679</td><td>https://eur-lex.europa.eu/eli/reg/2016/679/oj</td></tr>
+      <tr><td>Q26</td><td>WKO – Fotos, Tracking und Bewerberdaten im Arbeitsrecht</td><td>https://www.wko.at/dsgvo4kmu/fotos-tracking-bewerberdaten</td></tr>
+      <tr><td>Q27</td><td>RTR KI-Servicestelle – AI Act: KI-Kompetenz</td><td>https://www.rtr.at/rtr/service/ki-servicestelle/ai-act/ki-kompetenz.de.html</td></tr>
+      <tr><td>Q28</td><td>Arbeitsinspektion – Unterweisung, Information</td><td>https://www.arbeitsinspektion.gv.at/arbeitsschutz/allgemeines_praevention/unterweisung_information.html</td></tr>
+      <tr><td>Q29</td><td>AUVA – Merkblatt M 030 ArbeitnehmerInnenschutzgesetz (2025)</td><td>https://auva.at/media/kwjputxz/m_030_arbeitnehmerinnenschutzgesetz_bf_2505.pdf</td></tr>
+      <tr><td>Q30</td><td>Arbeitsinspektion – Ersthelfer:innen</td><td>https://www.arbeitsinspektion.gv.at/arbeitsschutz/allgemeines_praevention/erst-helfer_innen_personen_brandbekaempfung/Ersthelfer_innen.html</td></tr>
+      <tr><td>Q31</td><td>Arbeitsinspektion – Kommentierte Elektroschutzverordnung 2012</td><td>https://www.arbeitsinspektion.gv.at/Arbeitsstaetten-_Arbeitsplaetze/Elektrische_Anlagen/Kommentierte_Elektroschutzverordnung_2012.html</td></tr>
+      <tr><td>Q32</td><td>AUVA – AUVAsicher für Kleinbetriebe</td><td>https://auva.at/praevention/sicher-arbeiten/auvasicher-betreuung-von-kleinbetrieben</td></tr>
+      <tr><td>Q33</td><td>Arbeitsinspektion – Kommentiertes Mutterschutzgesetz</td><td>https://www.arbeitsinspektion.gv.at/arbeitsschutz/mutterschutz/Kommentierte-Rechtsvorschriften/kommentiertes_mutterschutzgesetz.html</td></tr>
+      <tr><td>Q34</td><td>USP – Arbeitszeitaufzeichnungen</td><td>https://www.usp.gv.at/themen/mitarbeiter-und-gesundheit/urlaub-und-arbeitszeit/weitere-informationen-zu-urlaub-und-arbeitszeit/arbeitszeitaufzeichnungen.html</td></tr>
+      <tr><td>Q35</td><td>WKO – Gleitzeit, Voraussetzungen</td><td>https://www.wko.at/arbeitszeit/gleitzeit-voraussetzungen</td></tr>
+      <tr><td>Q36</td><td>USP – Telearbeit</td><td>https://www.usp.gv.at/themen/mitarbeiter-und-gesundheit/einstellung-mitarbeiter-und-arten-der-beschaeftigung/telearbeit.html</td></tr>
+      <tr><td>Q37</td><td>USP – Urlaub</td><td>https://www.usp.gv.at/themen/mitarbeiter-und-gesundheit/urlaub-und-arbeitszeit/urlaub.html</td></tr>
+      <tr><td>Q38</td><td>FFG – Kostenleitfaden Version 3.1</td><td>https://www.ffg.at/sites/default/files/downloads/Kostenleitfaden_31_final.pdf</td></tr>
+      <tr><td>Q39</td><td>AK – Konkurrenzklausel</td><td>https://www.arbeiterkammer.at/beratung/arbeitundrecht/Arbeitsvertaege/UnfaireKlauselninArbeitsvertraegen/Konkurrenzklausel.html</td></tr>
+      <tr><td>Q40</td><td>AK – Verfallsklauseln</td><td>https://www.arbeiterkammer.at/beratung/arbeitundrecht/Arbeitsvertaege/UnfaireKlauselninArbeitsvertraegen/Verfallsklauseln.html</td></tr>
+      <tr><td>Q41</td><td>WKO – Arbeitsverhältnis auf Probe</td><td>https://www.wko.at/einstellen/arbeitsverhaeltnis-probe</td></tr>
+      <tr><td>Q42</td><td>USP – Betriebsrat</td><td>https://www.usp.gv.at/themen/mitarbeiter-und-gesundheit/interessenvertretung/betriebsrat.html</td></tr>
+      <tr><td>Q43</td><td>USP – Hinweisgeberschutz</td><td>https://www.usp.gv.at/themen/betrieb-und-umwelt/laufender-betrieb/weitere-informationen-laufender-betrieb/hinweisgeberschutz.html</td></tr>
+      <tr><td>Q44</td><td>WKO – Sicherheitsvertrauensperson</td><td>https://www.wko.at/arbeitnehmerschutz/sicherheitsvertrauensperson-aufgaben-rechtsstellung</td></tr>
+      <tr><td>Q45</td><td>RIS – AngG § 39</td><td>https://www.ris.bka.gv.at/eli/bgbl/1921/292/A1P39/NOR12092408</td></tr>
+      <tr><td>Q46</td><td>AK – Arbeitspapiere</td><td>https://www.arbeiterkammer.at/beratung/arbeitundrecht/Arbeitsvertaege/Arbeitspapiere.html</td></tr>
+      <tr><td>Q47</td><td>WKO – Mindestentgelt im Stelleninserat</td><td>https://www.wko.at/einstellen/angabe-mindestentgelts-stelleninserat</td></tr>
+      <tr><td>Q48</td><td>ISO – ISO 13485:2016</td><td>https://www.iso.org/standard/59752.html</td></tr>
+      <tr><td>Q49</td><td>Arbeitsinspektion – Arbeiten in den Ferien</td><td>https://arbeitsinspektion.gv.at/Personengruppen/Kinder_und_Jugendliche/Arbeiten-in-den-Ferien.html</td></tr>
+      <tr><td>Q50</td><td>Universität Wien – Infoblatt Sperre von Abschlussarbeiten</td><td>https://studienpraeses.univie.ac.at/fileadmin/user_upload/p_studienpraeses/Studienpraeses_Neu/Info-Bl%C3%A4tter/Endfassung_Infoblatt_Sperre_von_Abschlussarbeiten_11.11.19.pdf</td></tr>
+    </tbody>
+  </table>
+</section>
+
+</body>
+</html>

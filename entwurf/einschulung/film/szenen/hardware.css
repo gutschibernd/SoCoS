@@ -1,0 +1,41 @@
+/* Szene 06 · hardware. Jede Regel beginnt mit .szene-hardware, eigene
+   @keyframes heißen hardware-…
+   Maße: .inhalt ist 1696 × 740 px. Video 16:9 mit 1230 × 692 px, darunter
+   in 48 px das Quell-Etikett; die Spalte bekommt den Rest (426 px). So bleibt
+   das Video ganz innerhalb der Zonen und wird nie beschnitten oder verzerrt,
+   und kein Kapitelname muss getrennt werden. */
+
+.szene-hardware .hw-raster{flex:1;min-height:0;display:grid;grid-template-columns:1230px 1fr;gap:var(--abstand)}
+.szene-hardware .hw-videospalte{display:flex;flex-direction:column;gap:14px}
+
+/* Rahmen des Videos: Karte mit Kantenradius, Hintergrund wie der CAD-Grund,
+   damit die Ecken vor dem ersten Bild nicht schwarz aufblitzen. */
+.szene-hardware .hw-rahmen{position:relative;width:1230px;height:692px;border-radius:var(--kante);overflow:hidden;
+  border:1px solid var(--linie);background:var(--bildgrund)}
+.szene-hardware .hw-video{width:100%;height:100%;object-fit:cover;transform-origin:78% 55%;
+  animation:hardware-schluss 9s linear 37s both}
+
+/* Schlussbild: Das Gerät steht im MP4 rechts, links ist Platz für die Karte.
+   Das Bild zieht langsam heran, damit über 9 s nichts stillsteht. */
+@keyframes hardware-schluss{from{transform:scale(1)}to{transform:scale(1.045)}}
+
+.szene-hardware .hw-hinweis{position:absolute;left:40px;bottom:40px;width:470px;padding:26px 30px;gap:10px;
+  background:var(--weiss);border-color:var(--linie)}
+
+/* ---------- Spalte ---------- */
+.szene-hardware .hw-spalte{display:flex;flex-direction:column;gap:32px;min-width:0}
+.szene-hardware .hw-quelle{color:var(--gedaempft);line-height:1.35;white-space:nowrap}
+
+/* Alle Kapitelblöcke liegen übereinander; jeweils einer ist sichtbar. */
+.szene-hardware .hw-kapitelflaeche{position:relative;flex:1;min-height:0}
+.szene-hardware .hw-kapitel{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:14px}
+.szene-hardware .hw-name{color:var(--petrol-text);hyphens:manual;overflow-wrap:normal}
+.szene-hardware .hw-zeile{color:var(--tinte)}
+
+.szene-hardware .hw-punkte{width:320px;height:48px;overflow:visible}
+/* Strich 4 px wie in allen Szenen (Drehbuch „Aus einem Guss“) */
+.szene-hardware .hw-strecke{stroke:var(--linie);stroke-width:4;stroke-linecap:round}
+.szene-hardware .hw-strecke-voll{stroke:var(--petrol);stroke-width:4;stroke-linecap:round}
+.szene-hardware .hw-punkt-leer{fill:var(--weiss);stroke:var(--linie);stroke-width:4}
+.szene-hardware .hw-punkt-voll{fill:var(--petrol)}
+.szene-hardware .hw-ring{fill:none;stroke:var(--petrol);stroke-width:4}

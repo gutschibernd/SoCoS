@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>funktion3d · Render-Seite</title>
+<!-- Nur zum Vorrendern des Videos film/bilder/funktion3d.mp4 (render.mjs).
+     Der Film selbst lädt hier nichts: WebGL zur Laufzeit wäre beim Export
+     das größte Risiko, darum liegt die Animation dort als fertiges MP4. -->
+<style>
+html,body{margin:0;background:#FFFFFF;overflow:hidden}
+canvas{display:block;width:1920px;height:1080px}
+/* Oben liegt im Film der Kopf (Logo, Kapitel, Stand), unten der Untertitel.
+   Dort laufen die Linien weich in den weißen Grund aus, damit nichts
+   hinter der Schrift flimmert — gerendert ins Video, nicht in die Szene. */
+.blende{position:absolute;left:0;right:0;pointer-events:none}
+.oben{top:0;height:150px;background:linear-gradient(#FFFFFF 50%,rgba(255,255,255,0))}
+.unten{bottom:0;height:120px;background:linear-gradient(rgba(255,255,255,0),rgba(255,255,255,.85))}
+</style>
+</head>
+<body>
+<canvas id="leinwand" width="1920" height="1080"></canvas>
+<div class="blende oben"></div><div class="blende unten"></div>
+<script src="three.min.js"></script>
+<script src="geo.js"></script>
+<script src="anim_v3.js"></script>
+<script src="render_start.js"></script>
+</body>
+</html>

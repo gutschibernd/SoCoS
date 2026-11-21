@@ -1,0 +1,234 @@
+/* ==========================================================================
+   Einschulungsfilm · kern.css
+   Farben, Schriften, Grundklassen und gemeinsame Bewegungen für alle Szenen.
+   Werte aus dem Sopharmis-Stilguide, Ausprägung „Folie 16:9“ (1920 × 1080 px).
+   Eine Szene schreibt hier nichts hinein; was sie braucht, steht in
+   szenen/<kennung>.css, jede Regel beginnt mit .szene-<kennung>.
+   ========================================================================== */
+
+/* ---------- Schriften: lokal, kein Netzverweis (der Film läuft über file://) ---------- */
+@font-face{font-family:"Sansation";src:url("schriften/Sansation_Regular.ttf") format("truetype");font-weight:400}
+@font-face{font-family:"Sansation";src:url("schriften/Sansation_Bold.ttf") format("truetype");font-weight:700}
+@font-face{font-family:"IBM Plex Sans";src:url("schriften/ibm-plex-sans-latin-400-normal.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"IBM Plex Sans";src:url("schriften/ibm-plex-sans-latin-400-italic.woff2") format("woff2");font-weight:400;font-style:italic}
+@font-face{font-family:"IBM Plex Sans";src:url("schriften/ibm-plex-sans-latin-600-normal.woff2") format("woff2");font-weight:600}
+@font-face{font-family:"IBM Plex Sans";src:url("schriften/ibm-plex-sans-latin-700-normal.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"IBM Plex Mono";src:url("schriften/ibm-plex-mono-latin-400-normal.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"IBM Plex Mono";src:url("schriften/ibm-plex-mono-latin-500-normal.woff2") format("woff2");font-weight:500}
+
+/* ---------- Farben und Maße: die einzige Stelle ---------- */
+:root{
+  --tinte:#1F3535;          /* Text, starke Linien, Grund dunkler Szenen */
+  --gedaempft:#566B6B;      /* Unterzeilen, Beschriftungen, Quellen */
+  --petrol:#36A59C;         /* Flächen: Punkte, Pfeile, Balken */
+  --petrol-text:#1E7C74;    /* Petrol als Schrift, Kernzahl, gefüllte Karte */
+  --petrol-hell:#9ED6D1;    /* Nebenlinie, Akzent auf dunklem Grund */
+  --mint:#E7F7F7;           /* Kästen, heller Szenengrund */
+  --mint-linie:#C5E3E1;     /* Linie auf Mint */
+  --koralle:#D0654A;        /* nur Problem oder Risiko, nie Schmuck */
+  --koralle-flaeche:#FBE6DF;
+  --linie:#D3E0DF;          /* Trennlinien */
+  --linie-zart:#E3ECEB;
+  --flaeche:#F4F7F7;        /* neutrale Kacheln */
+  --bildgrund:#F1F1F3;      /* Fläche hinter Produktbildern */
+  --weiss:#FFFFFF;
+  --rand:#0E1717;           /* Letterbox um die Bühne, nur im Abspieler */
+
+  --schrift-kopf:"Sansation","Trebuchet MS",sans-serif;
+  --schrift-text:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;
+  --schrift-mono:"IBM Plex Mono",Menlo,monospace;
+
+  /* Schriftgrade wie im Deck. Kleinste Schrift 24 px: Was am Bildschirm
+     gerade noch lesbar ist, ist im Film nach der Kompression unlesbar. */
+  --g-display:96px;  --g-titel:64px;  --g-zahl:72px;  --g-untertitel:32px;
+  --g-text:28px;     --g-klein:26px;  --g-mikro:24px;
+
+  --seitenrand:112px;       /* links und rechts, wie im Deck */
+  --abstand:40px;           /* zwischen Blöcken */
+  /* Sicherheitszonen: Hier zeichnet der Abspieler Kopf (Logo, Kapitel, Stand)
+     und Untertitel. Szenen setzen dort nichts Wichtiges hin. */
+  --zone-oben:110px;
+  --zone-unten:150px;
+  --kante:20px;             /* Ecken von Karten und Fotos */
+}
+
+/* ---------- Szene: Fläche und Grundschrift ---------- */
+.szene{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;
+  background:var(--weiss);color:var(--tinte);font-family:var(--schrift-text);font-size:var(--g-text);line-height:1.35}
+.szene *,.szene *::before,.szene *::after{box-sizing:border-box;margin:0;padding:0}
+.szene img,.szene svg,.szene video{display:block}
+.szene.dunkel{background:var(--tinte);color:var(--weiss)}
+
+/* Kein Bild läuft von selbst: Der Abspieler stellt jede Animation auf die
+   Szenenzeit. Ohne diese Zeile liefe eine Animation zwischen ihrem Entstehen
+   und dem ersten Bild kurz frei und wäre beim nächsten Sprung woanders. */
+.szene,.szene *,.szene *::before,.szene *::after{animation-play-state:paused!important}
+
+/* Inhaltsfläche innerhalb der Sicherheitszonen und Seitenränder */
+.inhalt{position:absolute;left:var(--seitenrand);right:var(--seitenrand);
+  top:calc(var(--zone-oben) + var(--abstand));bottom:calc(var(--zone-unten) + var(--abstand));
+  display:flex;flex-direction:column;gap:var(--abstand)}
+
+/* ---------- Grundklassen ---------- */
+.titel{font-family:var(--schrift-kopf);font-weight:700;font-size:var(--g-titel);line-height:1.1}
+.titel.gross{font-size:var(--g-display);line-height:1.08}
+.untertitel{font-size:var(--g-untertitel);line-height:1.3;color:var(--gedaempft)}
+.fliesstext{font-size:var(--g-text);line-height:1.4}
+.etikett{font-family:var(--schrift-mono);font-weight:500;font-size:var(--g-mikro);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--petrol-text)}
+.karte{background:var(--flaeche);border:1px solid var(--linie);border-radius:var(--kante);padding:32px 36px;
+  display:flex;flex-direction:column;gap:14px}
+.karte.mint{background:var(--mint);border-color:var(--mint-linie)}
+.zahl{font-family:var(--schrift-kopf);font-weight:700;font-size:var(--g-zahl);line-height:1;
+  font-variant-numeric:tabular-nums}
+.zahl.akzent{color:var(--petrol-text)}   /* höchstens eine Petrol-Zahl je Gruppe */
+.zahl.problem{color:var(--koralle)}      /* Koralle heißt Problem, nie Schmuck */
+
+.dunkel .untertitel{color:var(--petrol-hell)}
+.dunkel .etikett,.dunkel .zahl.akzent{color:var(--petrol-hell)}
+.dunkel .karte{background:transparent;border-color:rgba(255,255,255,.22)}
+
+/* ---------- Gemeinsame Bewegungen ----------
+   Zwei Plätze je Element: Platz 1 ist die Bewegung (ein, von-unten, von-links,
+   wachsen, linie, pulsieren), Platz 2 das Ausblenden (aus). So lässt sich
+   ein Element einblenden und später wieder ausblenden, ohne dass sich zwei
+   Regeln für „animation“ gegenseitig überschreiben.
+   Die Variablen sind registriert und vererben sich NICHT: Ein --ab am
+   Elternelement verschiebt die Kinder nicht mit. Jedes Element trägt genau
+   die Zeit, die an ihm steht — das hält Szenen lesbar. */
+@property --ab{syntax:"<time>";inherits:false;initial-value:0s}
+@property --dauer{syntax:"<time>";inherits:false;initial-value:.6s}
+@property --aus-ab{syntax:"<time>";inherits:false;initial-value:3600s}  /* ohne Angabe: nie */
+@property --aus-dauer{syntax:"<time>";inherits:false;initial-value:.4s}
+@property --kurve{syntax:"*";inherits:false}
+@property --film-a1{syntax:"*";inherits:false}
+@property --film-a2{syntax:"*";inherits:false}
+@property --film-wdh{syntax:"*";inherits:false}
+
+.ein,.von-unten,.von-links,.wachsen,.linie,.pulsieren,.aus{
+  animation-name:var(--film-a1,none),var(--film-a2,none);
+  animation-duration:var(--dauer),var(--aus-dauer);
+  animation-delay:var(--ab),var(--aus-ab);
+  animation-timing-function:var(--kurve,cubic-bezier(.2,.7,.2,1)),ease-in;
+  animation-iteration-count:var(--film-wdh,1),1;
+  /* Platz 2 nur vorwärts: rückwärts gefüllt würde „aus“ die Deckkraft schon
+     vor seinem Beginn festhalten und das Einblenden überdecken. */
+  animation-fill-mode:both,forwards;
+}
+/* Reihenfolge zählt: Bei „ein von-unten“ gewinnt die spätere Regel. */
+.ein{--film-a1:film-einblenden}
+.von-unten{--film-a1:film-von-unten}
+.von-links{--film-a1:film-von-links}
+.wachsen{--film-a1:film-wachsen;transform-origin:left center}
+.wachsen.senkrecht{--film-a1:film-wachsen-senkrecht;transform-origin:center bottom}
+.linie{--film-a1:film-linie;--dauer:1.2s;stroke-dasharray:1;stroke-dashoffset:1}   /* braucht pathLength="1" */
+.pulsieren{--film-a1:film-pulsieren;--dauer:1.6s;--film-wdh:infinite;--kurve:ease-in-out;transform-origin:center}
+.aus{--film-a2:film-ausblenden}
+svg .wachsen,svg .pulsieren{transform-box:fill-box}
+
+@keyframes film-einblenden{from{opacity:0}to{opacity:1}}
+@keyframes film-von-unten{from{opacity:0;transform:translateY(48px)}to{opacity:1;transform:none}}
+@keyframes film-von-links{from{opacity:0;transform:translateX(-64px)}to{opacity:1;transform:none}}
+@keyframes film-wachsen{from{transform:scaleX(0)}to{transform:none}}
+@keyframes film-wachsen-senkrecht{from{transform:scaleY(0)}to{transform:none}}
+@keyframes film-linie{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes film-pulsieren{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.12);opacity:.65}}
+@keyframes film-ausblenden{from{opacity:1}to{opacity:0}}
+
+/* ---------- Platzhalter für eine fehlende oder kaputte Szene ---------- */
+.szene-platzhalter{background:var(--koralle-flaeche)}
+.szene-platzhalter .inhalt{justify-content:center}
+.szene-platzhalter .etikett{color:var(--koralle)}
+
+/* ==========================================================================
+   Abspieler: Rahmen, Kopf, Untertitel, Raster, Bedienleiste.
+   Szenen benutzen nichts davon; es steht hier, damit es nur eine Datei mit
+   Farben gibt.
+   ========================================================================== */
+html,body{margin:0;height:100%;background:var(--rand);overflow:hidden}
+body{font-family:var(--schrift-text);color:var(--weiss)}
+#rahmen{position:fixed;inset:0}
+#buehne{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;
+  background:var(--weiss);transform-origin:0 0}
+#szenen{position:absolute;inset:0}
+.szene{visibility:hidden;opacity:0}
+
+/* Kopf: Wortmarke, Kapitel, Stand — in der oberen Sicherheitszone */
+#kopf{position:absolute;left:var(--seitenrand);right:var(--seitenrand);top:0;height:92px;
+  display:flex;align-items:center;gap:22px;border-bottom:1px solid var(--linie);z-index:10;pointer-events:none}
+#kopf img{height:24px;width:auto}
+#kopf .weiss{display:none}
+#kapitel{font-size:var(--g-mikro);font-weight:600;color:var(--gedaempft);white-space:nowrap;
+  padding-left:22px;border-left:1px solid var(--linie);line-height:28px}
+#kapitel:empty{display:none}
+#stand{margin-left:auto;font-size:var(--g-mikro);color:var(--gedaempft);white-space:nowrap}
+#buehne.dunkel #kopf{border-bottom-color:rgba(255,255,255,.18)}
+#buehne.dunkel #kopf .hell{display:none}
+#buehne.dunkel #kopf .weiss{display:block}
+#buehne.dunkel #kapitel{color:var(--petrol-hell);border-left-color:rgba(255,255,255,.22)}
+#buehne.dunkel #stand{color:var(--petrol-hell)}
+
+/* Untertitel: in der unteren Sicherheitszone, auf eigener Fläche, damit er
+   auf hellem wie dunklem Szenengrund gleich lesbar bleibt. */
+#untertitel{position:absolute;left:var(--seitenrand);right:var(--seitenrand);bottom:36px;height:114px;
+  display:flex;align-items:flex-end;justify-content:center;z-index:10;pointer-events:none}
+#untertitel span{max-width:1500px;background:var(--tinte);color:var(--weiss);border-radius:8px;
+  padding:10px 24px;font-size:var(--g-untertitel);line-height:1.3;text-align:center}
+#untertitel span:empty,#untertitel.aus{display:none}
+
+/* Hilfsraster (Taste R): zeigt, wo der Abspieler zeichnet */
+#raster{position:absolute;inset:0;z-index:20;pointer-events:none;font-family:var(--schrift-mono);
+  font-size:var(--g-mikro);color:var(--koralle)}
+#raster[hidden]{display:none}
+#raster .zone{position:absolute;left:0;right:0;background:rgba(208,101,74,.14);
+  display:flex;align-items:center;justify-content:center}
+#raster .oben{top:0;height:var(--zone-oben);border-bottom:2px dashed var(--koralle)}
+#raster .unten{bottom:0;height:var(--zone-unten);border-top:2px dashed var(--koralle)}
+#raster .seite{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--koralle)}
+#raster .links{left:var(--seitenrand)} #raster .rechts{right:var(--seitenrand)}
+#raster .mitte{left:50%;border-left-style:dotted;opacity:.6}
+
+/* Startknopf vor dem ersten Abspielen */
+#start{position:absolute;left:50%;top:50%;width:160px;height:160px;margin:-80px 0 0 -80px;border-radius:50%;
+  border:0;background:var(--tinte);color:var(--weiss);cursor:pointer;z-index:30;display:flex;
+  align-items:center;justify-content:center}
+#start svg{width:64px;height:64px;margin-left:8px}
+#start[hidden]{display:none}
+
+/* Bedienleiste: außerhalb der Bühne, über dem unteren Fensterrand */
+#leiste{position:fixed;left:0;right:0;bottom:0;padding:10px 20px 14px;background:rgba(14,23,23,.94);
+  display:flex;align-items:center;gap:14px;z-index:40;opacity:1}
+#leiste.weg{opacity:0;pointer-events:none}
+body.leiste-weg{cursor:none}
+#leiste button{min-width:44px;height:44px;border:0;border-radius:6px;background:transparent;color:var(--weiss);
+  font:600 15px var(--schrift-text);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0 10px}
+#leiste button:hover{background:rgba(255,255,255,.1)}
+#leiste button[aria-pressed="false"]{color:rgba(255,255,255,.45)}
+#leiste svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#zeit{font:15px var(--schrift-mono);color:rgba(255,255,255,.8);white-space:nowrap;min-width:110px;text-align:center}
+#spur{position:relative;flex:1;height:44px;cursor:pointer;touch-action:none}
+#spur .bahn{position:absolute;left:0;right:0;top:19px;height:6px;border-radius:3px;background:rgba(255,255,255,.22)}
+#spur .gelaufen{position:absolute;left:0;top:19px;height:6px;border-radius:3px;background:var(--petrol)}
+#spur .knopf{position:absolute;top:13px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--weiss)}
+#spur .marke{position:absolute;top:13px;width:2px;height:18px;margin-left:-1px;background:var(--petrol-hell)}
+#kapitelliste{position:fixed;right:20px;bottom:76px;width:420px;max-height:70vh;overflow:auto;z-index:41;
+  background:var(--tinte);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:8px}
+#kapitelliste[hidden]{display:none}
+#kapitelliste h3{font:500 13px var(--schrift-mono);letter-spacing:.1em;text-transform:uppercase;
+  color:var(--petrol-hell);margin:12px 10px 4px}
+#kapitelliste button{display:flex;width:100%;min-height:44px;align-items:center;gap:12px;border:0;border-radius:6px;
+  background:transparent;color:var(--weiss);font:15px var(--schrift-text);text-align:left;padding:0 10px;cursor:pointer}
+#kapitelliste button:hover{background:rgba(255,255,255,.08)}
+#kapitelliste button.aktiv{background:rgba(54,165,156,.25)}
+#kapitelliste button span{margin-left:auto;font-family:var(--schrift-mono);color:rgba(255,255,255,.6)}
+
+/* Ausfuhr (?export=1): Bühne unskaliert oben links, nichts drumherum */
+body.export{background:var(--weiss)}
+body.export #leiste,body.export #kapitelliste,body.export #start{display:none!important}
+body.export #buehne{transform:none!important}
+#leiste svg[hidden]{display:none}
+/* Ton-Schalter: Wellen bei an, Kreuz bei aus. Der Hinweis sagt, dass die
+   Stimme ein Platzhalter ist — sonst hält man sie für die fertige Fassung. */
+#knopf-ton[aria-pressed="true"] .stumm,#knopf-ton[aria-pressed="false"] .wellen{display:none}
+#hinweis-ton{font:13px var(--schrift-text);color:rgba(255,255,255,.6);white-space:nowrap}
+@media (max-width:760px){#hinweis-ton{display:none}}

@@ -1,0 +1,72 @@
+/* Szene 09 · zielbild — „Projektskizze“. Jede Regel beginnt mit .szene-zielbild,
+   eigene @keyframes heißen zielbild-…
+   Alles steht in Bühnen-Pixeln (1920 × 1080), die Zeichnungen liegen als
+   bühnengroßes SVG darüber: So passen Linie und Beschriftung auf den Pixel
+   zusammen, ohne dass ein Layout sie verschiebt. */
+
+.szene-zielbild .zb-einstellung,
+.szene-zielbild .zb-zurueck{position:absolute;inset:0}
+
+.szene-zielbild .zb-titel{position:absolute;left:var(--seitenrand);top:calc(var(--zone-oben) + var(--abstand))}
+
+/* Eine Strichstärke für alles, runde Enden: der Stift. */
+.szene-zielbild svg.zb-zeichnung{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:visible}
+.szene-zielbild .zb-zeichnung path{fill:none;stroke:var(--petrol-text);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+/* Vorzeichnung: die Treppe zuerst blass, wie mit Bleistift angelegt; jede
+   Stufe wird nachgezogen, wenn sie gesprochen wird. */
+.szene-zielbild .zb-zeichnung path.zb-vor{stroke:var(--linie)}
+
+/* ---------- Einstellung 1: Treppe ---------- */
+.szene-zielbild .zb-stufentext{position:absolute;width:340px;font-size:var(--g-text);line-height:1.3;color:var(--tinte)}
+/* Zielsatz: 96 px links neben dem leeren Haus, dann auf ein Drittel (32 px,
+   Skala) über das Dach. Verschiebung und Größe in einer eigenen Bewegung am
+   Rahmen, weil „von-unten“ am Absatz schon transform belegt. Ursprung oben
+   Mitte: So landet die Mitte des Satzes über der Hausmitte, wie breit er
+   auch läuft. */
+.szene-zielbild .zb-zielsatz{position:absolute;left:var(--seitenrand);top:300px;width:max-content;transform-origin:50% 0;
+  animation:zielbild-zum-haus .9s cubic-bezier(.45,.1,.3,1) 6.4s both}
+.szene-zielbild .zb-zielsatz span{color:var(--petrol-text)}
+@keyframes zielbild-zum-haus{from{transform:none}to{transform:translate(var(--zum-haus),var(--hoch)) scale(.33333)}}
+
+/* ---------- Einstellung 2: der Weg ---------- */
+.szene-zielbild .zb-stempel{position:absolute;right:var(--seitenrand);top:calc(var(--zone-oben) + var(--abstand));width:600px;height:96px;
+  display:flex;align-items:center;justify-content:center;transform:rotate(-1.5deg)}
+.szene-zielbild .zb-stempel p{font-family:var(--schrift-mono);font-weight:500;font-size:var(--g-untertitel);letter-spacing:.08em;
+  text-transform:uppercase;color:var(--tinte)}
+.szene-zielbild svg.zb-rahmen{width:600px;height:96px}
+.szene-zielbild .zb-rahmen path{stroke:var(--tinte)}
+
+/* Geplantes gestrichelt, Erreichtes durchgezogen (Petrol, gefüllter Punkt). */
+.szene-zielbild .zb-zeichnung path.zb-geplant{stroke:var(--petrol-text);stroke-dasharray:14 14}
+.szene-zielbild .zb-zeichnung path.zb-maskenstrich{stroke:var(--weiss);stroke-width:40}
+.szene-zielbild .zb-zeichnung path.zb-heute{stroke:var(--tinte)}
+.szene-zielbild .zb-punkt{stroke:var(--petrol-text);stroke-width:4}
+.szene-zielbild .zb-punkt.erreicht{fill:var(--petrol)}
+.szene-zielbild .zb-punkt.geplant{fill:var(--weiss);stroke-dasharray:6 6}
+
+.szene-zielbild .zb-marke{position:absolute;width:460px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.szene-zielbild .zb-jahr{font-family:var(--schrift-kopf);font-weight:700;font-size:var(--g-untertitel);line-height:1.15;color:var(--tinte)}
+.szene-zielbild .zb-jahr.erreicht{color:var(--petrol-text)}
+.szene-zielbild .zb-was{font-size:var(--g-text);line-height:1.3}
+/* „geplant“ in Tinte wie der Stempel, nicht gedämpft: Es muss auch an einer
+   zurückgetretenen Marke lesbar bleiben (Tinte bei 0,75: 5,8:1). */
+.szene-zielbild .zb-geplant-text{color:var(--tinte)}
+.szene-zielbild .zb-heutetext{position:absolute;width:460px;text-align:center;color:var(--tinte)}
+.szene-zielbild .zb-piloten{display:flex;align-items:center;gap:8px}
+.szene-zielbild .zb-ring{width:32px;height:32px;flex:none}
+.szene-zielbild .zb-ring circle{fill:none;stroke:var(--petrol-text);stroke-width:4}
+.szene-zielbild .zb-ring.gestrichelt circle{stroke:var(--gedaempft);stroke-dasharray:5 5}
+
+/* Was nicht mehr dran ist, tritt zurück, bleibt aber lesbar: Der Fahrplan
+   soll am Ende als Ganzes stehen. Eigene Bewegung, weil „aus“ ganz ausblendet.
+   0,75 wie in `stand` (Hausregel: Text mindestens 0,55; gedämpft hält 3,3:1). */
+.szene-zielbild .zb-zurueck{animation:zielbild-zurueck .6s ease-in-out both;animation-delay:var(--zurueck-ab,3600s)}
+.szene-zielbild .zb-marke.zb-zurueck{inset:auto}
+@keyframes zielbild-zurueck{from{opacity:1}to{opacity:.75}}
+
+/* ---------- Einstellung 3: für wen ---------- */
+.szene-zielbild .zb-gruppe{position:absolute;top:494px;width:400px;text-align:center;font-size:var(--g-text);font-weight:600;line-height:1.3}
+.szene-zielbild .zb-zusatz{position:absolute;left:470px;top:668px;width:980px;flex-direction:row;align-items:center;gap:36px;padding:26px 36px}
+.szene-zielbild svg.zb-dosette{position:static;width:200px;height:120px;flex:none}
+.szene-zielbild .zb-zusatz > div{display:flex;flex-direction:column;gap:8px}
+.szene-zielbild .zb-zusatz-titel{font-family:var(--schrift-kopf);font-weight:700;font-size:var(--g-untertitel);line-height:1.15}
