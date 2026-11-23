@@ -47,6 +47,9 @@ router.register("lieferanten", api.LieferantViewSet, basename="lieferant")
 router.register("bestellartikel", api.BestellartikelViewSet, basename="bestellartikel")
 router.register("bestellpositionen", api.BestellpositionViewSet, basename="bestellposition")
 router.register("lieferantenanhaenge", api.LieferantenanhangViewSet, basename="lieferantenanhang")
+router.register("zulieferer", api.ZuliefererViewSet, basename="zulieferer")
+router.register("zuliefererbestellungen", api.ZuliefererbestellungViewSet, basename="zuliefererbestellung")
+router.register("zuliefereranhaenge", api.ZuliefereranhangViewSet, basename="zuliefereranhang")
 
 urlpatterns = [
     path("ich/", api.ich, name="ich"),

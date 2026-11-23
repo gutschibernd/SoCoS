@@ -76,6 +76,9 @@ NAMEN = {
     "socos.Bestellposition": ("f", "Position im Korb", "Positionen im Korb"),
     "socos.Bestellung": ("f", "Bestellung", "Bestellungen"),
     "socos.Lieferantenanhang": ("m", "Anhang am Lieferanten", "Anhänge an Lieferanten"),
+    "socos.Zulieferer": ("m", "Zulieferer", "Zulieferer"),
+    "socos.Zuliefererbestellung": ("f", "Bestellung beim Zulieferer", "Bestellungen bei Zulieferern"),
+    "socos.Zuliefereranhang": ("m", "Anhang am Zulieferer", "Anhänge an Zulieferern"),
 }
 UNBEKANNT = ("m", "Eintrag", "Einträge")
 

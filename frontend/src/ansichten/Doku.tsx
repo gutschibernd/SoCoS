@@ -1031,6 +1031,14 @@ function ModuleDoku() {
             },
           ]}
         />
+        <p className="doku-text">
+          <b>Der Reiter „Zulieferer“</b> beantwortet eine andere Frage: Woher haben wir welches Bauteil der Prototypen —
+          den Barcodescanner, das Gehäuse, die Platine —, und wen fragen wir dort? Je Zulieferer stehen Kategorie, was er
+          liefert und worüber er bezogen wurde, dazu Ansprechperson, Mail, Telefon und WhatsApp (in der Übersicht gleich
+          antippbar), eine Bestellhistorie, die man von Hand nachträgt, und die Rechnungen. Er ist bewusst nicht mit Korb
+          und Lieferanten verknüpft: Dieselbe Firma darf in beiden stehen, und was man in die Historie schreibt, ändert
+          nichts am Korb.
+        </p>
       </Abschnitt>
 
       <Abschnitt

@@ -249,6 +249,25 @@ export function lieferantAusWeg(unter: string | null): { modul: Modul; teil: Bes
   return { modul: gefunden.modul, teil: gefunden.teil, id: Number(treffer[2]) };
 }
 
+/**
+ * Der Weg der Zulieferer — ein Reiter neben „Bestellen", kein eigener Teil:
+ * Ein zweiter Teil machte aus den Bestellungen ein Modul mit Einstieg und
+ * Kachelseite, und die Leiste führte nicht mehr direkt zum Korb.
+ */
+export const ZULIEFERERWEG = "bestellungen/zulieferer";
+
+/**
+ * Die Übersicht der Zulieferer hinter `bestellungen/zulieferer` (`id: null`)
+ * oder einer hinter `bestellungen/zulieferer/4` — oder nichts. Ob es ihn
+ * gibt, sagt erst der Server.
+ */
+export function zuliefererAusWeg(unter: string | null): { modul: Modul; teil: Bestellteil; id: number | null } | null {
+  const treffer = /^bestellungen\/zulieferer(?:\/(\d+))?$/.exec(unter ?? "");
+  const gefunden = treffer ? teilZuWeg("bestellungen") : null;
+  if (!treffer || !gefunden || gefunden.teil.schluessel !== "bestellungen") return null;
+  return { modul: gefunden.modul, teil: gefunden.teil, id: treffer[1] ? Number(treffer[1]) : null };
+}
+
 /** „1 Entscheidung", „3 Entscheidungen". */
 export function entscheidungsZahl(zahl: number): string {
   return `${zahl} ${zahl === 1 ? "Entscheidung" : "Entscheidungen"}`;

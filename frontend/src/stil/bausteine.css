@@ -5395,3 +5395,97 @@ textarea.rw-inp { min-height: 110px; resize: vertical; line-height: 1.5; }
 @media (pointer: coarse) {
   .korb-weg, .sortiment-liste .mini { min-height: var(--griff); min-width: var(--griff); }
 }
+
+/* --- Bestellungen · Zulieferer (ansichten/Zulieferer.tsx) ------------------ */
+/*
+ * Grundoptik wie der Bestell-Reiter daneben, aus vorhandenen Bausteinen:
+ * `.spannenwahl` als Reiter, `.tabelle` je Kategorie (am Handy Karten),
+ * `.vorhabenleiste` als Kopf, `.anlegekarte-eingebettet` für die Historie.
+ * Neu ist hier nur, was die Anordnung braucht — kein Ton, keine Ecke.
+ */
+
+/* Der Reiter steht links oben über der Seite, wie bei den Aufgaben. Am
+   Finger 44 px — `.spannenwahl` ist für die Maus 32 px hoch. */
+.bestellreiter { align-self: flex-start; }
+@media (pointer: coarse) {
+  .bestellreiter button { min-height: var(--griff); padding: 0 18px; }
+}
+
+/* Je Kategorie eine eigene Tabelle — mit festen Spalten. Sonst stünde
+   „Liefert" in jeder Karte an einer anderen Stelle, und das Auge suchte die
+   Spalte in jedem Abschnitt neu. */
+.zulieferer-tabelle { table-layout: fixed; }
+.zulieferer-tabelle th:nth-child(1) { width: 27%; }
+.zulieferer-tabelle th:nth-child(2) { width: 31%; }
+.zulieferer-tabelle th:nth-child(3) { width: 28%; }
+.zulieferer-tabelle th:nth-child(4) { width: 14%; }
+.zulieferer-tabelle td { vertical-align: top; overflow-wrap: anywhere; }
+.zulieferer-tabelle .unterzeile { display: block; }
+/* Die ganze Zeile öffnet die Seite; der Name bleibt der Verweis für die Tastatur. */
+.zulieferer-zeile { cursor: pointer; }
+/* Die Kontaktwege stehen in der Übersicht antippbar, ohne die Seite zu öffnen
+   — dieselbe Zeile wie in der Personenkachel der Kontakte (`.draht-zeile`). */
+.zulieferer-draht { display: flex; flex-direction: column; gap: 4px; width: 100%; min-width: 0; font-size: 13.5px; }
+.zulieferer-draht a.draht-zeile { color: var(--marke); }
+.zulieferer-draht a.draht-zeile:hover > span { text-decoration: underline; }
+
+/* Der Kopf der Seite: Name, darunter die drei Felder, nach denen man sucht. */
+.zulieferer-kopffelder {
+  flex: 1 1 100%; display: grid; gap: 12px 20px;
+  grid-template-columns: minmax(0, 200px) minmax(0, 2fr) minmax(0, 1fr);
+  padding-top: 12px; border-top: 1px solid var(--rand);
+  font-size: 14px;
+}
+
+/* Links Kontakt und Notiz, rechts Historie und Belege. Andersherum als beim
+   Lieferanten (3:2), weil hier der Kontakt der Grund ist, die Seite zu
+   öffnen — und am Handy kommt er so zuerst. */
+.zulieferer-raster { display: grid; gap: 16px; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+
+.zulieferer-kontakt { display: flex; flex-direction: column; gap: 12px; }
+.zulieferer-feld .beschriftung-klein { margin-bottom: 2px; }
+.zulieferer-feldwert { display: flex; align-items: flex-start; gap: 8px; min-width: 0; font-size: 14px; }
+.zulieferer-feldwert > :first-child { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.zulieferer-verweis { color: var(--marke); }
+.zulieferer-verweis:hover { text-decoration: underline; }
+.zulieferer-weg { flex: 0 0 auto; }
+/* Anschrift und Notiz behalten ihre Zeilen und nehmen die ganze Breite —
+   das Feld zum Ändern ist so breit wie der Text, den es ersetzt. */
+.zulieferer-mehrzeilig { white-space: pre-wrap; }
+.zulieferer-mehrzeilig.inline-aendern { display: block; width: calc(100% + 12px); }
+
+.zulieferer-bestellform { margin-bottom: 4px; }
+/* Betrag und Währung sind kurz; mit der vollen Feldbreite schöben sie die
+   Notiz in eine eigene Zeile. */
+.zulieferer-bestellform .feldblock:has(> .zulieferer-klein) { flex: 0 1 112px; }
+.zulieferer-leer { margin-top: 12px; }
+.zulieferer-historie { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--rand); }
+.zulieferer-bestellung {
+  display: flex; align-items: center; gap: 10px; min-height: var(--griff); padding: 6px 0;
+  border-bottom: 1px solid var(--rand);
+}
+.zulieferer-bestellung-offen { padding: 12px 0; border-bottom: 1px solid var(--rand); }
+.zulieferer-bestellung:last-child, .zulieferer-bestellung-offen:last-child { border-bottom: 0; }
+.zulieferer-bestelldatum { flex: 0 0 86px; font-size: 13.5px; color: var(--text-leise); }
+.zulieferer-bestellbetrag { flex: 0 0 auto; font-size: 14px; white-space: nowrap; }
+.zulieferer-bestellung .mini { flex: 0 0 auto; }
+
+@media (max-width: 1100px) {
+  .zulieferer-raster { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .zulieferer-kopffelder { grid-template-columns: minmax(0, 1fr); }
+  /* Am Handy bekommt „Was" die ganze erste Zeile; Datum, Betrag und Knöpfe
+     rücken darunter — sonst blieb vom Text ein Wort je Zeile. */
+  .zulieferer-bestellung { flex-wrap: wrap; row-gap: 4px; padding: 10px 0; }
+  .zulieferer-bestellung .artikeltext { flex: 1 1 100%; order: -1; }
+  .zulieferer-bestellbetrag { margin-right: auto; }
+}
+@media (pointer: coarse) {
+  .zulieferer-draht a.draht-zeile { min-height: var(--griff); }
+  .zulieferer-bestellung .mini, .zulieferer-weg { min-height: var(--griff); min-width: var(--griff); }
+  /* Wer nur lesen darf, sieht den Kontakt als bloßen Verweis ohne Feldtext
+     drumherum — und gerade der wird am Handy angetippt. Ein Verweis in der
+     Zeile nimmt keine Mindesthöhe an, deshalb inline-flex. */
+  .zulieferer-verweis { display: inline-flex; align-items: center; min-height: var(--griff); }
+}

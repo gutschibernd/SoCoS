@@ -65,6 +65,11 @@ MODELLE_IM_ARCHIV = [
     "socos.Bestellung",
     "socos.Bestellposition",
     "socos.Lieferantenanhang",
+    # Zulieferer, ohne Verbindung zu den Lieferanten. Die Rechnungen liegen
+    # unter MEDIA_ROOT/zulieferer und wandern mit dem Medienordner.
+    "socos.Zulieferer",
+    "socos.Zuliefererbestellung",
+    "socos.Zuliefereranhang",
     # Die Rollen. Ohne sie darf nach dem Einspielen niemand mehr etwas.
     "auth.Group",
 ]
@@ -138,6 +143,10 @@ LOESCHREIHENFOLGE = [
     "socos.Bestellartikel",
     "socos.Lieferantenanhang",
     "socos.Lieferant",
+    # Historie und Anhänge vor ihrem Zulieferer; sonst zeigt nichts auf ihn.
+    "socos.Zuliefererbestellung",
+    "socos.Zuliefereranhang",
+    "socos.Zulieferer",
     "socos.Protokolleintrag",
     "socos.Nutzer",
     "auth.Group",

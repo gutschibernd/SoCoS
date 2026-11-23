@@ -13,6 +13,7 @@ import {
   lieferantAusWeg,
   teilZuWeg,
   themaAusWeg,
+  zuliefererAusWeg,
 } from "../basis/module";
 import { alsPfad, type Ort, type Seite } from "../basis/router";
 import { paketgruppen } from "../basis/start";
@@ -103,6 +104,7 @@ function modulAm(unter: string | null) {
     themaAusWeg(unter) ??
     designAusWeg(unter) ??
     lieferantAusWeg(unter) ??
+    zuliefererAusWeg(unter) ??
     foerderungAusWeg(unter) ??
     foerderauslastungAusWeg(unter) ??
     foerderplanungAusWeg(unter) ??

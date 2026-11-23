@@ -54,6 +54,9 @@ from socos.models import (
     Unteraufgabe,
     Verlaufseintrag,
     Zeitbuchung,
+    Zulieferer,
+    Zuliefereranhang,
+    Zuliefererbestellung,
 )
 from socos.services import ausschreibung, auswertung, foerderung, lagekarte, zeit as zeitdienst
 from socos.services import bestellung as bestelldienst
@@ -1434,3 +1437,68 @@ class LieferantDetailSerializer(LieferantSerializer):
     def get_anhaenge(self, lieferant):
         menge = lieferant.anhaenge.filter(geloescht_am__isnull=True)
         return LieferantenanhangSerializer(menge, many=True).data
+
+
+# --- Module: Bestellungen · Zulieferer ----------------------------------------
+
+
+class ZuliefererbestellungSerializer(serializers.ModelSerializer):
+    """Eine Zeile der Bestellhistorie. Der Betrag geht als Zeichenkette hinaus."""
+
+    class Meta:
+        model = Zuliefererbestellung
+        fields = ["id", "zulieferer", "datum", "was", "betrag", "waehrung", "notiz"]
+
+
+class ZuliefereranhangSerializer(serializers.ModelSerializer):
+    """Nur lesend, bis auf den Zulieferer — siehe `MeetinganhangSerializer`."""
+
+    class Meta:
+        model = Zuliefereranhang
+        fields = ["id", "zulieferer", "name", "groesse", "art", "text", "erstellt_am"]
+        read_only_fields = ["name", "groesse", "art", "text", "erstellt_am"]
+
+
+class ZuliefererSerializer(serializers.ModelSerializer):
+    """
+    Ein Zulieferer in der Liste. Die zwei gerechneten Felder liefert die
+    Abfrage im ViewSet mit (`annotate`), einmal für die ganze Liste. Nach
+    einem POST fehlen sie am frischen Objekt — dann gilt: noch nichts da.
+    """
+
+    letzte_bestellung = serializers.SerializerMethodField()
+    anzahl_bestellungen = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Zulieferer
+        fields = [
+            "id", "name", "kategorie", "liefert", "bezogen_ueber", "ansprechperson",
+            "email", "telefon", "whatsapp", "anschrift", "link", "notiz",
+            "letzte_bestellung", "anzahl_bestellungen",
+        ]
+
+    def get_letzte_bestellung(self, zulieferer):
+        wert = getattr(zulieferer, "letzte_bestellung", None)
+        return wert.isoformat() if wert else None
+
+    def get_anzahl_bestellungen(self, zulieferer):
+        return getattr(zulieferer, "anzahl_bestellungen", 0)
+
+
+class ZuliefererDetailSerializer(ZuliefererSerializer):
+    """Die Seite eines Zulieferers: Stammdaten, Historie, Rechnungen."""
+
+    bestellungen = serializers.SerializerMethodField()
+    anhaenge = serializers.SerializerMethodField()
+
+    class Meta(ZuliefererSerializer.Meta):
+        fields = ZuliefererSerializer.Meta.fields + ["bestellungen", "anhaenge"]
+
+    def get_bestellungen(self, zulieferer):
+        # Über die Beziehung sieht Django auch Gelöschtes (siehe Basismodell).
+        menge = zulieferer.bestellungen.filter(geloescht_am__isnull=True)
+        return ZuliefererbestellungSerializer(menge, many=True).data
+
+    def get_anhaenge(self, zulieferer):
+        menge = zulieferer.anhaenge.filter(geloescht_am__isnull=True)
+        return ZuliefereranhangSerializer(menge, many=True).data

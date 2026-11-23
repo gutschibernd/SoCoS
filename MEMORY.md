@@ -7,6 +7,40 @@ betrifft.
 
 ---
 
+## 2026-11-23 — Bestellungen: Zulieferer (Migration 0064)
+
+**Bernd:** Eine eigene Übersicht, woher die Bauteile der Prototypen kommen —
+Kontaktdaten, Bestellhistorie, Rechnungen. Weg `/module/bestellungen/zulieferer`.
+
+- **Bewusst nicht mit `Lieferant` verknüpft** — kein Fremdschlüssel, keine
+  gemeinsame Logik, der Sammelkorb bleibt unangetastet. Der Lieferant ist der
+  Weg zum Korb, der Zulieferer die Bezugsquelle eines Bauteils; dieselbe Firma
+  darf in beiden stehen. Drei Modelle: `Zulieferer`, `Zuliefererbestellung`
+  (Historie, neueste zuerst), `Zuliefereranhang` (wie `Lieferantenanhang`,
+  über denselben `AnhangViewSet`, Ablage `MEDIA_ROOT/zulieferer/`).
+- **Hier stehen Kontaktfelder** (Ansprechperson, Mail, Telefon, WhatsApp,
+  Anschrift), obwohl sie beim `Lieferant` bewusst fehlen: Dort bestellt man
+  über den Shop, hier **ist** der Kontakt der Zweck — wer nachbestellt, muss
+  wissen, wen er fragt. Keine Organisation aus den Kontakten (Stufe,
+  Priorität passen nicht).
+- **Rechnungen hängen am Zulieferer, nicht an der einzelnen Bestellung** — die
+  kleinere Variante. Eine Rechnung deckt oft mehrere Bestellungen; welche, sagt
+  ihr Name.
+- **Kategorien fest im Code** (`Zuliefererkategorie`: Elektronik, Mechanik,
+  Fertigung, Verpackung, Sonstiges; Vorgabe Sonstiges). Kein Kategorie-Modell
+  ohne zweiten Fall.
+- **Betrag und Währung sind Eingabe, kein Beleg im Sinn von CLAUDE.md**: von
+  Hand eingetragen, nichts daraus gerechnet, nicht umgerechnet (EUR/USD/CNY
+  wie auf der Rechnung). Die Grenze „es gibt keinen Beleg" bleibt unberührt.
+- Die Liste rechnet `letzte_bestellung` und `anzahl_bestellungen` per
+  `annotate` (ein Join; ein zweiter bräuchte `distinct`). **Falle:**
+  Mit GROUP BY lässt Django `Meta.ordering` fallen — deshalb `order_by` im
+  ViewSet. Weiches Löschen nimmt Historie und Anhänge mit; nichts hält dagegen.
+- Alle drei in `MODELLE_IM_ARCHIV` und der Löschreihenfolge, Rundlauf samt
+  Datei in `test_zulieferer.py`. Eintrag im Änderungsfenster 2026-11-23.
+
+---
+
 ## 2026-11-21 — Einschulung: Film und Checkliste als Entwurf, noch nicht eingebaut
 
 **Bernd:** Für die Kachel „Einschulung" unter Praktikanten ein animiertes
@@ -295,6 +329,9 @@ Links soll der Produktname vorgeschlagen werden.
 Status einer Anfrage („wartet auf Angebot" — den Stand tragen die Mails),
 „Nochmal bestellen" aus dem Archiv (das Sortiment macht es zu einem Klick je
 Artikel), Bestellungen über den Assistenten.
+
+**Nachtrag 2026-11-23:** Daneben gibt es die **Zulieferer** — eine eigene,
+bewusst unverknüpfte Übersicht der Bezugsquellen (siehe Eintrag oben).
 
 ---
 

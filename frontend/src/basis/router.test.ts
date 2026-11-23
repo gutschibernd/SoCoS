@@ -47,6 +47,9 @@ describe("ausPfad", () => {
     expect(ausPfad("/module/bestellungen")).toEqual({ seite: "module", unter: "bestellungen" });
     expect(ausPfad("/module/bestellungen/3")).toEqual({ seite: "module", unter: "bestellungen/3" });
     expect(ausPfad("/module/bestellungen/3/1")).toEqual({ seite: "module", unter: null });
+    expect(ausPfad("/module/bestellungen/zulieferer")).toEqual({ seite: "module", unter: "bestellungen/zulieferer" });
+    expect(ausPfad("/module/bestellungen/zulieferer/4")).toEqual({ seite: "module", unter: "bestellungen/zulieferer/4" });
+    expect(ausPfad("/module/bestellungen/zulieferer/4/1")).toEqual({ seite: "module", unter: null });
     // Die Planung ist in die Projektseite gezogen; alte Lesezeichen führen dorthin.
     expect(ausPfad("/module/planung/28")).toEqual({ seite: "projekt", unter: "28" });
     expect(ausPfad("/module/planung")).toEqual({ seite: "projekt", unter: null });
@@ -153,6 +156,17 @@ describe("wohinZurueck", () => {
   // Ein Modul steht im Menü wie jede Seite — über ihm liegt keine Modulübersicht mehr.
   it("führt von einem Lieferanten ohne Geschichte zur Liste der Lieferanten", () => {
     expect(wohinZurueck({ seite: "module", unter: "bestellungen/3" }, null)).toEqual({
+      seite: "module",
+      unter: "bestellungen",
+    });
+  });
+
+  it("führt von einem Zulieferer ohne Geschichte zur Übersicht, von dort zum Bestellen", () => {
+    expect(wohinZurueck({ seite: "module", unter: "bestellungen/zulieferer/4" }, null)).toEqual({
+      seite: "module",
+      unter: "bestellungen/zulieferer",
+    });
+    expect(wohinZurueck({ seite: "module", unter: "bestellungen/zulieferer" }, null)).toEqual({
       seite: "module",
       unter: "bestellungen",
     });

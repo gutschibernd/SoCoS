@@ -16,6 +16,7 @@ import {
   themaAusWeg,
   istPraktikantenteil,
   themenZahl,
+  zuliefererAusWeg,
 } from "./module";
 
 describe("die Wege der Module", () => {
@@ -73,6 +74,18 @@ describe("die Wege der Module", () => {
     expect(lieferantAusWeg("bestellungen")).toBeNull();
     expect(lieferantAusWeg("design/3")).toBeNull();
     expect(themaAusWeg("design/7")).toBeNull();
+  });
+
+  it("findet die Zulieferer neben den Lieferanten", () => {
+    expect(zuliefererAusWeg("bestellungen/zulieferer")?.id).toBeNull();
+    expect(zuliefererAusWeg("bestellungen/zulieferer")?.modul.titel).toBe("Bestellungen");
+    expect(zuliefererAusWeg("bestellungen/zulieferer/4")?.id).toBe(4);
+    expect(zuliefererAusWeg("bestellungen/zulieferer/4/1")).toBeNull();
+    expect(zuliefererAusWeg("bestellungen/3")).toBeNull();
+    expect(zuliefererAusWeg("bestellungen")).toBeNull();
+    // Der Lieferant 3 bleibt ein Lieferant, und „zulieferer" ist keiner.
+    expect(lieferantAusWeg("bestellungen/zulieferer")).toBeNull();
+    expect(lieferantAusWeg("bestellungen/zulieferer/4")).toBeNull();
   });
 
   it("zählt Entscheidungen", () => {

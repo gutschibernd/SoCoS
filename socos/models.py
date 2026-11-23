@@ -2631,3 +2631,148 @@ class Lieferantenanhang(Basismodell):
 
     def __str__(self):
         return self.name
+
+
+# --- Module: Bestellungen · Zulieferer ----------------------------------------
+#
+# Woher die Bauteile der Prototypen kommen: der Barcodescanner von Alibaba,
+# die Platine vom Fertiger. Eine Übersicht zum Nachschlagen — wen fragt man,
+# was hat man dort schon bestellt, wo liegt die Rechnung.
+#
+# **Bewusst nicht mit `Lieferant` verknüpft** (Bernd, 2026-11-23). Der
+# Lieferant ist der Weg zum Sammelkorb; der Zulieferer ist die Bezugsquelle
+# eines Bauteils. Dieselbe Firma darf in beiden stehen, ohne dass das eine
+# das andere mitändert — eine gemeinsame Tabelle hätte jedem Korb-Händler
+# Kontaktfelder und jedem Zulieferer einen Bestellweg aufgezwungen.
+
+
+class Zuliefererkategorie(models.TextChoices):
+    """
+    Fest im Code und nicht als eigenes Modell: Es gibt keinen zweiten Fall,
+    der eine pflegbare Liste bräuchte. Kommt eine Kategorie dazu, ist das
+    eine Zeile hier und eine Migration.
+    """
+
+    ELEKTRONIK = "elektronik", "Elektronik"
+    MECHANIK = "mechanik", "Mechanik"
+    FERTIGUNG = "fertigung", "Fertigung"
+    VERPACKUNG = "verpackung", "Verpackung"
+    SONSTIGES = "sonstiges", "Sonstiges"
+
+
+class Waehrung(models.TextChoices):
+    """
+    In der Währung, in der die Rechnung kam. Umgerechnet wird nicht: Ein Kurs
+    vom Tag der Abfrage machte aus einer alten Rechnung eine neue Zahl.
+    """
+
+    EUR = "EUR", "EUR"
+    USD = "USD", "USD"
+    CNY = "CNY", "CNY"
+
+
+class Zulieferer(Basismodell):
+    """
+    Eine Bezugsquelle für Prototyp-Bauteile.
+
+    **Hier stehen Kontaktfelder, beim `Lieferant` bewusst nicht.** Dort ist
+    der Kontakt Nebensache — bestellt wird über den Shop. Hier ist er der
+    Zweck: Wer in einem halben Jahr den Scanner nachbestellen will, braucht
+    die Person, die Mail und die WhatsApp-Nummer, nicht nur den Firmennamen.
+    """
+
+    name = models.CharField("Name", max_length=200)
+    kategorie = models.CharField(
+        "Kategorie", max_length=12, choices=Zuliefererkategorie.choices, default=Zuliefererkategorie.SONSTIGES
+    )
+    liefert = models.CharField("Liefert", max_length=300, blank=True)
+    bezogen_ueber = models.CharField("Bezogen über", max_length=100, blank=True)
+    ansprechperson = models.CharField("Ansprechperson", max_length=200, blank=True)
+    email = models.EmailField("E-Mail", blank=True)
+    telefon = models.CharField("Telefon", max_length=50, blank=True)
+    whatsapp = models.CharField("WhatsApp", max_length=50, blank=True)
+    anschrift = models.TextField("Anschrift", blank=True)
+    link = models.URLField("Link", max_length=500, blank=True)
+    notiz = models.TextField("Notiz", blank=True)
+
+    class Meta(Basismodell.Meta):
+        verbose_name = "Zulieferer"
+        verbose_name_plural = "Zulieferer"
+        ordering = ["name", "id"]
+
+    def __str__(self):
+        return self.name
+
+    def delete(self, *args, **kwargs):
+        """
+        Nimmt Bestellhistorie und Rechnungen weich mit — wie der Lieferant
+        sein Sortiment. Anders als dort hält nichts dagegen: Die Historie ist
+        ein Merkzettel, kein Archiv, auf das sich ein anderes Modul stützt.
+        """
+        from django.db import transaction
+
+        with transaction.atomic():
+            for bestellung in self.bestellungen.filter(geloescht_am__isnull=True):
+                bestellung.delete()
+            for anhang in self.anhaenge.filter(geloescht_am__isnull=True):
+                anhang.delete()
+            super().delete(*args, **kwargs)
+
+
+class Zuliefererbestellung(Basismodell):
+    """
+    Eine Zeile der Bestellhistorie: wann, was, wie viel.
+
+    Von Hand nachgetragen, ohne Positionen und ohne Korb — die Frage ist
+    „wann haben wir dort zuletzt bestellt und was hat es gekostet", nicht
+    die Abwicklung. Der Betrag ist leer erlaubt, weil er bei einer Bestellung
+    über eine Plattform oft erst mit der Rechnung feststeht.
+    """
+
+    zulieferer = models.ForeignKey(
+        Zulieferer, verbose_name="Zulieferer", on_delete=models.CASCADE, related_name="bestellungen"
+    )
+    datum = models.DateField("Datum")
+    was = models.CharField("Was", max_length=300)
+    betrag = models.DecimalField("Betrag", max_digits=12, decimal_places=2, null=True, blank=True)
+    waehrung = models.CharField("Währung", max_length=3, choices=Waehrung.choices, default=Waehrung.EUR)
+    notiz = models.TextField("Notiz", blank=True)
+
+    class Meta(Basismodell.Meta):
+        verbose_name = "Bestellung beim Zulieferer"
+        verbose_name_plural = "Bestellungen bei Zulieferern"
+        ordering = ["-datum", "-id"]
+
+    def __str__(self):
+        return f"{self.zulieferer} · {self.datum:%d.%m.%Y}"
+
+
+class Zuliefereranhang(Basismodell):
+    """
+    Eine Datei am Zulieferer — meist eine Rechnung, sonst ein Angebot oder
+    eine Mail. Gebaut wie `Lieferantenanhang`, hochgeladen über denselben Weg
+    (`AnhangViewSet`), liegt unter `MEDIA_ROOT` und wandert damit in die
+    Sicherung.
+
+    **Am Zulieferer, nicht an der einzelnen Bestellung:** Die kleinere
+    Variante. Eine Rechnung deckt oft zwei Bestellungen, und welche zu welcher
+    gehört, sagt ihr Name; ein zweiter Besitzer hätte dem Upload eine Wahl
+    mehr gegeben, die beim schnellen Ablegen offen bliebe.
+    """
+
+    zulieferer = models.ForeignKey(
+        Zulieferer, verbose_name="Zulieferer", on_delete=models.CASCADE, related_name="anhaenge"
+    )
+    datei = models.FileField("Datei", upload_to="zulieferer/%Y/%m/", max_length=300)
+    name = models.CharField("Name", max_length=255)
+    groesse = models.PositiveBigIntegerField("Größe in Byte", default=0)
+    art = models.CharField("Art", max_length=10, choices=Anhangart.choices, default=Anhangart.DATEI)
+    text = models.TextField("Ausgelesener Text", blank=True)
+
+    class Meta(Basismodell.Meta):
+        verbose_name = "Zuliefereranhang"
+        verbose_name_plural = "Zuliefereranhänge"
+        ordering = ["zulieferer", "erstellt_am", "id"]
+
+    def __str__(self):
+        return self.name

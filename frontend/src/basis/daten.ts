@@ -615,6 +615,63 @@ export const useLieferanten = () =>
 export const useLieferant = (id: number) =>
   useQuery({ queryKey: ["lieferanten", id], queryFn: () => hole<Lieferantenseite>(`/lieferanten/${id}/`) });
 
+/* --- Bestellungen · Zulieferer -------------------------------------------- */
+
+/**
+ * Woher ein Prototyp-Bauteil kommt — siehe `Zuliefererkategorie` in
+ * socos/models.py. Bewusst ohne Bezug zu `Lieferant`: Dort geht es um den
+ * Sammelkorb, hier um die Bezugsquelle und wen man dort fragt.
+ */
+export type Zuliefererkategorie = "elektronik" | "mechanik" | "fertigung" | "verpackung" | "sonstiges";
+
+/** In der Währung der Rechnung — umgerechnet wird nicht. */
+export type Waehrung = "EUR" | "USD" | "CNY";
+
+export type Zulieferer = {
+  id: number;
+  name: string;
+  kategorie: Zuliefererkategorie;
+  /** Was von dort kommt — „Barcodescanner, Kabel". Danach wird gesucht. */
+  liefert: string;
+  /** Plattform oder Händler dazwischen — „Alibaba". Leer heißt: direkt. */
+  bezogen_ueber: string;
+  ansprechperson: string;
+  email: string;
+  telefon: string;
+  whatsapp: string;
+  anschrift: string;
+  link: string;
+  notiz: string;
+  /** `"JJJJ-MM-TT"` der jüngsten Zeile der Bestellhistorie, oder null. */
+  letzte_bestellung: string | null;
+  anzahl_bestellungen: number;
+};
+
+export type Zuliefererbestellung = {
+  id: number;
+  zulieferer: number;
+  datum: string;
+  was: string;
+  /** `"1234.50"` oder null — nur angezeigt, nie gerechnet. */
+  betrag: string | null;
+  waehrung: Waehrung;
+  notiz: string;
+};
+
+export type Zuliefereranhang = Anhang & { zulieferer: number };
+
+export type Zuliefererseite = Zulieferer & {
+  /** Neueste zuerst — so sortiert der Server. */
+  bestellungen: Zuliefererbestellung[];
+  anhaenge: Zuliefereranhang[];
+};
+
+export const useZulieferer = () =>
+  useQuery({ queryKey: ["zulieferer"], queryFn: () => hole<Zulieferer[]>("/zulieferer/") });
+
+export const useZuliefererseite = (id: number) =>
+  useQuery({ queryKey: ["zulieferer", id], queryFn: () => hole<Zuliefererseite>(`/zulieferer/${id}/`) });
+
 /* --- Designentscheidungen ------------------------------------------------- */
 
 export type Entscheidungsstand = "entwurf" | "entschieden" | "ersetzt";
@@ -1121,7 +1178,7 @@ export function useNeuLaden() {
     for (const schluessel of [
       "dashboard", "projekte", "zeiten", "laufend", "kontakte", "organisationen",
       "events", "meetings", "team", "ich", "protokoll", "rueckmeldungen", "aufgaben",
-      "praktikumsthemen", "nebenaufgaben", "lieferanten", "designentscheidungen", "lagekarte", "foerderungen", "planung", "runway",
+      "praktikumsthemen", "nebenaufgaben", "lieferanten", "zulieferer", "designentscheidungen", "lagekarte", "foerderungen", "planung", "runway",
     ]) {
       speicher.invalidateQueries({ queryKey: [schluessel] });
     }

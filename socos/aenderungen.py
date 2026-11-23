@@ -22,6 +22,29 @@ Die Liste steht **neueste zuerst**.
 
 VERSIONEN = [
     {
+        "version": "2026-11-23",
+        "titel": "Bestellungen: Zulieferer",
+        "punkte": [
+            {
+                "titel": "Woher ein Bauteil kommt",
+                "text": (
+                    "Unter Bestellungen gibt es jetzt die Zulieferer: je Bezugsquelle, was wir dort beziehen "
+                    "und über welche Plattform, dazu Ansprechperson, Mail, Telefon und WhatsApp. Wer ein "
+                    "Bauteil nachbestellen will, sieht dort, wen er fragt."
+                ),
+                "wo": "module/bestellungen/zulieferer",
+            },
+            {
+                "titel": "Bestellhistorie und Rechnungen",
+                "text": (
+                    "Je Zulieferer lässt sich festhalten, wann was bestellt wurde und was es gekostet hat. "
+                    "Rechnungen und Angebote legt man als Datei direkt beim Zulieferer ab."
+                ),
+                "wo": "module/bestellungen/zulieferer",
+            },
+        ],
+    },
+    {
         "version": "2026-11-19",
         "titel": "Praktikanten: Meine Aufgaben",
         "punkte": [

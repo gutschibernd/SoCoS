@@ -38,6 +38,7 @@ import {
   foerderungAusWeg,
   lieferantAusWeg,
   praktikantAusWeg,
+  zuliefererAusWeg,
   type Bestellteil,
   type Designteil,
   type Foerderteil,
@@ -61,6 +62,7 @@ import { Antragsseite, Foerderungen, Geberseite, Programmseite } from "./Foerder
 import { Runway } from "./Runway";
 import { Designliste, Entscheidungsseite } from "./Design";
 import { Lieferantenliste, Lieferantenseite } from "./Bestellungen";
+import { Bestellreiter, Zuliefererseite, Zuliefereruebersicht } from "./Zulieferer";
 import { Achse } from "../basis/runway";
 
 export function Module({
@@ -95,8 +97,29 @@ export function Module({
   const entscheidung = designAusWeg(unter);
   if (entscheidung)
     return <Entscheidungsseite key={entscheidung.id} ich={ich} id={entscheidung.id} wechseln={wechseln} zurueck={zurueck} />;
+  // Die Bestellungen haben zwei Reiter, Bestellen und Zulieferer. Die
+  // Reiterzeile steht hier über den Seiten und nicht in ihnen: So bleibt
+  // Bestellungen.tsx, wie es war, und die Zulieferer wissen nichts vom Korb.
+  const zulieferer = zuliefererAusWeg(unter);
+  if (zulieferer)
+    return (
+      <div className="spalte">
+        <Bestellreiter zulieferer wechseln={wechseln} />
+        {zulieferer.id === null ? (
+          <Zuliefereruebersicht ich={ich} wechseln={wechseln} />
+        ) : (
+          <Zuliefererseite key={zulieferer.id} ich={ich} id={zulieferer.id} wechseln={wechseln} />
+        )}
+      </div>
+    );
   const lieferant = lieferantAusWeg(unter);
-  if (lieferant) return <Lieferantenseite key={lieferant.id} ich={ich} id={lieferant.id} zurueck={zurueck} />;
+  if (lieferant)
+    return (
+      <div className="spalte">
+        <Bestellreiter zulieferer={false} wechseln={wechseln} />
+        <Lieferantenseite key={lieferant.id} ich={ich} id={lieferant.id} zurueck={zurueck} />
+      </div>
+    );
   const foerderung = foerderungAusWeg(unter);
   if (foerderung?.antrag)
     return <Antragsseite key={foerderung.antrag} ich={ich} id={foerderung.antrag} wechseln={wechseln} zurueck={zurueck} />;
@@ -112,7 +135,13 @@ export function Module({
   if (teil.schluessel === "foerderung") return <Foerderungen ich={ich} wechseln={wechseln} />;
   if (teil.schluessel === "runway") return <Runway ich={ich} />;
   if (teil.schluessel === "design") return <Designliste ich={ich} wechseln={wechseln} />;
-  if (teil.schluessel === "bestellungen") return <Lieferantenliste ich={ich} wechseln={wechseln} />;
+  if (teil.schluessel === "bestellungen")
+    return (
+      <div className="spalte">
+        <Bestellreiter zulieferer={false} wechseln={wechseln} />
+        <Lieferantenliste ich={ich} wechseln={wechseln} />
+      </div>
+    );
   if (teil.schluessel === "todos")
     return <Todos ich={ich} umschalter={<Teilwahl modul={modul} teil={teil} wechseln={wechseln} />} />;
   if (teil.schluessel === "straenge")

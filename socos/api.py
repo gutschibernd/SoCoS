@@ -69,6 +69,9 @@ from socos.models import (
     Unteraufgabe,
     Verlaufseintrag,
     Zeitbuchung,
+    Zulieferer,
+    Zuliefereranhang,
+    Zuliefererbestellung,
     auffangpaket,
 )
 from socos.services import aktivitaet, auswertung, finanzen, foerderung, planung as planungsdienst
@@ -662,6 +665,16 @@ class LieferantenanhangViewSet(AnhangViewSet):
     besitzer_fehlt = "Diesen Lieferanten gibt es nicht."
 
 
+class ZuliefereranhangViewSet(AnhangViewSet):
+    """Rechnungen und Angebote am Zulieferer — derselbe Weg wie am Lieferanten."""
+
+    serializer_class = ser.ZuliefereranhangSerializer
+    queryset = Zuliefereranhang.objects.select_related("zulieferer")
+    besitzer = Zulieferer
+    besitzerfeld = "zulieferer"
+    besitzer_fehlt = "Diesen Zulieferer gibt es nicht."
+
+
 # --- Module: Bestellungen ---------------------------------------------------
 
 
@@ -759,6 +772,36 @@ class BestellpositionViewSet(SocosViewSet):
     def perform_destroy(self, position):
         self._nicht_im_archiv(position)
         position.delete()
+
+
+class ZuliefererViewSet(SocosViewSet):
+    """
+    Die Zulieferer — bewusst ohne Verbindung zu den Lieferanten oben. In der
+    Liste mit der letzten Bestellung und den Zählern, einzeln mit Historie
+    und Rechnungen. Die gewöhnliche Regel aus `berechtigung.py`.
+    """
+
+    def get_queryset(self):
+        # Nur ein Join (die Bestellungen) — ein zweiter, etwa auf die Anhänge,
+        # vervielfachte die Zeilen, und der Zähler bräuchte dann `distinct`.
+        nicht_geloescht = Q(bestellungen__geloescht_am__isnull=True)
+        return Zulieferer.objects.annotate(
+            letzte_bestellung=Max("bestellungen__datum", filter=nicht_geloescht),
+            anzahl_bestellungen=Count("bestellungen", filter=nicht_geloescht),
+        ).order_by("name", "id")  # Mit GROUP BY lässt Django `Meta.ordering` fallen.
+
+    def get_serializer_class(self):
+        if self.action == "retrieve":
+            return ser.ZuliefererDetailSerializer
+        return ser.ZuliefererSerializer
+
+
+class ZuliefererbestellungViewSet(SocosViewSet):
+    """Die Bestellhistorie eines Zulieferers, Zeile für Zeile nachgetragen."""
+
+    serializer_class = ser.ZuliefererbestellungSerializer
+
+    queryset = Zuliefererbestellung.objects.select_related("zulieferer")
 
 
 @api_view(["POST"])

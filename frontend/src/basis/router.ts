@@ -30,6 +30,7 @@ import {
   teilZuWeg,
   praktikantAusWeg,
   themaAusWeg,
+  zuliefererAusWeg,
 } from "./module";
 
 export const SEITEN = [
@@ -111,7 +112,8 @@ const UNTERWEG: Partial<Record<Seite, (unter: string) => boolean>> = {
   // Fördergeber, Programm und Antrag: `/module/foerderungen/2`, `/2/1`, `/2/1/3`,
   // und Auslastung und Planung daneben: `/module/foerderungen/auslastung`,
   // `/module/foerderungen/planung`, `/module/foerderungen/bisher`, eine
-  // Designentscheidung: `/module/design/7`, ein Lieferant: `/module/bestellungen/3`.
+  // Designentscheidung: `/module/design/7`, ein Lieferant: `/module/bestellungen/3`,
+  // die Zulieferer daneben: `/module/bestellungen/zulieferer`, `/…/zulieferer/4`.
   module: (unter) =>
     MODULWEGE.includes(unter) ||
     themaAusWeg(unter) !== null ||
@@ -121,7 +123,8 @@ const UNTERWEG: Partial<Record<Seite, (unter: string) => boolean>> = {
     foerderplanungAusWeg(unter) !== null ||
     foerderbisherAusWeg(unter) !== null ||
     designAusWeg(unter) !== null ||
-    lieferantAusWeg(unter) !== null,
+    lieferantAusWeg(unter) !== null ||
+    zuliefererAusWeg(unter) !== null,
   einstellungen: (unter) => (RUBRIKEN as readonly string[]).includes(unter),
   profil: (unter) => (PROFILTEILE as readonly string[]).includes(unter),
   doku: (unter) => (DOKUTEILE as readonly string[]).includes(unter),
