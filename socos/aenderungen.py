@@ -35,10 +35,11 @@ VERSIONEN = [
                 "wo": "module/bestellungen/zulieferer",
             },
             {
-                "titel": "Bestellhistorie und Rechnungen",
+                "titel": "Bestellung samt Rechnung in einem Griff",
                 "text": (
-                    "Je Zulieferer lässt sich festhalten, wann was bestellt wurde und was es gekostet hat. "
-                    "Rechnungen und Angebote legt man als Datei direkt beim Zulieferer ab."
+                    "Je Zulieferer trägt man kurz ein, was bestellt wurde — etwa „heute 15 Stk“ — und hängt die "
+                    "Rechnung gleich an diese Bestellung. Preislisten und andere Unterlagen ohne Bestellung "
+                    "liegen weiter beim Zulieferer selbst."
                 ),
                 "wo": "module/bestellungen/zulieferer",
             },

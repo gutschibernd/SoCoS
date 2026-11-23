@@ -56,9 +56,19 @@ Kontaktdaten, Bestellhistorie, Rechnungen. Weg `/module/bestellungen/zulieferer`
   über den Shop, hier **ist** der Kontakt der Zweck — wer nachbestellt, muss
   wissen, wen er fragt. Keine Organisation aus den Kontakten (Stufe,
   Priorität passen nicht).
-- **Rechnungen hängen am Zulieferer, nicht an der einzelnen Bestellung** — die
-  kleinere Variante. Eine Rechnung deckt oft mehrere Bestellungen; welche, sagt
-  ihr Name.
+- ~~Rechnungen hängen am Zulieferer, nicht an der einzelnen Bestellung~~ —
+  **revidiert am selben Tag (Migration 0065).** Bernd, 2026-11-23: Er will
+  „heute 15 Stk bestellt" schnell und ohne viel Tippen eintragen und die
+  Rechnung genau dort anhängen. Jetzt `Zuliefereranhang.bestellung` (null
+  erlaubt, `related_name="anhaenge"`). **Ohne Bestellung bleibt ein Anhang
+  eine allgemeine Unterlage** des Zulieferers (Preisliste, Datenblatt);
+  `zulieferer/<id>/` zeigt unter `anhaenge` nur noch diese, die Rechnungen
+  stehen in `bestellungen[].anhaenge` (Prefetch, kein N+1).
+- **`zulieferer` bleibt am Anhang Pflicht**, auch wenn er aus der Bestellung
+  folgt: Der Upload-Weg bleibt der gemeinsame `AnhangViewSet` (neuer Haken
+  `besitzerangaben`). Mit `bestellung` darf `zulieferer` im Formular fehlen;
+  passen beide nicht zusammen → 400, statt einen still zu bevorzugen. Eine
+  entfernte Bestellung nimmt ihre Rechnungen weich mit.
 - **Kategorien fest im Code** (`Zuliefererkategorie`: Elektronik, Mechanik,
   Fertigung, Verpackung, Sonstiges; Vorgabe Sonstiges). Kein Kategorie-Modell
   ohne zweiten Fall.

@@ -2746,6 +2746,15 @@ class Zuliefererbestellung(Basismodell):
     def __str__(self):
         return f"{self.zulieferer} · {self.datum:%d.%m.%Y}"
 
+    def delete(self, *args, **kwargs):
+        """Nimmt ihre Rechnungen weich mit — wie der Zulieferer seine Historie."""
+        from django.db import transaction
+
+        with transaction.atomic():
+            for anhang in self.anhaenge.filter(geloescht_am__isnull=True):
+                anhang.delete()
+            super().delete(*args, **kwargs)
+
 
 class Zuliefereranhang(Basismodell):
     """
@@ -2754,14 +2763,27 @@ class Zuliefereranhang(Basismodell):
     (`AnhangViewSet`), liegt unter `MEDIA_ROOT` und wandert damit in die
     Sicherung.
 
-    **Am Zulieferer, nicht an der einzelnen Bestellung:** Die kleinere
-    Variante. Eine Rechnung deckt oft zwei Bestellungen, und welche zu welcher
-    gehört, sagt ihr Name; ein zweiter Besitzer hätte dem Upload eine Wahl
-    mehr gegeben, die beim schnellen Ablegen offen bliebe.
+    **Die Rechnung hängt an ihrer Bestellung** (`bestellung`), seit Bernd am
+    2026-11-23 „heute 15 Stück bestellt" in einem Griff samt Rechnung
+    eintragen will. Ohne Bestellung bleibt ein Anhang eine allgemeine
+    Unterlage des Zulieferers (Preisliste, Datenblatt). `zulieferer` steht
+    trotzdem immer da — auch wenn es aus der Bestellung folgt: So bleibt der
+    Upload-Weg derselbe wie an Meeting und Lieferant, und der Zulieferer
+    findet alle seine Dateien mit einem Filter. Dass beide zusammenpassen,
+    prüft der Upload (`ZuliefereranhangViewSet`); ändern lässt sich ein
+    Anhang nicht.
     """
 
     zulieferer = models.ForeignKey(
         Zulieferer, verbose_name="Zulieferer", on_delete=models.CASCADE, related_name="anhaenge"
+    )
+    bestellung = models.ForeignKey(
+        Zuliefererbestellung,
+        verbose_name="Bestellung",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="anhaenge",
     )
     datei = models.FileField("Datei", upload_to="zulieferer/%Y/%m/", max_length=300)
     name = models.CharField("Name", max_length=255)

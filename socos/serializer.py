@@ -1442,21 +1442,58 @@ class LieferantDetailSerializer(LieferantSerializer):
 # --- Module: Bestellungen · Zulieferer ----------------------------------------
 
 
-class ZuliefererbestellungSerializer(serializers.ModelSerializer):
-    """Eine Zeile der Bestellhistorie. Der Betrag geht als Zeichenkette hinaus."""
-
-    class Meta:
-        model = Zuliefererbestellung
-        fields = ["id", "zulieferer", "datum", "was", "betrag", "waehrung", "notiz"]
-
-
 class ZuliefereranhangSerializer(serializers.ModelSerializer):
-    """Nur lesend, bis auf den Zulieferer — siehe `MeetinganhangSerializer`."""
+    """
+    Nur lesend, bis auf Zulieferer und Bestellung — siehe
+    `MeetinganhangSerializer`. Angelegt wird über `ZuliefereranhangViewSet`.
+    """
 
     class Meta:
         model = Zuliefereranhang
-        fields = ["id", "zulieferer", "name", "groesse", "art", "text", "erstellt_am"]
+        fields = ["id", "zulieferer", "bestellung", "name", "groesse", "art", "text", "erstellt_am"]
         read_only_fields = ["name", "groesse", "art", "text", "erstellt_am"]
+
+
+def bestellungen_mit_anhaengen(menge):
+    """
+    Die Bestellungen samt ihren Rechnungen in einer zweiten Abfrage, nicht
+    einer je Zeile. Über `objects`, damit Entferntes fehlt; `to_attr`, weil
+    ein `.filter()` am Related-Manager den Vorrat überginge.
+    """
+    from django.db.models import Prefetch
+
+    return menge.prefetch_related(
+        Prefetch("anhaenge", queryset=Zuliefereranhang.objects.all(), to_attr="aktive_anhaenge")
+    )
+
+
+class ZuliefererbestellungSerializer(serializers.ModelSerializer):
+    """
+    Eine Zeile der Bestellhistorie, mit ihren Rechnungen. Der Betrag geht als
+    Zeichenkette hinaus.
+    """
+
+    anhaenge = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Zuliefererbestellung
+        fields = ["id", "zulieferer", "datum", "was", "betrag", "waehrung", "notiz", "anhaenge"]
+
+    def update(self, bestellung, daten):
+        # Der Zulieferer steht mit dem Anlegen fest. Ließe er sich umhängen,
+        # behielten die Rechnungen daran den alten — und stünden unter einem
+        # Zulieferer, dessen Bestellung woanders liegt. Ignoriert wie
+        # `haengt_an` am Lageschritt, nicht abgelehnt: Ein PATCH, das die
+        # ganze Zeile zurückschickt, soll deswegen nicht scheitern.
+        daten.pop("zulieferer", None)
+        return super().update(bestellung, daten)
+
+    def get_anhaenge(self, bestellung):
+        # Ohne Vorrat (die Antwort auf ein POST) eine Abfrage für diese eine Zeile.
+        menge = getattr(bestellung, "aktive_anhaenge", None)
+        if menge is None:
+            menge = bestellung.anhaenge.filter(geloescht_am__isnull=True)
+        return ZuliefereranhangSerializer(menge, many=True).data
 
 
 class ZuliefererSerializer(serializers.ModelSerializer):
@@ -1496,9 +1533,10 @@ class ZuliefererDetailSerializer(ZuliefererSerializer):
 
     def get_bestellungen(self, zulieferer):
         # Über die Beziehung sieht Django auch Gelöschtes (siehe Basismodell).
-        menge = zulieferer.bestellungen.filter(geloescht_am__isnull=True)
+        menge = bestellungen_mit_anhaengen(zulieferer.bestellungen.filter(geloescht_am__isnull=True))
         return ZuliefererbestellungSerializer(menge, many=True).data
 
     def get_anhaenge(self, zulieferer):
-        menge = zulieferer.anhaenge.filter(geloescht_am__isnull=True)
+        # Nur die allgemeinen Unterlagen; die Rechnungen stehen an ihrer Bestellung.
+        menge = zulieferer.anhaenge.filter(geloescht_am__isnull=True, bestellung__isnull=True)
         return ZuliefereranhangSerializer(menge, many=True).data

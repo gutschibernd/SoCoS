@@ -5437,7 +5437,7 @@ textarea.rw-inp { min-height: 110px; resize: vertical; line-height: 1.5; }
   font-size: 14px;
 }
 
-/* Links Kontakt und Notiz, rechts Historie und Belege. Andersherum als beim
+/* Links Kontakt und Notiz, rechts Bestellungen und Unterlagen. Andersherum als beim
    Lieferanten (3:2), weil hier der Kontakt der Grund ist, die Seite zu
    öffnen — und am Handy kommt er so zuerst. */
 .zulieferer-raster { display: grid; gap: 16px; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
@@ -5458,17 +5458,46 @@ textarea.rw-inp { min-height: 110px; resize: vertical; line-height: 1.5; }
 /* Betrag und Währung sind kurz; mit der vollen Feldbreite schöben sie die
    Notiz in eine eigene Zeile. */
 .zulieferer-bestellform .feldblock:has(> .zulieferer-klein) { flex: 0 1 112px; }
+/* Die Schnellzeile: Menge schmal, „Was" nimmt den Rest, Datum und Rechnung
+   daneben. Ohne Betrag und Notiz — die kommen am fertigen Eintrag dazu. */
+.zulieferer-schnell { margin-bottom: 4px; }
+.zulieferer-schnell .anlegekarte-eingebettet > .anlegefelder > .zulieferer-menge { flex: 0 0 88px; }
+.zulieferer-schnell .anlegekarte-eingebettet > .anlegefelder > .zulieferer-rechnung { flex: 0 0 auto; }
+.zulieferer-gewaehlt {
+  flex: 0 1 220px; min-width: 0; min-height: var(--griff);
+  display: flex; align-items: center; gap: 6px; font-size: 14px;
+}
+.zulieferer-gewaehlt > .zeichen { flex: 0 0 auto; color: var(--text-leise); }
+.zulieferer-gewaehlt-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zulieferer-gewaehlt .mini { flex: 0 0 auto; }
+.zulieferer-laedt { font-size: 13.5px; color: var(--text-leise); }
+
 .zulieferer-leer { margin-top: 12px; }
 .zulieferer-historie { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--rand); }
-.zulieferer-bestellung {
-  display: flex; align-items: center; gap: 10px; min-height: var(--griff); padding: 6px 0;
-  border-bottom: 1px solid var(--rand);
-}
+.zulieferer-bestellung { padding: 6px 0; border-bottom: 1px solid var(--rand); }
+.zulieferer-bestellzeile { display: flex; align-items: center; gap: 10px; min-height: var(--griff); }
 .zulieferer-bestellung-offen { padding: 12px 0; border-bottom: 1px solid var(--rand); }
 .zulieferer-bestellung:last-child, .zulieferer-bestellung-offen:last-child { border-bottom: 0; }
 .zulieferer-bestelldatum { flex: 0 0 86px; font-size: 13.5px; color: var(--text-leise); }
 .zulieferer-bestellbetrag { flex: 0 0 auto; font-size: 14px; white-space: nowrap; }
-.zulieferer-bestellung .mini { flex: 0 0 auto; }
+.zulieferer-bestellzeile .mini { flex: 0 0 auto; }
+/* Die Dateien einer Bestellung unter ihrer Zeile, eingerückt bis unter den
+   Text — so liest man sie als Teil der Bestellung und nicht als neue Zeile. */
+.zulieferer-belege {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+  padding: 2px 0 4px 96px; font-size: 13.5px;
+}
+/* Beim Bearbeiten steht das Formular über die ganze Breite — die Dateien
+   rücken dann nicht ein, sondern stehen bündig darunter. */
+.zulieferer-bestellung-offen .zulieferer-belege { padding: 8px 0 0; }
+.zulieferer-beleg { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
+.zulieferer-beleg-datei {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 32px;
+  color: var(--marke); font-weight: 600;
+}
+.zulieferer-beleg-datei > .zeichen { flex: 0 0 auto; color: var(--text-leise); }
+.zulieferer-beleg-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zulieferer-beleg-datei:hover .zulieferer-beleg-name { text-decoration: underline; }
 
 @media (max-width: 1100px) {
   .zulieferer-raster { grid-template-columns: minmax(0, 1fr); }
@@ -5477,13 +5506,27 @@ textarea.rw-inp { min-height: 110px; resize: vertical; line-height: 1.5; }
   .zulieferer-kopffelder { grid-template-columns: minmax(0, 1fr); }
   /* Am Handy bekommt „Was" die ganze erste Zeile; Datum, Betrag und Knöpfe
      rücken darunter — sonst blieb vom Text ein Wort je Zeile. */
-  .zulieferer-bestellung { flex-wrap: wrap; row-gap: 4px; padding: 10px 0; }
-  .zulieferer-bestellung .artikeltext { flex: 1 1 100%; order: -1; }
+  .zulieferer-bestellung { padding: 10px 0; }
+  .zulieferer-bestellzeile { flex-wrap: wrap; row-gap: 4px; }
+  .zulieferer-bestellzeile .artikeltext { flex: 1 1 100%; order: -1; }
   .zulieferer-bestellbetrag { margin-right: auto; }
+  .zulieferer-belege { padding-left: 0; }
+  /* Menge und Was in der ersten Zeile — „Was" nimmt alles bis auf die Menge,
+     damit das Datum sicher darunter rückt. Darunter Datum und Rechnung,
+     zuletzt „Eintragen" über die ganze Breite. */
+  .zulieferer-schnell .anlegekarte-eingebettet > .anlegefelder > .feldblock-breit { flex: 1 1 calc(100% - 100px); min-width: 0; }
+  .zulieferer-schnell .anlegekarte-eingebettet > .anlegefelder > .feldblock-tag { flex: 1 1 140px; }
+  .zulieferer-gewaehlt { flex: 1 1 140px; }
+  .zulieferer-schnell .anlegeknoepfe { flex: 1 1 100%; }
+  .zulieferer-schnell .anlegeknoepfe > .knopf { flex: 1 1 auto; }
 }
 @media (pointer: coarse) {
   .zulieferer-draht a.draht-zeile { min-height: var(--griff); }
-  .zulieferer-bestellung .mini, .zulieferer-weg { min-height: var(--griff); min-width: var(--griff); }
+  .zulieferer-bestellzeile .mini, .zulieferer-weg, .zulieferer-belege .mini, .zulieferer-gewaehlt .mini {
+    min-height: var(--griff); min-width: var(--griff);
+  }
+  /* Auch wer nur lesen darf, tippt die Rechnung an. */
+  .zulieferer-beleg-datei { min-height: var(--griff); }
   /* Wer nur lesen darf, sieht den Kontakt als bloßen Verweis ohne Feldtext
      drumherum — und gerade der wird am Handy angetippt. Ein Verweis in der
      Zeile nimmt keine Mindesthöhe an, deshalb inline-flex. */

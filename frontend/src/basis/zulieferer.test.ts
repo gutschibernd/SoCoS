@@ -2,15 +2,21 @@ import { describe, expect, it } from "vitest";
 
 import type { Zulieferer } from "./daten";
 import {
+  HOECHSTENS_BYTES,
   KATEGORIEN,
+  abgelegtWas,
+  bestellText,
   betragText,
+  dateienGehenMit,
   bestellungAusEingabe,
   bestellungsZahl,
   kategorieTitel,
   nachKategorie,
   nichtMehrVermerk,
+  schnellBestellung,
   telefonVerweis,
   whatsappVerweis,
+  zuGross,
   zuliefererSuchen,
 } from "./zulieferer";
 
@@ -148,6 +154,57 @@ describe("eine Bestellung eintragen", () => {
     expect(bestellungAusEingabe({ ...eingabe, betrag: "viel" })).toEqual({
       fehler: "Der Betrag ist keine Zahl — etwa 249,90.",
     });
+  });
+});
+
+describe("die Schnellzeile", () => {
+  it("setzt die Menge vor den Text", () => {
+    expect(bestellText("15", "Barcodescanner")).toBe("15 × Barcodescanner");
+    expect(bestellText(" 15 ", " Barcodescanner ")).toBe("15 × Barcodescanner");
+  });
+
+  it("ohne Menge bleibt der Text, ohne Text gibt es nichts", () => {
+    expect(bestellText("", "Barcodescanner")).toBe("Barcodescanner");
+    expect(bestellText("15", "  ")).toBe("");
+  });
+
+  it("braucht nur Datum und Was", () => {
+    expect(schnellBestellung({ menge: "15", was: "Barcodescanner", datum: "2026-11-23" })).toEqual({
+      daten: { datum: "2026-11-23", was: "15 × Barcodescanner" },
+    });
+    expect(schnellBestellung({ menge: "", was: "Kabel", datum: "2026-11-23" })).toEqual({
+      daten: { datum: "2026-11-23", was: "Kabel" },
+    });
+  });
+
+  it("sagt, was fehlt oder nicht passt", () => {
+    expect(schnellBestellung({ menge: "15", was: "", datum: "2026-11-23" })).toEqual({ fehler: "Was wurde bestellt?" });
+    expect(schnellBestellung({ menge: "", was: "Kabel", datum: "" })).toEqual({ fehler: "Wann wurde bestellt?" });
+    expect(schnellBestellung({ menge: "viele", was: "Kabel", datum: "2026-11-23" })).toEqual({
+      fehler: "Die Menge ist eine ganze Zahl — etwa 15.",
+    });
+    expect(schnellBestellung({ menge: "", was: "x".repeat(301), datum: "2026-11-23" })).toEqual({
+      fehler: "Höchstens 300 Zeichen.",
+    });
+  });
+
+  it("eine hineingezogene Rechnung heißt, was der Zulieferer liefert", () => {
+    expect(abgelegtWas(" Barcodescanner ")).toBe("Barcodescanner");
+    expect(abgelegtWas("")).toBe("Bestellung");
+  });
+
+  it("findet die Datei, die über der Grenze liegt", () => {
+    expect(zuGross([{ name: "rechnung.pdf", size: 400_000 }])).toBeNull();
+    expect(zuGross([{ name: "a.pdf", size: 1 }, { name: "scan.pdf", size: HOECHSTENS_BYTES + 1 }])).toBe("scan.pdf");
+  });
+});
+
+describe("die Nachfrage vor dem Entfernen einer Bestellung", () => {
+  it("nennt die Dateien, die mitgehen", () => {
+    expect(dateienGehenMit([])).toBe("");
+    expect(dateienGehenMit(["rechnung.pdf"])).toBe("Ihre Datei „rechnung.pdf“ geht mit.");
+    expect(dateienGehenMit(["a.pdf", "b.pdf", "c.pdf"])).toBe("Ihre Dateien „a.pdf“, „b.pdf“ und „c.pdf“ gehen mit.");
+    expect(dateienGehenMit(["a", "b", "c", "d"])).toBe("Ihre 4 Dateien gehen mit.");
   });
 });
 

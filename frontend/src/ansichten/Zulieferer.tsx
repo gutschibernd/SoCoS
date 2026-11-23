@@ -4,7 +4,7 @@
  *
  * `/module/bestellungen/zulieferer` ist die Übersicht nach Kategorie,
  * `/module/bestellungen/zulieferer/4` die Seite eines Zulieferers mit
- * Kontakt, Bestellhistorie und Rechnungen.
+ * Kontakt, Bestellungen samt Rechnung und weiteren Unterlagen.
  *
  * **Bewusst nicht mit den Lieferanten verknüpft.** Der Lieferant ist der Weg
  * zum Sammelkorb; der Zulieferer ist die Antwort auf „woher haben wir die
@@ -18,7 +18,7 @@
  */
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent, type MouseEvent } from "react";
 
 import { hole } from "../basis/api";
 import { datumIn } from "../basis/aufgaben";
@@ -39,14 +39,18 @@ import type { Wechseln } from "../basis/router";
 import {
   KATEGORIEN,
   WAEHRUNGEN,
+  abgelegtWas,
   betragText,
+  dateienGehenMit,
   bestellungAusEingabe,
   bestellungsZahl,
   kategorieTitel,
   nachKategorie,
   nichtMehrVermerk,
+  schnellBestellung,
   telefonVerweis,
   whatsappVerweis,
+  zuGross,
   zuliefererSuchen,
   type Bestelldaten,
   type Bestelleingabe,
@@ -314,7 +318,8 @@ function NeuerZulieferer({ abbrechen, angelegt }: { abbrechen?: () => void; ange
 
 /* --- Die Seite eines Zulieferers ----------------------------------------- */
 
-type Entfernauftrag = { pfad: string; name: string; was: string };
+/** `folgen` steht vor dem Satz zum Änderungsprotokoll — etwa, welche Dateien mitgehen. */
+type Entfernauftrag = { pfad: string; name: string; was: string; folgen?: string };
 
 export function Zuliefererseite({ ich, id, wechseln }: { ich: Ich; id: number; wechseln: Wechseln }) {
   const seite = useZuliefererseite(id);
@@ -476,14 +481,14 @@ export function Zuliefererseite({ ich, id, wechseln }: { ich: Ich; id: number; w
           </section>
         </div>
         <div className="spalte">
-          <Historienkarte z={z} ich={ich} entfernen={setZuEntfernen} />
+          <Bestellkarte z={z} ich={ich} entfernen={setZuEntfernen} />
           <Anhangkarte
-            titel="Rechnungen und Belege"
+            titel="Weitere Unterlagen"
             anhaenge={z.anhaenge}
             pfad="/zuliefereranhaenge/"
             besitzer={{ feld: "zulieferer", id: z.id }}
             woran="am Zulieferer"
-            leer="Rechnungen, Angebote und Lieferscheine als PDF hierher ziehen — oder die Mail dazu als .eml."
+            leer="Angebote, Datenblätter und was an keiner Bestellung hängt, hierher ziehen — oder die Mail dazu als .eml."
             ich={ich}
             neuLaden={neuLaden}
             zumLoeschen={setZuEntfernen}
@@ -495,7 +500,9 @@ export function Zuliefererseite({ ich, id, wechseln }: { ich: Ich; id: number; w
         <Loeschdialog
           name={zuEntfernen.name}
           was={zuEntfernen.was}
-          folgen="Es bleibt im Änderungsprotokoll — ein Admin kann das Entfernen rückgängig machen."
+          folgen={[zuEntfernen.folgen, "Es bleibt im Änderungsprotokoll — ein Admin kann das Entfernen rückgängig machen."]
+            .filter(Boolean)
+            .join(" ")}
           laeuft={laeuft}
           abbrechen={() => setZuEntfernen(null)}
           loeschen={entfernen}
@@ -506,7 +513,7 @@ export function Zuliefererseite({ ich, id, wechseln }: { ich: Ich; id: number; w
         <Loeschdialog
           name={z.name}
           was="Der Zulieferer"
-          folgen="Seine Bestellhistorie und alle Rechnungen und Belege gehen mit. Wird dort nur nicht mehr bestellt, genügt ein Vermerk in der Notiz — dann bleibt auffindbar, woher die Teile kamen."
+          folgen="Seine Bestellungen samt Rechnungen und die weiteren Unterlagen gehen mit. Wird dort nur nicht mehr bestellt, genügt ein Vermerk in der Notiz — dann bleibt auffindbar, woher die Teile kamen."
           milder={{ text: "In der Notiz vermerken", tun: vermerken }}
           laeuft={laeuft}
           abbrechen={() => setFragtLoeschen(false)}
@@ -682,11 +689,44 @@ function Kontaktfeld({
   );
 }
 
-/* --- Bestellhistorie ------------------------------------------------------ */
+/* --- Bestellungen --------------------------------------------------------- */
 
-const leereEingabe = (): Bestelleingabe => ({ datum: datumIn(0), was: "", betrag: "", waehrung: "EUR", notiz: "" });
+const ANHANGWEG = "/zuliefereranhaenge/";
 
-function Historienkarte({
+/** Eine Datei an eine Bestellung hängen. Wirft, wenn der Server ablehnt — `hole` hat den Grund dann gemeldet. */
+async function anBestellungHaengen(bestellung: number, datei: File) {
+  const inhalt = new FormData();
+  inhalt.append("bestellung", String(bestellung));
+  inhalt.append("datei", datei);
+  await hole(ANHANGWEG, { method: "POST", body: inhalt });
+}
+
+/** Ob Dateien gezogen werden — und nicht etwa markierter Text. */
+const ziehtDateien = (e: DragEvent) => e.dataTransfer.types.includes("Files");
+
+/** „„rechnung.pdf“ hängt", „2 Dateien hängen" — für die Meldung danach. */
+const haengt = (dateien: File[]) =>
+  dateien.length === 1 ? `„${dateien[0].name}“ hängt` : `${dateien.length} Dateien hängen`;
+
+const zuGrossText = (name: string) => `„${name}“ ist größer als 12 MB — mehr nimmt der Server nicht an.`;
+
+/**
+ * Die Bestellungen eines Zulieferers: oben die Schnellzeile, darunter jede
+ * Bestellung mit ihren Dateien (Bernd, 2026-11-23: „heute 15 Stk bestellt
+ * und Rechnung zu dieser Bestellung dazu gehängt" — ohne viel Tippen).
+ *
+ * **Die Rechnung hängt an der Bestellung, nicht daneben.** Lagen beide
+ * getrennt, war aus dem Dateinamen zu raten, welche zu welcher gehört.
+ *
+ * **Betrag, Währung und Notiz stehen nicht in der Schnellzeile.** Sie sind
+ * beim Bestellen oft noch nicht bekannt und kommen am fertigen Eintrag dazu;
+ * in der Zeile hielten sie nur den häufigen Fall auf.
+ *
+ * **Eine Datei auf die Karte gezogen legt eine Bestellung von heute an**, auf
+ * einen Eintrag gezogen hängt sie an diesem. Wer die Rechnung aus der Mail
+ * zieht, tippt so gar nichts.
+ */
+function Bestellkarte({
   z,
   ich,
   entfernen,
@@ -696,36 +736,200 @@ function Historienkarte({
   entfernen: (auftrag: Entfernauftrag) => void;
 }) {
   const neuLaden = useNeuLaden();
-  const [eingabe, setEingabe] = useState<Bestelleingabe>(leereEingabe);
+  const darf = ich.darf.bearbeiten;
+  const [menge, setMenge] = useState("");
+  // null, solange niemand hineingetippt hat: Dann gilt, was der Zulieferer
+  // liefert — auch wenn das oben eben erst geändert wurde.
+  const [was, setWas] = useState<string | null>(null);
+  const [datum, setDatum] = useState(() => datumIn(0));
+  const [rechnung, setRechnung] = useState<File | null>(null);
   const [fehler, setFehler] = useState("");
   const [bearbeitet, setBearbeitet] = useState<number | null>(null);
+  // Wohin eine gezogene Datei gerade fiele — auf die Karte oder an einen Eintrag.
+  const [ziel, setZiel] = useState<"karte" | number | null>(null);
+  const [laedt, setLaedt] = useState<"karte" | number | null>(null);
+  const mengenfeld = useRef<HTMLInputElement>(null);
 
-  async function eintragen() {
-    const geprueft = bestellungAusEingabe(eingabe);
-    if ("fehler" in geprueft) return setFehler(geprueft.fehler);
-    setFehler("");
-    await hole("/zuliefererbestellungen/", {
+  // Seite öffnen, „15", Enter. Nur mit Maus und Trackpad: Am Handy spränge
+  // sonst bei jedem Öffnen die Tastatur auf und verdeckte die halbe Seite.
+  const mengeFokussieren = () => {
+    if (window.matchMedia?.("(pointer: fine)").matches) mengenfeld.current?.focus();
+  };
+  useEffect(mengeFokussieren, []);
+
+  /**
+   * Erst die Bestellung, dann ihre Dateien. Scheitert eine Datei, bleibt die
+   * Bestellung stehen, und die Meldung sagt, was noch fehlt. Wirft nur, wenn
+   * schon die Bestellung abgelehnt wurde.
+   */
+  async function anlegen(daten: { datum: string; was: string }, dateien: File[]) {
+    const neu = await hole<Zuliefererbestellung>("/zuliefererbestellungen/", {
       method: "POST",
-      body: JSON.stringify({ zulieferer: z.id, ...geprueft.daten }),
+      body: JSON.stringify({ zulieferer: z.id, ...daten }),
     });
-    // Datum und Währung bleiben: Wer mehrere Zeilen einer Rechnung nachträgt,
-    // tippt sie sonst jedesmal neu.
-    setEingabe((alt) => ({ ...leereEingabe(), datum: alt.datum, waehrung: alt.waehrung }));
-    neuLaden();
+    try {
+      for (const datei of dateien) await anBestellungHaengen(neu.id, datei);
+      if (dateien.length > 0) melden("gut", `„${neu.was}“ ist eingetragen, ${haengt(dateien)} daran.`);
+    } catch {
+      melden("fehler", `„${neu.was}“ ist eingetragen, die Rechnung fehlt aber noch — am Eintrag „Rechnung anhängen“.`);
+    } finally {
+      neuLaden();
+    }
   }
 
+  /**
+   * Der eine Weg aus der Schnellzeile — für „Eintragen" und für eine auf die
+   * Karte gezogene Datei. Beide nehmen Menge, „Was" und Datum, wie sie
+   * dastehen, und leeren die Zeile danach gleich. Zwei Wege liefen beim
+   * ersten Nachbessern auseinander: Dann bliebe die „15" nach dem Ziehen
+   * stehen und fehlte im Eintrag.
+   *
+   * Gezogen darf „Was" leer sein — dann heißt die Bestellung „Bestellung":
+   * Wer die Rechnung hineinzieht, soll nichts tippen müssen.
+   */
+  async function ausDerZeile(dateien: File[], gezogen: boolean) {
+    const text = was ?? z.liefert;
+    const geprueft = schnellBestellung({ menge, was: gezogen ? abgelegtWas(text) : text, datum });
+    if ("fehler" in geprueft) {
+      setFehler(geprueft.fehler);
+      return;
+    }
+    setFehler("");
+    await anlegen(geprueft.daten, rechnung ? [rechnung, ...dateien] : dateien);
+    // Das Datum bleibt: Wer mehrere Bestellungen eines Tages nachträgt, tippt es sonst jedesmal neu.
+    setMenge("");
+    setWas(null);
+    setRechnung(null);
+    mengeFokussieren();
+  }
+
+  const eintragen = () => ausDerZeile([], false);
+
+  function rechnungWaehlen(datei: File | undefined) {
+    if (!datei) return;
+    if (zuGross([datei])) return melden("fehler", zuGrossText(datei.name));
+    setRechnung(datei);
+  }
+
+  async function aufDieKarte(dateien: File[]) {
+    if (dateien.length === 0) return;
+    const gross = zuGross(dateien);
+    if (gross) return melden("fehler", zuGrossText(gross));
+    setLaedt("karte");
+    try {
+      await ausDerZeile(dateien, true);
+    } catch {
+      // `hole` hat den Grund gemeldet; angelegt wurde nichts.
+    } finally {
+      setLaedt(null);
+    }
+  }
+
+  async function anDenEintrag(b: Zuliefererbestellung, dateien: File[]) {
+    if (dateien.length === 0) return;
+    const gross = zuGross(dateien);
+    if (gross) return melden("fehler", zuGrossText(gross));
+    setLaedt(b.id);
+    try {
+      for (const datei of dateien) await anBestellungHaengen(b.id, datei);
+      melden("gut", `${haengt(dateien)} an „${b.was}“.`);
+    } catch {
+      // `hole` hat den Grund gemeldet. Was bis dahin ankam, bleibt.
+    } finally {
+      setLaedt(null);
+      neuLaden();
+    }
+  }
+
+  /** Die Ablagefläche — nur für wen bearbeiten darf. Ein Eintrag fängt die Datei, bevor die Karte sie sieht. */
+  const ziehen = (wohin: "karte" | number, ablegen: (dateien: File[]) => void) =>
+    darf
+      ? {
+          onDragOver: (e: DragEvent) => {
+            if (!ziehtDateien(e)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            setZiel(wohin);
+          },
+          onDragLeave: () => setZiel(null),
+          onDrop: (e: DragEvent) => {
+            if (!ziehtDateien(e)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            setZiel(null);
+            ablegen(Array.from(e.dataTransfer.files));
+          },
+        }
+      : {};
+
   return (
-    <section className="karte">
+    <section className={ziel === "karte" ? "karte anhangkarte-darueber" : "karte"} {...ziehen("karte", aufDieKarte)}>
       <div className="kartenkopf">
         <h2>
-          Bestellhistorie {z.bestellungen.length > 0 && <span className="zahl korb-zahl">{z.bestellungen.length}</span>}
+          Bestellungen {z.bestellungen.length > 0 && <span className="zahl korb-zahl">{z.bestellungen.length}</span>}
         </h2>
+        {laedt === "karte" && <span className="zulieferer-laedt">Lädt hoch …</span>}
       </div>
 
-      {ich.darf.bearbeiten && (
-        <div className="zulieferer-bestellform">
+      {darf && (
+        <div className="zulieferer-schnell">
           <Anlegekarte eingebettet knopf="Eintragen" anlegen={eintragen} fehler={fehler}>
-            <Bestellfelder werte={eingabe} setzen={setEingabe} />
+            <label className="feldblock zulieferer-menge">
+              <span className="beschriftung-klein">Menge</span>
+              <input
+                ref={mengenfeld}
+                className="feld zahl"
+                value={menge}
+                inputMode="numeric"
+                placeholder="15"
+                onChange={(e) => setMenge(e.target.value)}
+                onKeyDown={(e) => {
+                  // Enter im leeren Mengenfeld trägt nichts ein: „Was" ist
+                  // vorbelegt, und ein versehentliches Enter legte sonst still
+                  // eine Bestellung ohne Menge an. Knopf und „Was" tragen weiter ein.
+                  if (e.key === "Enter" && !menge.trim()) e.preventDefault();
+                }}
+              />
+            </label>
+            <Beschriftet text="Was" art="breit">
+              <input
+                className="feld"
+                value={was ?? z.liefert}
+                maxLength={300}
+                placeholder="z. B. Barcodescanner"
+                onChange={(e) => setWas(e.target.value)}
+              />
+            </Beschriftet>
+            <Beschriftet text="Datum" art="tag">
+              <input className="feld" type="date" value={datum} onChange={(e) => setDatum(e.target.value)} />
+            </Beschriftet>
+            {rechnung ? (
+              <span className="zulieferer-gewaehlt" title={rechnung.name}>
+                <Zeichen name="klammer" />
+                <span className="zulieferer-gewaehlt-name">{rechnung.name}</span>
+                <button
+                  type="button"
+                  className="mini"
+                  aria-label={`${rechnung.name} wieder weglassen`}
+                  onClick={() => setRechnung(null)}
+                >
+                  <Zeichen name="kreuz" />
+                </button>
+              </span>
+            ) : (
+              <label className="knopf-still anhang-waehlen zulieferer-rechnung">
+                <Zeichen name="klammer" />
+                Rechnung
+                <input
+                  type="file"
+                  onChange={(e) => {
+                    // Erst die Datei nehmen: Das Leeren des Feldes leert auch seine Liste.
+                    rechnungWaehlen(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+            )}
           </Anlegekarte>
         </div>
       )}
@@ -733,57 +937,123 @@ function Historienkarte({
       {z.bestellungen.length === 0 ? (
         <p className="leerzeile zulieferer-leer">
           Noch keine Bestellung eingetragen.
-          {ich.darf.bearbeiten && " Datum ist heute — „Was“ genügt, Betrag und Notiz sind freiwillig."}
+          {darf && " Menge tippen und Enter — oder die Rechnung auf diese Karte ziehen."}
         </p>
       ) : (
         <ul className="zulieferer-historie">
-          {z.bestellungen.map((b) =>
-            bearbeitet === b.id ? (
-              <li key={b.id} className="zulieferer-bestellung-offen">
-                <Bestellaenderung
-                  bestellung={b}
-                  fertig={() => setBearbeitet(null)}
-                  speichern={async (daten) => {
-                    await hole(`/zuliefererbestellungen/${b.id}/`, { method: "PATCH", body: JSON.stringify(daten) });
-                    neuLaden();
-                  }}
-                />
-              </li>
-            ) : (
-              <li key={b.id} className="zulieferer-bestellung">
-                <span className="zahl zulieferer-bestelldatum">{tagText(b.datum)}</span>
-                <span className="artikeltext">
-                  <b>{b.was}</b>
-                  {b.notiz && <span className="unterzeile">{b.notiz}</span>}
-                </span>
-                <span className="zahl zulieferer-bestellbetrag">{b.betrag ? betragText(b.betrag, b.waehrung) : ""}</span>
-                {ich.darf.bearbeiten && (
-                  <button
-                    type="button"
-                    className="mini"
-                    aria-label={`${b.was} bearbeiten`}
-                    title="Bearbeiten"
-                    onClick={() => setBearbeitet(b.id)}
-                  >
-                    <Zeichen name="stift" />
-                  </button>
+          {z.bestellungen.map((b) => {
+            const offen = bearbeitet === b.id;
+            const klasse = offen ? "zulieferer-bestellung-offen" : "zulieferer-bestellung";
+            // Datum mit hinein: Zwei Bestellungen „15 × Kabel" hießen sonst für
+            // Vorlesesoftware gleich, und die Nachfrage vor dem Entfernen auch.
+            const benannt = `${b.was} vom ${tagText(b.datum)}`;
+            return (
+              <li
+                key={b.id}
+                className={ziel === b.id ? `${klasse} anhangkarte-darueber` : klasse}
+                {...ziehen(b.id, (dateien) => anDenEintrag(b, dateien))}
+              >
+                {offen ? (
+                  <Bestellaenderung
+                    bestellung={b}
+                    fertig={() => setBearbeitet(null)}
+                    speichern={async (daten) => {
+                      await hole(`/zuliefererbestellungen/${b.id}/`, { method: "PATCH", body: JSON.stringify(daten) });
+                      neuLaden();
+                    }}
+                  />
+                ) : (
+                  <div className="zulieferer-bestellzeile">
+                    <span className="zahl zulieferer-bestelldatum">{tagText(b.datum)}</span>
+                    <span className="artikeltext">
+                      <b>{b.was}</b>
+                      {b.notiz && <span className="unterzeile">{b.notiz}</span>}
+                    </span>
+                    <span className="zahl zulieferer-bestellbetrag">{b.betrag ? betragText(b.betrag, b.waehrung) : ""}</span>
+                    {darf && (
+                      <button
+                        type="button"
+                        className="mini"
+                        aria-label={`${benannt} bearbeiten`}
+                        title="Bearbeiten"
+                        onClick={() => setBearbeitet(b.id)}
+                      >
+                        <Zeichen name="stift" />
+                      </button>
+                    )}
+                    {ich.darf.loeschen && (
+                      <button
+                        type="button"
+                        className="mini"
+                        aria-label={`${benannt} entfernen`}
+                        title="Entfernen"
+                        onClick={() =>
+                          entfernen({
+                            pfad: `/zuliefererbestellungen/${b.id}/`,
+                            name: benannt,
+                            was: "Die Bestellung",
+                            folgen: dateienGehenMit(b.anhaenge.map((a) => a.name)),
+                          })
+                        }
+                      >
+                        <Zeichen name="kreuz" />
+                      </button>
+                    )}
+                  </div>
                 )}
-                {ich.darf.loeschen && (
-                  <button
-                    type="button"
-                    className="mini"
-                    aria-label={`${b.was} entfernen`}
-                    title="Entfernen"
-                    onClick={() =>
-                      entfernen({ pfad: `/zuliefererbestellungen/${b.id}/`, name: b.was, was: "Die Zeile der Bestellhistorie" })
-                    }
-                  >
-                    <Zeichen name="kreuz" />
-                  </button>
+                {/* Auch beim Bearbeiten bleiben die Dateien stehen — man ändert
+                    den Betrag meist mit der Rechnung vor Augen. */}
+                {(b.anhaenge.length > 0 || darf) && (
+                  <div className="zulieferer-belege">
+                    {b.anhaenge.map((a) => (
+                      <span key={a.id} className="zulieferer-beleg">
+                        <a className="zulieferer-beleg-datei" href={`/api${ANHANGWEG}${a.id}/datei/`} title={a.name}>
+                          <Zeichen name={a.art === "email" ? "brief" : "pdf"} />
+                          <span className="zulieferer-beleg-name">{a.name}</span>
+                        </a>
+                        {ich.darf.loeschen && (
+                          <button
+                            type="button"
+                            className="mini"
+                            aria-label={`${a.name} entfernen`}
+                            title="Entfernen"
+                            onClick={() => entfernen({ pfad: `${ANHANGWEG}${a.id}/`, name: a.name, was: "Die Datei" })}
+                          >
+                            <Zeichen name="kreuz" />
+                          </button>
+                        )}
+                      </span>
+                    ))}
+                    {darf && (
+                      // Ohne Datei deutlich, mit Datei leise: Was fehlt, soll auffallen;
+                      // eine zweite Datei ist die Ausnahme.
+                      <label
+                        className={[
+                          b.anhaenge.length > 0 ? "mini" : "knopf-still",
+                          "anhang-waehlen",
+                          laedt === b.id ? "laeuft" : "",
+                        ].filter(Boolean).join(" ")}
+                      >
+                        <Zeichen name="klammer" />
+                        {laedt === b.id ? "Lädt hoch …" : b.anhaenge.length > 0 ? "Weitere Datei" : "Rechnung anhängen"}
+                        <input
+                          type="file"
+                          multiple
+                          aria-label={`Datei an ${benannt} anhängen`}
+                          disabled={laedt === b.id}
+                          onChange={(e) => {
+                            const dateien = Array.from(e.target.files ?? []);
+                            e.target.value = "";
+                            anDenEintrag(b, dateien);
+                          }}
+                        />
+                      </label>
+                    )}
+                  </div>
                 )}
               </li>
-            ),
-          )}
+            );
+          })}
         </ul>
       )}
     </section>

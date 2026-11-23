@@ -1035,10 +1035,18 @@ function ModuleDoku() {
           <b>Der Reiter „Zulieferer“</b> beantwortet eine andere Frage: Woher haben wir welches Bauteil der Prototypen —
           den Barcodescanner, das Gehäuse, die Platine —, und wen fragen wir dort? Je Zulieferer stehen Kategorie, was er
           liefert und worüber er bezogen wurde, dazu Ansprechperson, Mail, Telefon und WhatsApp (in der Übersicht gleich
-          antippbar), eine Bestellhistorie, die man von Hand nachträgt, und die Rechnungen. Er ist bewusst nicht mit Korb
-          und Lieferanten verknüpft: Dieselbe Firma darf in beiden stehen, und was man in die Historie schreibt, ändert
-          nichts am Korb.
+          antippbar), seine Bestellungen mit der Rechnung daran und weitere Unterlagen wie Angebote und Datenblätter. Er
+          ist bewusst nicht mit Korb und Lieferanten verknüpft: Dieselbe Firma darf in beiden stehen, und was man dort
+          einträgt, ändert nichts am Korb.
         </p>
+        <Schritte
+          schritte={[
+            "Eine Bestellung eintragen: oben in der Karte „Bestellungen“ die Menge tippen und Enter. „Was“ steht schon da — das, was der Zulieferer liefert —, das Datum ist heute; beides lässt sich überschreiben. Daraus wird etwa „15 × Barcodescanner“.",
+            "Die Rechnung gleich mit: vor „Eintragen“ auf „Rechnung“ drücken und die Datei wählen. Oder die Datei einfach auf die Karte ziehen — dann entsteht eine Bestellung von heute mit der Rechnung daran, ganz ohne Tippen.",
+            "Später nachreichen: die Datei auf die Bestellung ziehen oder dort „Rechnung anhängen“ drücken. Betrag, Währung und Notiz trägst du über den Stift an der Bestellung nach.",
+            "Was zu keiner Bestellung gehört — Angebot, Datenblatt, die Mail mit den Konditionen — kommt unter „Weitere Unterlagen“.",
+          ]}
+        />
       </Abschnitt>
 
       <Abschnitt

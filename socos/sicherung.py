@@ -143,9 +143,10 @@ LOESCHREIHENFOLGE = [
     "socos.Bestellartikel",
     "socos.Lieferantenanhang",
     "socos.Lieferant",
-    # Historie und Anhänge vor ihrem Zulieferer; sonst zeigt nichts auf ihn.
-    "socos.Zuliefererbestellung",
+    # Anhang vor Bestellung (die Rechnung zeigt auf sie), beide vor ihrem
+    # Zulieferer; sonst zeigt nichts auf ihn.
     "socos.Zuliefereranhang",
+    "socos.Zuliefererbestellung",
     "socos.Zulieferer",
     "socos.Protokolleintrag",
     "socos.Nutzer",

@@ -601,13 +601,22 @@ class AnhangViewSet(SocosViewSet):
             menge = menge.filter(**{f"{self.besitzerfeld}_id": wert})
         return menge
 
-    def create(self, request, *args, **kwargs):
-        from socos.services import mailtext
-
+    def besitzerangaben(self, request):
+        """
+        Woran die neue Datei hängt, als Felder für das Modell. Eine eigene
+        Methode, damit der Zulieferer eine Bestellung dazunehmen kann, ohne
+        dass der Rest des Hochladens ein zweites Mal dasteht.
+        """
         try:
             besitzer = self.besitzer.objects.get(pk=request.data.get(self.besitzerfeld))
         except (self.besitzer.DoesNotExist, ValueError, TypeError):
             raise ValidationError({self.besitzerfeld: self.besitzer_fehlt})
+        return {self.besitzerfeld: besitzer}
+
+    def create(self, request, *args, **kwargs):
+        from socos.services import mailtext
+
+        angaben = self.besitzerangaben(request)
 
         datei = request.FILES.get("datei")
         if datei is None:
@@ -641,7 +650,7 @@ class AnhangViewSet(SocosViewSet):
             datei.seek(0)
 
         anhang = self.queryset.model(
-            **{self.besitzerfeld: besitzer},
+            **angaben,
             name=datei.name[:255],
             groesse=inhalt.size,
             art=art,
@@ -704,6 +713,27 @@ class ZuliefereranhangViewSet(AnhangViewSet):
     besitzer = Zulieferer
     besitzerfeld = "zulieferer"
     besitzer_fehlt = "Diesen Zulieferer gibt es nicht."
+
+    def besitzerangaben(self, request):
+        """
+        Mit `bestellung` hängt die Datei an dieser Bestellung, und der
+        Zulieferer folgt aus ihr — die Oberfläche muss ihn nicht mitschicken.
+        Schickt sie beide und sie passen nicht, wird abgewiesen statt einer
+        der beiden still bevorzugt: Sonst läge die Rechnung beim falschen.
+        """
+        roh = request.data.get("bestellung")
+        if roh in (None, ""):
+            return super().besitzerangaben(request)
+        try:
+            bestellung = Zuliefererbestellung.objects.select_related("zulieferer").get(pk=roh)
+        except (Zuliefererbestellung.DoesNotExist, ValueError, TypeError):
+            raise ValidationError({"bestellung": "Diese Bestellung gibt es nicht."})
+        zulieferer = request.data.get("zulieferer")
+        if zulieferer not in (None, "") and str(zulieferer) != str(bestellung.zulieferer_id):
+            raise ValidationError(
+                {"bestellung": f"Diese Bestellung gehört zu „{bestellung.zulieferer}“, nicht zu diesem Zulieferer."}
+            )
+        return {"zulieferer": bestellung.zulieferer, "bestellung": bestellung}
 
 
 # --- Module: Bestellungen ---------------------------------------------------
@@ -832,7 +862,7 @@ class ZuliefererbestellungViewSet(SocosViewSet):
 
     serializer_class = ser.ZuliefererbestellungSerializer
 
-    queryset = Zuliefererbestellung.objects.select_related("zulieferer")
+    queryset = ser.bestellungen_mit_anhaengen(Zuliefererbestellung.objects.select_related("zulieferer"))
 
 
 @api_view(["POST"])

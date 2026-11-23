@@ -656,13 +656,17 @@ export type Zuliefererbestellung = {
   betrag: string | null;
   waehrung: Waehrung;
   notiz: string;
+  /** Die Rechnung und was sonst zu dieser Bestellung gehört. */
+  anhaenge: Zuliefereranhang[];
 };
 
-export type Zuliefereranhang = Anhang & { zulieferer: number };
+/** Hängt an einer Bestellung (`bestellung`) oder, ohne sie, allgemein am Zulieferer. */
+export type Zuliefereranhang = Anhang & { zulieferer: number | null; bestellung: number | null };
 
 export type Zuliefererseite = Zulieferer & {
   /** Neueste zuerst — so sortiert der Server. */
   bestellungen: Zuliefererbestellung[];
+  /** Nur, was an keiner Bestellung hängt: Angebote, Datenblätter. */
   anhaenge: Zuliefereranhang[];
 };
 

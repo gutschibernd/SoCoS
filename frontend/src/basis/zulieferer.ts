@@ -139,3 +139,72 @@ export function nichtMehrVermerk(notiz: string, heute: string): string {
   const vermerk = `Hier bestellen wir nicht mehr (Stand ${heute.split("-").reverse().join(".")}).`;
   return notiz.trim() ? `${vermerk}\n\n${notiz.trim()}` : vermerk;
 }
+
+/**
+ * Was eine schnell eingetragene Bestellung heißt: „15 × Barcodescanner".
+ *
+ * **Die Menge ist kein eigenes Feld**, sie steht vorn im Text — die kleinere
+ * Variante. Gerechnet wird mit ihr nichts, und eine Bestellung über „ein
+ * Paket Kabel und zwei Stecker" passte in kein Zahlenfeld. Ohne Menge bleibt
+ * der Text, wie er ist; ohne Text gibt es nichts zu benennen.
+ */
+export function bestellText(menge: string, was: string): string {
+  const m = menge.trim();
+  const w = was.trim();
+  if (!w) return "";
+  return m ? `${m} × ${w}` : w;
+}
+
+/** Die Schnellzeile über den Bestellungen — Menge, Was, Datum. */
+export type Schnelleingabe = { menge: string; was: string; datum: string };
+
+/**
+ * Die Schnellzeile geprüft — oder der Satz, der darunter steht. Betrag,
+ * Währung und Notiz fehlen mit Absicht: Sie kommen am fertigen Eintrag dazu,
+ * meist erst, wenn die Rechnung da ist. Der Server setzt dann seine Vorgaben.
+ */
+export function schnellBestellung(e: Schnelleingabe): { daten: { datum: string; was: string } } | { fehler: string } {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(e.datum)) return { fehler: "Wann wurde bestellt?" };
+  if (e.menge.trim() && !/^\d+$/.test(e.menge.trim())) return { fehler: "Die Menge ist eine ganze Zahl — etwa 15." };
+  const was = bestellText(e.menge, e.was);
+  if (!was) return { fehler: "Was wurde bestellt?" };
+  if (was.length > 300) return { fehler: "Höchstens 300 Zeichen." };
+  return { daten: { datum: e.datum, was } };
+}
+
+/**
+ * Wie eine Bestellung heißt, die aus einer hineingezogenen Rechnung entsteht:
+ * was in der Schnellzeile steht (vorbelegt mit dem, was der Zulieferer
+ * liefert) — sonst schlicht „Bestellung". Wer mehr wissen will, ändert es am
+ * Eintrag.
+ */
+export function abgelegtWas(text: string): string {
+  return text.trim().slice(0, 300) || "Bestellung";
+}
+
+/**
+ * Was der Server höchstens annimmt. Die Grenze gehört ihm —
+ * `ANHANG_HOECHSTENS` in socos/api.py. Hier steht sie ein zweites Mal nur,
+ * damit vorher geprüft werden kann: Sonst legte eine zu große Rechnung erst
+ * die Bestellung an und bliebe dann selbst draußen. Ändert sie sich dort,
+ * hier mit.
+ */
+export const HOECHSTENS_BYTES = 12 * 1024 * 1024;
+
+/** Die erste Datei, die zu groß ist — oder null. */
+export function zuGross(dateien: { name: string; size: number }[]): string | null {
+  return dateien.find((d) => d.size > HOECHSTENS_BYTES)?.name ?? null;
+}
+
+/**
+ * Der Satz in der Nachfrage vor dem Entfernen einer Bestellung: Ihre Dateien
+ * gehen mit, und wer das liest, soll wissen, welche. Ab vier nur die Zahl —
+ * eine lange Namensliste liest im Dialog niemand zu Ende.
+ */
+export function dateienGehenMit(namen: string[]): string {
+  if (namen.length === 0) return "";
+  if (namen.length === 1) return `Ihre Datei „${namen[0]}“ geht mit.`;
+  if (namen.length > 3) return `Ihre ${namen.length} Dateien gehen mit.`;
+  const genannt = namen.map((n) => `„${n}“`);
+  return `Ihre Dateien ${genannt.slice(0, -1).join(", ")} und ${genannt[genannt.length - 1]} gehen mit.`;
+}
