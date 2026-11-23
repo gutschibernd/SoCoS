@@ -102,6 +102,37 @@ class SocosViewSet(viewsets.ModelViewSet):
 
     permission_classes = [berechtigung.SocosBerechtigung]
 
+    def update(self, request, *args, **kwargs):
+        """
+        Sperrt die Zeile, bevor sie gelesen wird — auch für `PATCH`.
+
+        DRF liest das Objekt, setzt die geschickten Felder und schreibt **alle**
+        Spalten zurück. Zwei Aufrufe, die sich überschneiden (zwei Felder kurz
+        hintereinander verlassen, zwei gunicorn-Prozesse), lesen beide den
+        alten Stand, und der spätere nimmt die Änderung des früheren wieder
+        mit. Mit der Sperre wartet der zweite, bis der erste fertig ist, und
+        liest dann dessen Stand.
+
+        **Warum nicht nur die geschickten Felder schreiben** (`update_fields`):
+        Dann fiele weg, was ein `save()` am Modell aus anderen Feldern ableitet
+        (das Kürzel der Organisation), die Prüfungen im Serializer rechneten
+        weiter gegen den alten Stand, und das Protokoll müsste es eigens
+        wissen. Die Sperre braucht nichts davon.
+
+        Eine eigene Abfrage statt `select_for_update` in `get_queryset`: Manche
+        Abfragen zählen mit (`annotate`), und mit GROUP BY lässt PostgreSQL
+        keine Sperre zu.
+        """
+        modell = self.get_queryset().model
+        with transaction.atomic():
+            try:
+                modell._base_manager.select_for_update().filter(
+                    pk=self.kwargs[self.lookup_field]
+                ).first()
+            except (TypeError, ValueError):
+                pass  # Keine gültige Kennung — die 404 kommt gleich aus `get_object`.
+            return super().update(request, *args, **kwargs)
+
 
 # --- Projektstruktur --------------------------------------------------------
 

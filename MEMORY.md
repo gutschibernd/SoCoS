@@ -7,6 +7,39 @@ betrifft.
 
 ---
 
+## 2026-11-23 — PUT und PATCH sperren ihre Zeile (kein Schema)
+
+**Der Fehler:** Zwei `Feldtext`-Felder am selben Objekt kurz hintereinander
+verlassen — der zweite Aufruf nahm die Änderung des ersten wieder mit.
+Aufgefallen am Zulieferer (`whatsapp` leerte die gerade gesetzte
+`ansprechperson`), betroffen war jede Seite mit mehreren solchen Feldern.
+
+**Die Ursache:** DRF liest das Objekt, setzt die geschickten Felder und
+schreibt **alle** Spalten zurück. Laufen zwei Aufrufe in zwei
+gunicorn-Prozessen, lesen beide den alten Stand. Das Protokoll hielt den
+Rückwechsel sogar fest — als Änderung, die niemand gemacht hat.
+
+**Die Lösung, an einer Stelle:** `SocosViewSet.update` sperrt die Zeile
+(`select_for_update`) in einer Transaktion, bevor `get_object` sie liest. Der
+zweite Aufruf wartet und liest dann den Stand des ersten.
+
+**Nicht `update_fields`** (nur die geschickten Felder schreiben), obwohl es
+näher liegt: Was ein `save()` am Modell ableitet (`Organisation.kurz`,
+`Nutzer.initialen`), fiele weg; Prüfungen über zwei Felder (`von`/`bis`)
+rechneten weiter gegen den alten Stand; und das Protokoll vergleicht alle
+Spalten und müsste es eigens lernen.
+
+**Die Grenze:** Gesperrt wird nur in `update`. Eine eigene `@action`, die ein
+Objekt liest und ganz speichert, sperrt nicht — bisher schickt keine Seite so
+etwas gleichzeitig mit einem PATCH. `Feldtext` blieb unverändert: Es zeigte
+den eigenen Entwurf weiter, weil `wert` sich nach dem verlorenen Speichern nie
+änderte; mit der Sperre kommt der neue Stand an.
+
+Test: `socos/tests/test_gleichzeitig.py` — zwei Fäden mit je eigener
+Verbindung, weil sich in einem Faden beide Aufrufe eine Transaktion teilten.
+
+---
+
 ## 2026-11-23 — Bestellungen: Zulieferer (Migration 0064)
 
 **Bernd:** Eine eigene Übersicht, woher die Bauteile der Prototypen kommen —
