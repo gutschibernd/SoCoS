@@ -36,7 +36,10 @@ export type Runwayteil = { weg: string; titel: string; schluessel: "runway" };
 /** Die Designentscheidungen: eine Liste, je Entscheidung eine eigene Seite darunter. */
 export type Designteil = { weg: string; titel: string; schluessel: "design" };
 
-export type Teil = Praktikantenteil | Kartenteil | Foerderteil | Runwayteil | Designteil;
+/** Die Stückliste: Teile und Bestellungen auf einer Seite, je Bauteil eine Seite darunter. */
+export type Stuecklistenteil = { weg: string; titel: string; schluessel: "stueckliste" };
+
+export type Teil = Praktikantenteil | Kartenteil | Foerderteil | Runwayteil | Designteil | Stuecklistenteil;
 
 export type Modul = {
   /**
@@ -120,6 +123,16 @@ export const MODULE: Modul[] = [
     wozu: "Was herein- und hinausgeht und wie lange das Geld reicht",
     zeichen: "kurve",
     teile: [{ weg: "runway", titel: "Plan, Posten, Verlauf", schluessel: "runway" }],
+  },
+  {
+    // Die Bauteile aus dem CAD, was fehlt, was bestellt ist (Bernd,
+    // 2026-11-27). Steht unter Arbeit neben dem Projekt, nicht unter Extern
+    // wie früher die Bestellungen: Es geht um das Gerät, nicht um Lieferanten.
+    weg: "stueckliste",
+    titel: "Stückliste",
+    wozu: "Bauteile aus dem CAD, Lagerstand, Bestellungen",
+    zeichen: "bauteil",
+    teile: [{ weg: "stueckliste", titel: "Teile und Bestellungen", schluessel: "stueckliste" }],
   },
   {
     // Für die technische Dokumentation nach ISO 13485: Was hier entschieden
@@ -226,6 +239,14 @@ export function designAusWeg(unter: string | null): { modul: Modul; teil: Design
   const treffer = /^([a-z-]+)\/(\d+)$/.exec(unter ?? "");
   const gefunden = treffer && teilZuWeg(treffer[1]);
   if (!treffer || !gefunden || gefunden.teil.schluessel !== "design") return null;
+  return { modul: gefunden.modul, teil: gefunden.teil, id: Number(treffer[2]) };
+}
+
+/** Ein Bauteil hinter `stueckliste/12` — oder nichts. Ob es das gibt, sagt erst der Server. */
+export function bauteilAusWeg(unter: string | null): { modul: Modul; teil: Stuecklistenteil; id: number } | null {
+  const treffer = /^([a-z-]+)\/(\d+)$/.exec(unter ?? "");
+  const gefunden = treffer && teilZuWeg(treffer[1]);
+  if (!treffer || !gefunden || gefunden.teil.schluessel !== "stueckliste") return null;
   return { modul: gefunden.modul, teil: gefunden.teil, id: Number(treffer[2]) };
 }
 

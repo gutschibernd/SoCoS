@@ -4,6 +4,7 @@ import { csrfWert } from "../basis/api";
 import { useLaufend, useNeuLaden, useProjekte, type Ich } from "../basis/daten";
 import {
   MODULE,
+  bauteilAusWeg,
   designAusWeg,
   einstiegAusWeg,
   foerderauslastungAusWeg,
@@ -65,6 +66,7 @@ const GRUPPEN: { titel: string | null; eintraege: Eintrag[]; klappt?: true }[] =
       { seite: "aufgaben", titel: "Aufgaben", zeichen: "aufgaben" },
       modul("thoughts"),
       { seite: "projekt", titel: "Projekt", zeichen: "projekt" },
+      modul("stueckliste"),
       { seite: "zeit", titel: "Zeit", zeichen: "zeit" },
     ],
   },
@@ -98,6 +100,7 @@ function modulAm(unter: string | null) {
     einstiegAusWeg(unter) ??
     themaAusWeg(unter) ??
     designAusWeg(unter) ??
+    bauteilAusWeg(unter) ??
     foerderungAusWeg(unter) ??
     foerderauslastungAusWeg(unter) ??
     foerderplanungAusWeg(unter) ??

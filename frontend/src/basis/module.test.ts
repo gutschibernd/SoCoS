@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   MODULWEGE,
   alsEuro,
+  bauteilAusWeg,
   designAusWeg,
   einstiegAusWeg,
   entscheidungsZahl,
@@ -18,10 +19,10 @@ import {
 } from "./module";
 
 describe("die Wege der Module", () => {
-  it("kennt die Praktikanten, Thoughts, die Förderungen, Runway und Design", () => {
+  it("kennt die Praktikanten, Thoughts, die Förderungen, Runway, Stückliste und Design", () => {
     expect(MODULWEGE).toEqual([
       "praktikanten", "praktikum-aufgaben", "praktikum-todos", "praktikum-einschulung", "praktikum", "thoughts", "foerderungen", "runway",
-      "design",
+      "stueckliste", "design",
     ]);
     expect(teilZuWeg("bestellungen")).toBeNull();
     expect(teilZuWeg("thoughts")?.teil.schluessel).toBe("thoughts");
@@ -61,6 +62,13 @@ describe("die Wege der Module", () => {
     expect(themaAusWeg("praktikum/12/x")).toBeNull();
     expect(themaAusWeg("spg/12")).toBeNull();
     expect(themaAusWeg(null)).toBeNull();
+  });
+
+  it("findet ein Bauteil hinter dem Weg", () => {
+    expect(bauteilAusWeg("stueckliste/12")?.id).toBe(12);
+    expect(bauteilAusWeg("stueckliste")).toBeNull();
+    expect(bauteilAusWeg("design/12")).toBeNull();
+    expect(designAusWeg("stueckliste/12")).toBeNull();
   });
 
   it("findet die Designentscheidung hinter dem Weg", () => {

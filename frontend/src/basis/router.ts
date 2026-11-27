@@ -21,6 +21,7 @@ import { useEffect, useState } from "react";
 
 import {
   MODULWEGE,
+  bauteilAusWeg,
   designAusWeg,
   foerderauslastungAusWeg,
   foerderbisherAusWeg,
@@ -110,7 +111,7 @@ const UNTERWEG: Partial<Record<Seite, (unter: string) => boolean>> = {
   // Fördergeber, Programm und Antrag: `/module/foerderungen/2`, `/2/1`, `/2/1/3`,
   // und Auslastung und Planung daneben: `/module/foerderungen/auslastung`,
   // `/module/foerderungen/planung`, `/module/foerderungen/bisher`, eine
-  // Designentscheidung: `/module/design/7`.
+  // Designentscheidung: `/module/design/7`, ein Bauteil: `/module/stueckliste/12`.
   module: (unter) =>
     MODULWEGE.includes(unter) ||
     themaAusWeg(unter) !== null ||
@@ -119,7 +120,8 @@ const UNTERWEG: Partial<Record<Seite, (unter: string) => boolean>> = {
     foerderauslastungAusWeg(unter) !== null ||
     foerderplanungAusWeg(unter) !== null ||
     foerderbisherAusWeg(unter) !== null ||
-    designAusWeg(unter) !== null,
+    designAusWeg(unter) !== null ||
+    bauteilAusWeg(unter) !== null,
   einstellungen: (unter) => (RUBRIKEN as readonly string[]).includes(unter),
   profil: (unter) => (PROFILTEILE as readonly string[]).includes(unter),
   doku: (unter) => (DOKUTEILE as readonly string[]).includes(unter),

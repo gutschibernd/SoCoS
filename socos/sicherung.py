@@ -59,6 +59,10 @@ MODELLE_IM_ARCHIV = [
     # Das Kästchen mit dem Diamanten (socos/bisher.py) — nicht im Repository,
     # also nur hier gesichert.
     "socos.Eingang",
+    # Die Stückliste aus dem CAD, mit Lager und Bestellungen.
+    "socos.Stueckliste",
+    "socos.Bauteil",
+    "socos.Bauteilbestellung",
     # Die Rollen. Ohne sie darf nach dem Einspielen niemand mehr etwas.
     "auth.Group",
 ]
@@ -127,6 +131,10 @@ LOESCHREIHENFOLGE = [
     "socos.Lageverbindung",
     "socos.Lageschritt",
     "socos.Lagethema",
+    # Bestellung vor Bauteil vor Stückliste; sonst zeigt nichts auf sie.
+    "socos.Bauteilbestellung",
+    "socos.Bauteil",
+    "socos.Stueckliste",
     "socos.Protokolleintrag",
     "socos.Nutzer",
     "auth.Group",

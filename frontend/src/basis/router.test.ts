@@ -44,6 +44,7 @@ describe("ausPfad", () => {
     expect(ausPfad("/module/praktikum/quatsch")).toEqual({ seite: "module", unter: null });
     expect(ausPfad("/module/spg/12")).toEqual({ seite: "module", unter: null });
     expect(ausPfad("/module/design/7")).toEqual({ seite: "module", unter: "design/7" });
+    expect(ausPfad("/module/stueckliste/12")).toEqual({ seite: "module", unter: "stueckliste/12" });
     // Die Bestellungen sind entfernt (2026-11-27); ein altes Lesezeichen landet auf den Modulen.
     expect(ausPfad("/module/bestellungen")).toEqual({ seite: "module", unter: null });
     expect(ausPfad("/module/bestellungen/zulieferer/4")).toEqual({ seite: "module", unter: null });

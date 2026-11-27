@@ -2448,3 +2448,107 @@ class Designentscheidung(Basismodell):
             hoechste = Designentscheidung.alle_objekte.aggregate(n=models.Max("nummer"))["n"]
             self.nummer = (hoechste or 0) + 1
         super().save(*args, **kwargs)
+
+
+# --- Module: Stückliste --------------------------------------------------------------
+#
+# Die Bauteile des Geräts, wie sie im CAD stehen (Bernd, 2026-11-27). Gefüllt
+# und abgeglichen aus Fusion (`services/stueckliste.abgleichen`); was jemand
+# hier pflegt — Notiz, Lager, Bestellungen —, überlebt jeden Abgleich.
+#
+# **Nicht jedes Teil wird beschafft.** Eine Schraube oder ein Druckteil hat nur
+# eine Notiz; ein verfolgtes Teil (`verfolgt`) hat dazu Hersteller, Lager und
+# eine Zeitleiste seiner Bestellungen. Bewusst ohne Verbindung zu den Kosten
+# einer Phase — die kommt später.
+
+
+class Stueckliste(Basismodell):
+    """Eine Stückliste je Gerät — heute nur der Arzneimittelspender."""
+
+    name = models.CharField("Name", max_length=120)
+    # Für wie viele Geräte gerechnet wird: Bedarf = Menge je Gerät × Geräte.
+    geraete = models.PositiveIntegerField("Geräte", default=1, validators=[MinValueValidator(1)])
+    # Woher der letzte Abgleich kam — die Datei in Fusion.
+    quelle = models.CharField("Quelle", max_length=200, blank=True)
+    abgeglichen_am = models.DateTimeField("Abgeglichen am", null=True, blank=True)
+
+    class Meta(Basismodell.Meta):
+        verbose_name = "Stückliste"
+        verbose_name_plural = "Stücklisten"
+        ordering = ["name", "id"]
+
+    def __str__(self):
+        return self.name
+
+
+class Bauteilart(models.TextChoices):
+    DRUCK = "druck", "Druckteil"
+    KAUF = "kauf", "Kaufteil"
+    NORM = "norm", "Normteil"
+    PLATINE = "platine", "Platine"
+    KABEL = "kabel", "Kabel"
+
+
+class Bauteil(Basismodell):
+    """
+    Eine Zeile der Stückliste.
+
+    `schluessel` ist der Name im CAD, an dem der Abgleich ein Teil
+    wiedererkennt; leer bei einem Teil, das jemand von Hand dazugelegt hat —
+    das fasst der Abgleich nie an. `im_cad` wird falsch, wenn das Teil aus
+    dem CAD verschwunden ist: Die Zeile bleibt, mit ihren Bestellungen.
+
+    **`lager` wird gespeichert, nicht gerechnet:** Verbraucht wird ohne
+    Buchung, also lässt sich der Bestand nicht aus den Bestellungen ableiten.
+    Er ist eine Zahl, die man zählt und einträgt; „Geliefert" zählt die
+    gelieferte Menge dazu (`services/stueckliste.geliefert`).
+    """
+
+    stueckliste = models.ForeignKey(
+        Stueckliste, verbose_name="Stückliste", on_delete=models.CASCADE, related_name="bauteile"
+    )
+    schluessel = models.CharField("Schlüssel im CAD", max_length=200, blank=True)
+    baugruppe = models.CharField("Baugruppe", max_length=100, blank=True)
+    name = models.CharField("Name", max_length=200)
+    art = models.CharField("Art", max_length=8, choices=Bauteilart.choices, default=Bauteilart.KAUF)
+    menge = models.PositiveIntegerField("Menge je Gerät", default=1)
+    im_cad = models.BooleanField("Im CAD", default=True)
+    notiz = models.TextField("Notiz", blank=True)
+
+    verfolgt = models.BooleanField("Beschaffung verfolgen", default=False)
+    hersteller = models.CharField("Hersteller", max_length=200, blank=True)
+    link = models.URLField("Link", max_length=500, blank=True)
+    lager = models.PositiveIntegerField("Lagerstand", default=0)
+
+    class Meta(Basismodell.Meta):
+        verbose_name = "Bauteil"
+        verbose_name_plural = "Bauteile"
+        ordering = ["baugruppe", "name", "id"]
+
+    def __str__(self):
+        return self.name
+
+
+class Bauteilbestellung(Basismodell):
+    """
+    Eine Bestellung eines Bauteils — ein Punkt auf seiner Zeitleiste:
+    wann, wie viel, und ob es schon da ist.
+
+    Ohne Preis: Was es gekostet hat, steht unter den Kosten der Phase.
+    """
+
+    bauteil = models.ForeignKey(
+        Bauteil, verbose_name="Bauteil", on_delete=models.CASCADE, related_name="bestellungen"
+    )
+    bestellt_am = models.DateField("Bestellt am")
+    menge = models.PositiveIntegerField("Menge", validators=[MinValueValidator(1)])
+    geliefert_am = models.DateField("Geliefert am", null=True, blank=True)
+    notiz = models.CharField("Notiz", max_length=300, blank=True)
+
+    class Meta(Basismodell.Meta):
+        verbose_name = "Bestellung eines Bauteils"
+        verbose_name_plural = "Bestellungen von Bauteilen"
+        ordering = ["-bestellt_am", "-id"]
+
+    def __str__(self):
+        return f"{self.menge} × {self.bauteil} · {self.bestellt_am:%d.%m.%Y}"

@@ -17,12 +17,15 @@ import {
   usePraktikumsthemen,
   useProjekte,
   useRunway,
+  useStueckliste,
+  useStuecklisten,
   useTeam,
   type Ich,
 } from "../basis/daten";
 import { praktikanten } from "../basis/straenge";
 import {
   MODULE,
+  bauteilAusWeg,
   designAusWeg,
   einstiegAusWeg,
   entscheidungsZahl,
@@ -39,6 +42,7 @@ import {
   type Designteil,
   type Foerderteil,
   type Runwayteil,
+  type Stuecklistenteil,
   type Kartenteil,
   type Modul,
   type Praktikantenteil,
@@ -57,6 +61,8 @@ import { Foerderplanung } from "./Foerderplanung";
 import { Antragsseite, Foerderungen, Geberseite, Programmseite } from "./Foerderungen";
 import { Runway } from "./Runway";
 import { Designliste, Entscheidungsseite } from "./Design";
+import { Bauteilseite, Stueckliste } from "./Stueckliste";
+import { fehlendeTeile } from "../basis/stueckliste";
 import { Achse } from "../basis/runway";
 
 export function Module({
@@ -91,6 +97,8 @@ export function Module({
   const entscheidung = designAusWeg(unter);
   if (entscheidung)
     return <Entscheidungsseite key={entscheidung.id} ich={ich} id={entscheidung.id} wechseln={wechseln} zurueck={zurueck} />;
+  const bauteil = bauteilAusWeg(unter);
+  if (bauteil) return <Bauteilseite key={bauteil.id} id={bauteil.id} ich={ich} zurueck={zurueck} />;
   const foerderung = foerderungAusWeg(unter);
   if (foerderung?.antrag)
     return <Antragsseite key={foerderung.antrag} ich={ich} id={foerderung.antrag} wechseln={wechseln} zurueck={zurueck} />;
@@ -106,6 +114,7 @@ export function Module({
   if (teil.schluessel === "foerderung") return <Foerderungen ich={ich} wechseln={wechseln} />;
   if (teil.schluessel === "runway") return <Runway ich={ich} />;
   if (teil.schluessel === "design") return <Designliste ich={ich} wechseln={wechseln} />;
+  if (teil.schluessel === "stueckliste") return <Stueckliste ich={ich} wechseln={wechseln} />;
   if (teil.schluessel === "todos")
     return <Todos ich={ich} umschalter={<Teilwahl modul={modul} teil={teil} wechseln={wechseln} />} />;
   if (teil.schluessel === "straenge")
@@ -182,6 +191,8 @@ function Uebersicht({ wechseln }: { wechseln: Wechseln }) {
                 <Runwayzeile key={teil.weg} teil={teil} stelle={i} wechseln={wechseln} />
               ) : teil.schluessel === "design" ? (
                 <Designzeile key={teil.weg} teil={teil} stelle={i} wechseln={wechseln} />
+              ) : teil.schluessel === "stueckliste" ? (
+                <Stuecklistenzeile key={teil.weg} teil={teil} stelle={i} wechseln={wechseln} />
               ) : (
                 <Foerderzeile key={teil.weg} teil={teil} stelle={i} wechseln={wechseln} />
               ),
@@ -382,6 +393,31 @@ function Runwayzeile({ teil, stelle, wechseln }: { teil: Runwayteil; stelle: num
       : d.rechnung.kpi.neg !== null
         ? `Minus ab ${new Achse(d.plan.settings.start).labL(d.rechnung.kpi.neg)}`
         : "durchfinanziert";
+  return (
+    <li>
+      <a
+        href={`/module/${teil.weg}`}
+        onClick={(e) => {
+          e.preventDefault();
+          wechseln("module", teil.weg);
+        }}
+      >
+        <span className="zahl">{String(stelle + 1).padStart(2, "0")}</span>
+        {teil.titel}
+        <span className="modul-stand">{stand}</span>
+        <Zeichen name="zeiger" klasse="modul-zeiger" />
+      </a>
+    </li>
+  );
+}
+
+/** Eine Zeile der Kachel für die Stückliste: wie viele verfolgte Teile fehlen. */
+function Stuecklistenzeile({ teil, stelle, wechseln }: { teil: Stuecklistenteil; stelle: number; wechseln: Wechseln }) {
+  const listen = useStuecklisten();
+  const liste = useStueckliste(listen.data?.[0]?.id);
+  const fehlen = liste.data ? fehlendeTeile(liste.data.bauteile) : undefined;
+  const stand =
+    listen.data?.length === 0 ? "noch keine" : fehlen === undefined ? "" : fehlen === 0 ? "nichts fehlt" : `${fehlen} Teile fehlen`;
   return (
     <li>
       <a

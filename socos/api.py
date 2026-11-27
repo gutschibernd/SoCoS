@@ -58,7 +58,10 @@ from socos.models import (
     Foerderprogramm,
     Foerderstunden,
     Projekt,
+    Bauteil,
+    Bauteilbestellung,
     Projektkosten,
+    Stueckliste,
     Projektphase,
     Protokolleintrag,
     Rueckmeldung,
@@ -684,6 +687,67 @@ class EventanhangViewSet(AnhangViewSet):
     besitzer = Event
     besitzerfeld = "event"
     besitzer_fehlt = "Dieses Event gibt es nicht."
+
+
+# --- Module: Stückliste ------------------------------------------------------
+
+
+class StuecklisteViewSet(SocosViewSet):
+    """
+    Die Stücklisten. Angelegt werden sie nur über den Abgleich mit dem CAD —
+    eine leere Stückliste von Hand hätte nichts, woran man sie füllt.
+    """
+
+    queryset = Stueckliste.objects.all()
+    http_method_names = ["get", "post", "patch", "head", "options"]
+
+    def get_serializer_class(self):
+        return ser.StuecklisteDetailSerializer if self.action == "retrieve" else ser.StuecklisteSerializer
+
+    def create(self, request, *args, **kwargs):
+        raise ValidationError({"name": "Eine Stückliste entsteht mit dem Abgleich aus dem CAD."})
+
+    @action(detail=False, methods=["post"])
+    def abgleich(self, request):
+        """Die Teile aus Fusion — siehe `services/stueckliste.abgleichen`."""
+        from socos.services import stueckliste as dienst
+
+        try:
+            return Response(dienst.abgleichen(request.data))
+        except dienst.UngueltigerAbgleich as fehler:
+            raise ValidationError({"teile": str(fehler)})
+
+
+class BauteilViewSet(SocosViewSet):
+    queryset = Bauteil.objects.select_related("stueckliste").prefetch_related("bestellungen")
+
+    def get_serializer_class(self):
+        return ser.BauteilDetailSerializer if self.action == "retrieve" else ser.BauteilSerializer
+
+    @transaction.atomic
+    def perform_destroy(self, bauteil):
+        """Die Bestellungen gehen weich mit — sonst stünden sie als Waisen im Verlauf."""
+        for bestellung in Bauteilbestellung.objects.filter(bauteil=bauteil):
+            bestellung.delete()
+        bauteil.delete()
+
+
+class BauteilbestellungViewSet(SocosViewSet):
+    serializer_class = ser.BauteilbestellungSerializer
+    queryset = Bauteilbestellung.objects.select_related("bauteil")
+
+    @action(detail=True, methods=["post"])
+    def geliefert(self, request, pk=None):
+        """Geliefert: Datum an die Bestellung, Menge aufs Lager — in einem Schritt."""
+        from socos.services import stueckliste as dienst
+
+        roh = request.data.get("tag")
+        try:
+            tag = date.fromisoformat(roh) if roh else timezone.localdate()
+        except (TypeError, ValueError):
+            raise ValidationError({"tag": f"„{roh}“ ist kein Datum im Format JJJJ-MM-TT."})
+        bestellung = dienst.geliefert(self.get_object(), tag)
+        return Response(self.get_serializer(bestellung).data)
 
 
 # --- Module: Praktikantenstellen ---------------------------------------------

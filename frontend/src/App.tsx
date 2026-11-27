@@ -1,6 +1,7 @@
 import { useIch } from "./basis/daten";
 import { fuehrtZurAnmeldung, zurAnmeldung } from "./basis/anmeldung";
 import {
+  bauteilAusWeg,
   designAusWeg,
   einstiegAusWeg,
   praktikantAusWeg,
@@ -71,6 +72,7 @@ const UNTERTITEL: Record<string, { titel: string; unter: string }> = {
   "module/thoughts": { titel: "Thoughts", unter: "Was frei ist, was wartet" },
   "module/foerderungen": { titel: "Förderungen", unter: "Fördergeber, Programme, Anträge" },
   "module/runway": { titel: "Runway-Planung", unter: "Wie lange das Geld reicht" },
+  "module/stueckliste": { titel: "Stückliste", unter: "Was im Gerät steckt, was fehlt, was bestellt ist" },
 };
 
 export function App() {
@@ -98,6 +100,7 @@ export function App() {
       ? (themaAusWeg(ort.unter) ??
         foerderungAusWeg(ort.unter) ??
         designAusWeg(ort.unter) ??
+        bauteilAusWeg(ort.unter) ??
         (auslastung && { ...auslastung, teil: { ...auslastung.teil, titel: "Auslastung" } }) ??
         (planung && { ...planung, teil: { ...planung.teil, titel: "Planung" } }) ??
         (bisher && { ...bisher, teil: { ...bisher.teil, titel: "Bisher bekommen" } }))

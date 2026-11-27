@@ -663,6 +663,28 @@ def test_die_kosten_einer_phase_wandern_mit(tmp_path, medien):
     )
 
 
+def test_die_stueckliste_wandert_mit(tmp_path, medien):
+    """Stückliste, Bauteil mit Lager und Notiz, Bestellung mit Lieferung kommen zurück."""
+    from socos.models import Bauteil, Bauteilbestellung, Stueckliste
+
+    liste = Stueckliste.objects.create(name="Arzneimittelspender", geraete=3)
+    teil = Bauteil.objects.create(
+        stueckliste=liste, schluessel="Lichtschranke_Type1", name="Lichtschranke", verfolgt=True, lager=4, notiz="AZ"
+    )
+    Bauteilbestellung.objects.create(bauteil=teil, bestellt_am=date(2026, 11, 20), menge=5, geliefert_am=date(2026, 11, 26))
+    archiv = tmp_path / "archiv.tar.gz"
+    call_command("sicherung_erstellen", ziel=str(archiv), verbosity=0)
+    Bauteilbestellung.alle_objekte.all().hart_loeschen()
+    Bauteil.alle_objekte.all().hart_loeschen()
+    Stueckliste.alle_objekte.all().hart_loeschen()
+    call_command("sicherung_einspielen", str(archiv), ja_bestand_ersetzen=True, verbosity=0)
+
+    b = Bauteilbestellung.objects.get()
+    assert (b.menge, b.geliefert_am, b.bauteil.lager, b.bauteil.notiz, b.bauteil.stueckliste.geraete) == (
+        5, date(2026, 11, 26), 4, "AZ", 3,
+    )
+
+
 def test_die_eingaenge_hinter_dem_diamanten_wandern_mit(tmp_path, medien):
     """Nicht im Repository (socos/bisher.py) — also ist die Sicherung der einzige zweite Ort."""
     from socos.models import Eingang

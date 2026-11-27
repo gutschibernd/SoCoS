@@ -7,6 +7,48 @@ betrifft.
 
 ---
 
+## 2026-11-27 — Stückliste aus dem CAD (Migration 0068)
+
+**Bernd:** Statt der Bestellungen eine BOM aus der aktuellen CAD-Zeichnung —
+eigene Seite in SoCoS, Teile und Platinen je eine Zeile, „was wir haben und
+brauchen". Dann nachgeschärft: Nicht jedes Teil wird beschafft; bei manchen nur
+eine Notiz, bei anderen Hersteller, Bestellungen mit Zeitleiste und Lagerstand.
+Ein eigenes Untermenü, das zum Rest passt.
+
+- **Drei Modelle:** `Stueckliste` (Name, `geraete`, Quelle und Zeit des
+  letzten Abgleichs), `Bauteil`, `Bauteilbestellung` (bestellt am, Menge,
+  geliefert am, Notiz — **ohne Preis**, Geld steht unter den Kosten der Phase).
+  Seite `/module/stueckliste`, je Teil `/module/stueckliste/<id>`, in der
+  Leiste unter Arbeit.
+- **`verfolgt` schaltet die Beschaffung je Teil.** Ohne: Name, Menge, Notiz.
+  Mit: Hersteller, Link, Lager, Bestellungen, und Bedarf/Unterwegs/Fehlt
+  werden gerechnet (`services/stueckliste.zahlen`). Ein „fehlt 36" bei
+  Schrauben, die niemand zählt, wäre falsch. Kauf- und Platinenteile starten
+  verfolgt.
+- **`lager` wird gespeichert, nicht gerechnet** — Ausnahme von „abgeleitet
+  wird gerechnet", mit Grund: Verbrauch wird nicht gebucht, also folgt der
+  Bestand nicht aus den Bestellungen. „Geliefert"
+  (`POST /bauteilbestellungen/<id>/geliefert/`) setzt das Datum **und** zählt
+  die Menge aufs Lager, in einer Transaktion, nur einmal. Eine entfernte
+  gelieferte Bestellung lässt das Lager stehen.
+- **Abgleich:** `skripte/fusion/baum_auslesen.py` läuft in Fusion und schreibt
+  den Baum; `manage.py stueckliste_aus_fusion baum.json` macht daraus Zeilen
+  (`--einspielen` oder `--ausgabe` für den Knopf „CAD-Abgleich einspielen",
+  `POST /stuecklisten/abgleich/`). **Die Regeln stehen im Befehl, mit Test**,
+  weil der Schlüssel (`Bauteil.schluessel`, der Name im CAD) über Abgleiche
+  gleich bleiben muss: Ausgeblendetes zählt nicht (alte Gehäusestände),
+  Kaufbaugruppen und Platinen sind eine Zeile, Gleiches wird übers Gerät
+  zusammengezählt, Schrauben nach Größe. **Name, Baugruppe, Art nur beim
+  Anlegen**, danach gehören sie der Pflege; die Menge kommt jedes Mal aus dem
+  CAD. Entfallenes bekommt `im_cad=False` und bleibt; hier Entferntes kommt
+  nicht zurück.
+- Stand des ersten Abgleichs: 102 Teile aus `Arzneimittelspender_Main_Assembly`
+  (lokal eingespielt, am Server noch nicht).
+- **Noch nicht verknüpft** mit den Kosten einer Phase und nicht mit KiCad (die
+  Bestückung der Platinen).
+
+---
+
 ## 2026-11-27 — Kosten einer Phase (Migration 0067)
 
 **Bernd:** Unter der Phase „KWF Umsetzung" neben Pakete & Stunden, Zeitplan

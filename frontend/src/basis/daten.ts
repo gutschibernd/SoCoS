@@ -552,6 +552,65 @@ export type Designentscheidung = {
   geaendert_am: string;
 };
 
+/* --- Stückliste ----------------------------------------------------------- */
+
+/** Siehe `Bauteilart` in socos/models.py. */
+export type Bauteilart = "druck" | "kauf" | "norm" | "platine" | "kabel";
+
+export type Bauteilbestellung = {
+  id: number;
+  bauteil: number;
+  bauteil_name: string;
+  bestellt_am: string;
+  menge: number;
+  /** Null, solange es unterwegs ist. */
+  geliefert_am: string | null;
+  notiz: string;
+};
+
+export type Bauteil = {
+  id: number;
+  stueckliste: number;
+  /** Der Name im CAD; leer bei einem Teil, das von Hand dazukam. */
+  schluessel: string;
+  baugruppe: string;
+  name: string;
+  art: Bauteilart;
+  menge: number;
+  /** Falsch, wenn das Teil beim letzten Abgleich nicht mehr im CAD stand. */
+  im_cad: boolean;
+  notiz: string;
+  /** Ob Hersteller, Lager und Bestellungen gepflegt werden. */
+  verfolgt: boolean;
+  hersteller: string;
+  link: string;
+  lager: number;
+  bedarf: number;
+  /** Nur bei verfolgten Teilen, sonst null. */
+  unterwegs: number | null;
+  fehlt: number | null;
+  letzte_bestellung: string | null;
+};
+
+export type Bauteilseite = Bauteil & { bestellungen: Bauteilbestellung[] };
+
+export type Stueckliste = { id: number; name: string; geraete: number; quelle: string; abgeglichen_am: string | null };
+
+export type Stuecklistenseite = Stueckliste & { bauteile: Bauteil[]; verlauf: Bauteilbestellung[] };
+
+export const useStuecklisten = () =>
+  useQuery({ queryKey: ["stuecklisten"], queryFn: () => hole<Stueckliste[]>("/stuecklisten/") });
+
+export const useStueckliste = (id: number | undefined) =>
+  useQuery({
+    queryKey: ["stuecklisten", id],
+    queryFn: () => hole<Stuecklistenseite>(`/stuecklisten/${id}/`),
+    enabled: id !== undefined,
+  });
+
+export const useBauteil = (id: number) =>
+  useQuery({ queryKey: ["bauteile", id], queryFn: () => hole<Bauteilseite>(`/bauteile/${id}/`) });
+
 export const useDesignentscheidungen = () =>
   useQuery({
     queryKey: ["designentscheidungen"],
@@ -1046,7 +1105,7 @@ export function useNeuLaden() {
     for (const schluessel of [
       "dashboard", "projekte", "zeiten", "laufend", "kontakte", "organisationen",
       "events", "meetings", "team", "ich", "protokoll", "rueckmeldungen", "aufgaben",
-      "praktikumsthemen", "nebenaufgaben", "designentscheidungen", "lagekarte", "foerderungen", "planung", "runway",
+      "praktikumsthemen", "nebenaufgaben", "designentscheidungen", "stuecklisten", "bauteile", "lagekarte", "foerderungen", "planung", "runway",
     ]) {
       speicher.invalidateQueries({ queryKey: [schluessel] });
     }

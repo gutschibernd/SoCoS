@@ -23,7 +23,7 @@ Die Liste steht **neueste zuerst**.
 VERSIONEN = [
     {
         "version": "2026-11-27",
-        "titel": "Kosten statt Bestellungen",
+        "titel": "Stückliste und Kosten statt Bestellungen",
         "punkte": [
             {
                 "titel": "Bestellungen und Zulieferer sind weg",
@@ -40,6 +40,15 @@ VERSIONEN = [
                     "bei der KWF-Umsetzung 7.000 € — ausgegeben und wie viel davon anrechenbar ist."
                 ),
                 "wo": "projekt",
+            },
+            {
+                "titel": "Die Stückliste",
+                "text": (
+                    "Unter Arbeit · Stückliste stehen alle Bauteile aus dem CAD nach Baugruppe. Bei Kaufteilen "
+                    "siehst du Lager, was unterwegs ist und was fehlt; je Teil eine Zeitleiste der Bestellungen. "
+                    "Druckteile und Schrauben haben nur eine Notiz."
+                ),
+                "wo": "module/stueckliste",
             },
         ],
     },

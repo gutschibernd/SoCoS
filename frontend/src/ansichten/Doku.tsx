@@ -238,6 +238,7 @@ function Ueberblick({ wechseln }: { wechseln: (seite: Seite, unter?: string | nu
             { seite: "events" as const, zeichen: "event" as const, titel: "Events", text: "Hitlist vorher, Verlauf nachher." },
             { seite: "module" as const, unter: "foerderungen", zeichen: "foerderung" as const, titel: "Förderungen", text: "Fördergeber, Programme, Anträge." },
             { seite: "module" as const, unter: "runway", zeichen: "kurve" as const, titel: "Runway-Planung", text: "Was herein- und hinausgeht, wie lange das Geld reicht." },
+            { seite: "module" as const, unter: "stueckliste", zeichen: "bauteil" as const, titel: "Stückliste", text: "Unter Arbeit: Bauteile aus dem CAD, Lager, Bestellungen." },
             { seite: "module" as const, unter: "design", zeichen: "schild" as const, titel: "Designentscheidungen", text: "Unter Ablage: begründen, belegen, als PDF in die Akte." },
             { seite: "module" as const, unter: "praktikanten", zeichen: "mappe" as const, titel: "Praktikanten", text: "Unter Ablage: wer woran arbeitet, To-Dos zum Aussuchen, Aufgabenstellungen ausschreiben." },
           ].map((w) => (
@@ -864,7 +865,7 @@ function ModuleDoku() {
       <Abschnitt
         zeichen="module"
         titel="Werkzeuge neben Projekt und Zeit"
-        vorspann="Thoughts, Förderungen, Runway-Planung, Designentscheidungen und Praktikanten stehen in der Leiste dort, wozu sie dienen — unter Arbeit, Geld oder Ablage. Die Projektplanung ist seit Oktober 2026 Teil der Projektseite."
+        vorspann="Thoughts, Stückliste, Förderungen, Runway-Planung, Designentscheidungen und Praktikanten stehen in der Leiste dort, wozu sie dienen — unter Arbeit, Geld oder Ablage. Die Projektplanung ist seit Oktober 2026 Teil der Projektseite."
       >
         <Begriffe
           paare={[
@@ -988,6 +989,38 @@ function ModuleDoku() {
             {
               begriff: "Wer was darf",
               text: "Sehen dürfen alle. Anlegen, ändern und abhaken dürfen Admin und Bearbeiter; entfernen nur der Admin.",
+            },
+          ]}
+        />
+      </Abschnitt>
+
+      <Abschnitt
+        zeichen="bauteil"
+        titel="Stückliste: was im Gerät steckt"
+        vorspann="Alle Bauteile des Arzneimittelspenders, wie sie im CAD stehen — nach Baugruppe. Bei den Teilen, die man kauft, siehst du dazu Lager, was unterwegs ist und was fehlt."
+      >
+        <Schritte
+          schritte={[
+            "Unter Arbeit · Stückliste stehen die Teile nach Baugruppe. „Fehlt“ oben zeigt nur, was noch zu beschaffen ist; das Suchfeld findet Teil, Hersteller und Notiz.",
+            "Ein Klick auf ein Teil öffnet seine Seite. Dort trägst du eine Notiz ein — bei Druckteilen und Schrauben ist das alles.",
+            "„Beschaffung verfolgen“ schaltet Hersteller, Link, Lagerstand und Bestellungen dazu. Kaufteile und Platinen sind von Anfang an verfolgt.",
+            "Eine Bestellung: Menge, Datum, eine Notiz wie Händler oder Bestellnummer, Enter. Kommt sie an, „Geliefert“ — die Menge geht aufs Lager.",
+            "Der Reiter „Bestellungen“ zeigt alle Bestellungen nach Monaten: offen als hohler Punkt, geliefert als grüner.",
+          ]}
+        />
+        <Begriffe
+          paare={[
+            {
+              begriff: "Bedarf und Fehlt",
+              text: "Bedarf ist die Menge je Gerät mal die Geräte oben. Fehlt ist der Bedarf minus Lager minus was unterwegs ist.",
+            },
+            {
+              begriff: "Abgleich mit dem CAD",
+              text: "Ändert sich das Gerät in Fusion, liest Claude die Baugruppe neu aus und du spielst die Datei mit „CAD-Abgleich einspielen“ ein. Neue Teile kommen dazu, Mengen werden aktualisiert, ein Teil, das nicht mehr im CAD steht, bekommt eine Marke. Namen, Notizen, Lager und Bestellungen bleiben, wie du sie gepflegt hast.",
+            },
+            {
+              begriff: "Wer was darf",
+              text: "Sehen dürfen alle. Pflegen, bestellen und abgleichen dürfen Admin und Bearbeiter; entfernen nur der Admin.",
             },
           ]}
         />

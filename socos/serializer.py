@@ -43,7 +43,10 @@ from socos.models import (
     Nebenaufgabe,
     Praktikumsthema,
     Projekt,
+    Bauteil,
+    Bauteilbestellung,
     Projektkosten,
+    Stueckliste,
     Projektphase,
     Protokolleintrag,
     Rueckmeldung,
@@ -1257,3 +1260,131 @@ class FoerderprogrammSerializer(serializers.ModelSerializer):
     def get_antraege(self, programm):
         antraege = [a for a in programm.antraege.all() if a.geloescht_am is None]
         return FoerderantragSerializer(sorted(antraege, key=lambda a: (a.nummer, a.id)), many=True).data
+
+
+# --- Module: Stückliste --------------------------------------------------------------
+
+
+class BauteilbestellungSerializer(serializers.ModelSerializer):
+    bauteil_name = serializers.CharField(source="bauteil.name", read_only=True)
+
+    class Meta:
+        model = Bauteilbestellung
+        fields = ["id", "bauteil", "bauteil_name", "bestellt_am", "menge", "geliefert_am", "notiz"]
+
+    def update(self, bestellung, daten):
+        # Das Bauteil steht mit dem Anlegen fest — eine umgehängte Bestellung
+        # zöge ihre Lieferung still aus dem einen Lager ins andere.
+        daten.pop("bauteil", None)
+        return super().update(bestellung, daten)
+
+    def validate(self, daten):
+        bestellt = daten.get("bestellt_am", getattr(self.instance, "bestellt_am", None))
+        geliefert = daten.get("geliefert_am", getattr(self.instance, "geliefert_am", None))
+        if bestellt and geliefert and geliefert < bestellt:
+            raise serializers.ValidationError({"geliefert_am": "Geliefert vor der Bestellung?"})
+        return daten
+
+
+class BauteilSerializer(serializers.ModelSerializer):
+    """
+    Ein Bauteil mit Bedarf, Unterwegs und Fehlt (`services/stueckliste.zahlen`).
+    Die Geräte der Stückliste kommen über den Kontext, sonst wird je Zeile
+    nachgefragt.
+    """
+
+    bedarf = serializers.SerializerMethodField()
+    unterwegs = serializers.SerializerMethodField()
+    fehlt = serializers.SerializerMethodField()
+    letzte_bestellung = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Bauteil
+        fields = [
+            "id", "stueckliste", "schluessel", "baugruppe", "name", "art", "menge", "im_cad", "notiz",
+            "verfolgt", "hersteller", "link", "lager",
+            "bedarf", "unterwegs", "fehlt", "letzte_bestellung",
+        ]
+        read_only_fields = ["schluessel", "im_cad"]
+
+    def update(self, bauteil, daten):
+        daten.pop("stueckliste", None)
+        return super().update(bauteil, daten)
+
+    def _zahlen(self, bauteil):
+        from socos.services import stueckliste as dienst
+
+        if not hasattr(bauteil, "_zahlen"):
+            geraete = self.context.get("geraete") or bauteil.stueckliste.geraete
+            bauteil._zahlen = dienst.zahlen(bauteil, geraete)
+        return bauteil._zahlen
+
+    def get_bedarf(self, bauteil):
+        return self._zahlen(bauteil)["bedarf"]
+
+    def get_unterwegs(self, bauteil):
+        return self._zahlen(bauteil)["unterwegs"]
+
+    def get_fehlt(self, bauteil):
+        return self._zahlen(bauteil)["fehlt"]
+
+    def get_letzte_bestellung(self, bauteil):
+        from socos.services import stueckliste as dienst
+
+        daten = [b.bestellt_am for b in dienst.lebende_bestellungen(bauteil)]
+        return max(daten) if daten else None
+
+
+class BauteilDetailSerializer(BauteilSerializer):
+    """Die Seite eines Bauteils: dazu seine Bestellungen, neueste zuerst."""
+
+    bestellungen = serializers.SerializerMethodField()
+
+    class Meta(BauteilSerializer.Meta):
+        fields = BauteilSerializer.Meta.fields + ["bestellungen"]
+
+    def get_bestellungen(self, bauteil):
+        from socos.services import stueckliste as dienst
+
+        return BauteilbestellungSerializer(dienst.lebende_bestellungen(bauteil), many=True).data
+
+
+class StuecklisteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Stueckliste
+        fields = ["id", "name", "geraete", "quelle", "abgeglichen_am"]
+        read_only_fields = ["quelle", "abgeglichen_am"]
+
+
+class StuecklisteDetailSerializer(StuecklisteSerializer):
+    """
+    Die ganze Stückliste in einer Antwort: Teile und — für den Reiter
+    „Bestellungen" — alle Bestellungen über alle Teile, neueste zuerst.
+    """
+
+    bauteile = serializers.SerializerMethodField()
+    verlauf = serializers.SerializerMethodField()
+
+    class Meta(StuecklisteSerializer.Meta):
+        fields = StuecklisteSerializer.Meta.fields + ["bauteile", "verlauf"]
+
+    def _bauteile(self, liste):
+        if not hasattr(liste, "_bauteile"):
+            liste._bauteile = list(liste.bauteile.filter(geloescht_am__isnull=True).prefetch_related("bestellungen"))
+        return liste._bauteile
+
+    def get_bauteile(self, liste):
+        return BauteilSerializer(self._bauteile(liste), many=True, context={"geraete": liste.geraete}).data
+
+    def get_verlauf(self, liste):
+        from socos.services import stueckliste as dienst
+
+        alle = [
+            {
+                "id": b.id, "bauteil": t.id, "bauteil_name": t.name, "bestellt_am": b.bestellt_am,
+                "menge": b.menge, "geliefert_am": b.geliefert_am, "notiz": b.notiz,
+            }
+            for t in self._bauteile(liste)
+            for b in dienst.lebende_bestellungen(t)
+        ]
+        return sorted(alle, key=lambda z: (z["bestellt_am"], z["id"]), reverse=True)

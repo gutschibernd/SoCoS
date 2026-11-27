@@ -5323,3 +5323,114 @@ textarea.rw-inp { min-height: 110px; resize: vertical; line-height: 1.5; }
 @media (pointer: coarse) {
   .kosten-weg { min-height: var(--griff); min-width: var(--griff); }
 }
+
+/* --- Stückliste (ansichten/Stueckliste.tsx) ------------------------------- */
+/* Grundoptik, aus vorhandenen Bausteinen: Karten je Baugruppe mit `.tabelle`
+   (am Handy Karten über data-spalte), Reiter als `.spannenwahl`. Die Art
+   eines Teils trägt die Tonpaare der Status-Marken — dort sind sie gerechnet.
+   Eigen ist nur die Zeitleiste: ein Strich mit einem Punkt je Bestellung,
+   hohl solange unterwegs, voll und grün, wenn geliefert. */
+.st-kopf { display: flex; flex-direction: column; gap: 10px; }
+.st-titel { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.st-titel h2 { margin: 0; font-size: 19px; }
+.st-geraete { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--text-leise); }
+.st-geraete .zahl { font-weight: 600; color: var(--text); }
+.st-zahlen { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; font-size: 13.5px; color: var(--text-leise); }
+.st-zahlen b { font-size: 17px; font-weight: 600; color: var(--text); margin-right: 3px; }
+.st-zahl-knopf { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; min-height: 32px; }
+.st-zahl-knopf:hover { color: var(--akzent); }
+.st-zahl-knopf[data-ton="schlecht"] b { color: var(--warnung); }
+.st-quelle { font-size: 12.5px; }
+.st-abgleich { margin-left: auto; }
+.st-werkzeug { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.st-werkzeug .spannenwahl button { min-height: 36px; }
+.st-suche { flex: 1 1 200px; max-width: 320px; }
+.st-werkzeug .neuknopf { margin-left: auto; }
+
+.st-gruppe { padding: 14px 16px 6px; }
+.st-gruppe > h2 { margin: 0 0 6px; font-size: 15px; display: flex; align-items: baseline; gap: 8px; }
+.st-gruppe-zahl { font-size: 12.5px; font-weight: 400; color: var(--text-leise); }
+.st-tabelle { table-layout: fixed; }
+.st-tabelle th:nth-child(1) { width: 38%; }
+.st-tabelle th:nth-child(2), .st-tabelle th:nth-child(3), .st-tabelle th:nth-child(4) { width: 10%; }
+.st-rechts, .st-tabelle th.st-rechts { text-align: right; }
+.st-zeile { cursor: pointer; }
+.st-zeile td { vertical-align: top; }
+.st-name { color: var(--text); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.st-zeile:hover .st-name { color: var(--akzent); }
+.st-marken { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.st-art, .st-weg { display: inline-block; padding: 1px 7px; border-radius: var(--kante-klein); font-size: 12px; font-weight: 600; }
+.st-art { background: var(--ruhend-hell); color: var(--text-leise); }
+.st-art[data-art="kauf"], .st-art[data-art="platine"] { background: var(--marke-hell); color: var(--marke); }
+.st-art[data-art="druck"] { background: var(--wartend-hell); color: var(--wartend); }
+.st-weg { background: var(--warnung-hell); color: var(--warnung); }
+.st-tabelle td[data-ton="schlecht"] { color: var(--warnung); font-weight: 600; }
+.st-tabelle td .zeichen { width: 16px; height: 16px; color: var(--gut); vertical-align: -3px; }
+.st-unterwegs { font-size: 12.5px; color: var(--marke); white-space: nowrap; }
+.st-notiz { color: var(--text-leise); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Die Zeitleiste — im Verlauf aller Teile und auf der Seite eines Teils. */
+.st-verlauf { padding: 14px 18px; }
+.st-monat { margin: 14px 0 6px; font-size: 13px; font-weight: 600; color: var(--text-leise); }
+.st-monat:first-of-type { margin-top: 0; }
+.st-zeitleiste { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid var(--rand); }
+.st-punkt { position: relative; display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; min-height: var(--griff); padding: 6px 0; }
+.st-punkt::before {
+  content: ""; position: absolute; left: -25px; top: 50%; width: 12px; height: 12px; margin-top: -6px;
+  border-radius: 50%; border: 2px solid var(--marke); background: var(--flaeche);
+}
+.st-punkt[data-stand="geliefert"]::before { border-color: var(--gut); background: var(--gut); }
+.st-punkt-tag { font-size: 13px; color: var(--text-leise); }
+.st-punkt-inhalt { display: flex; flex-direction: column; min-width: 0; }
+.st-punkt-titel { font-weight: 600; }
+.st-punkt-titel a { color: var(--text); text-decoration: none; }
+.st-punkt-titel a:hover { color: var(--akzent); text-decoration: underline; }
+.st-punkt-notiz { font-size: 13px; color: var(--text-leise); overflow-wrap: anywhere; }
+.st-punkt-stand { display: flex; align-items: center; gap: 6px; }
+.st-geliefert { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--gut); white-space: nowrap; }
+.st-geliefert .zeichen { width: 15px; height: 15px; }
+
+/* Die Seite eines Bauteils. */
+.st-teilkopf { display: flex; flex-direction: column; gap: 12px; }
+.st-teilname { font-size: 20px; font-weight: 600; }
+.st-teilfelder { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 24px; }
+.st-feld > :last-child { min-height: 36px; display: flex; align-items: center; }
+.st-feld { display: flex; flex-direction: column; gap: 2px; min-width: 120px; font-size: 14px; }
+.st-feld .beschriftung-klein { display: inline-flex; align-items: center; gap: 4px; }
+.st-feld select.feld { min-width: 140px; }
+.st-feld-breit { flex: 1 1 260px; }
+.st-feld-ganz { width: 100%; }
+.st-link { display: flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.st-schalter { display: inline-flex; align-items: center; gap: 8px; min-height: var(--griff); font-size: 14px; font-weight: 600; }
+.st-schalter input { width: 18px; height: 18px; }
+.st-lagerkarte { display: flex; flex-direction: column; gap: 14px; }
+.st-kennzahlen { display: flex; flex-wrap: wrap; gap: 8px 32px; padding-bottom: 12px; border-bottom: 1px solid var(--rand); }
+.st-kennzahl { display: flex; align-items: baseline; gap: 6px; }
+.st-kennzahl b { font-size: 22px; font-weight: 600; }
+.st-kennzahl em { font-style: normal; font-size: 13px; color: var(--text-leise); }
+.st-kennzahl[data-ton="schlecht"] b { color: var(--warnung); }
+.st-kennzahl[data-ton="gut"] b { color: var(--gut); }
+.st-bestellungen > h2 { margin: 0 0 10px; }
+.st-bestellungen .st-zeitleiste { margin-top: 14px; }
+.st-menge { width: 84px; text-align: right; }
+.st-leer { margin: 12px 0 0; font-size: 14px; color: var(--text-leise); }
+.st-ende { display: flex; justify-content: flex-end; }
+.st-ende .knopf-still[data-ton="schlecht"] { color: var(--warnung); }
+
+@media (max-width: 700px) {
+  .st-abgleich { margin-left: 0; }
+  .st-suche { max-width: none; }
+  .st-werkzeug .neuknopf { margin-left: 0; }
+  /* Ein Feld mit „—" ist am Handy eine Zeile Leere je Teil — bei hundert
+     Teilen eine Bildschirmlänge. Es fällt weg; die Karte eines Druckteils ist
+     dann Name, Art und Menge. */
+  .st-tabelle td[data-leer] { display: none; }
+  /* Am Handy die Notiz ganz, nicht abgeschnitten — es ist eine Karte. */
+  .st-notiz { white-space: normal; }
+  .st-rechts { text-align: left; }
+  .st-punkt { grid-template-columns: minmax(0, 1fr) auto; }
+  .st-punkt-tag { grid-column: 1 / -1; }
+}
+@media (pointer: coarse) {
+  .st-punkt-stand .mini, .st-link .mini { min-height: var(--griff); min-width: var(--griff); }
+}
