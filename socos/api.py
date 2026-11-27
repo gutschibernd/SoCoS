@@ -31,10 +31,6 @@ from socos.models import (
     Anhangart,
     Arbeitspaket,
     Aufgabe,
-    Bestellartikel,
-    Bestellposition,
-    Lieferant,
-    Lieferantenanhang,
     Designentscheidung,
     Eingang,
     Event,
@@ -69,15 +65,11 @@ from socos.models import (
     Unteraufgabe,
     Verlaufseintrag,
     Zeitbuchung,
-    Zulieferer,
-    Zuliefereranhang,
-    Zuliefererbestellung,
     auffangpaket,
 )
 from socos.services import aktivitaet, auswertung, finanzen, foerderung, planung as planungsdienst
 from socos.services import runway as runwaydienst
 from socos.services import uebersicht
-from socos.services import bestellung as bestelldienst
 from socos.services import zeit as zeitdienst
 
 logger = logging.getLogger(__name__)
@@ -601,22 +593,13 @@ class AnhangViewSet(SocosViewSet):
             menge = menge.filter(**{f"{self.besitzerfeld}_id": wert})
         return menge
 
-    def besitzerangaben(self, request):
-        """
-        Woran die neue Datei hängt, als Felder für das Modell. Eine eigene
-        Methode, damit der Zulieferer eine Bestellung dazunehmen kann, ohne
-        dass der Rest des Hochladens ein zweites Mal dasteht.
-        """
+    def create(self, request, *args, **kwargs):
+        from socos.services import mailtext
+
         try:
             besitzer = self.besitzer.objects.get(pk=request.data.get(self.besitzerfeld))
         except (self.besitzer.DoesNotExist, ValueError, TypeError):
             raise ValidationError({self.besitzerfeld: self.besitzer_fehlt})
-        return {self.besitzerfeld: besitzer}
-
-    def create(self, request, *args, **kwargs):
-        from socos.services import mailtext
-
-        angaben = self.besitzerangaben(request)
 
         datei = request.FILES.get("datei")
         if datei is None:
@@ -650,7 +633,7 @@ class AnhangViewSet(SocosViewSet):
             datei.seek(0)
 
         anhang = self.queryset.model(
-            **angaben,
+            **{self.besitzerfeld: besitzer},
             name=datei.name[:255],
             groesse=inhalt.size,
             art=art,
@@ -693,196 +676,6 @@ class EventanhangViewSet(AnhangViewSet):
     besitzer = Event
     besitzerfeld = "event"
     besitzer_fehlt = "Dieses Event gibt es nicht."
-
-
-class LieferantenanhangViewSet(AnhangViewSet):
-    """Mails und Angebote am Lieferanten — derselbe Weg wie am Meeting."""
-
-    serializer_class = ser.LieferantenanhangSerializer
-    queryset = Lieferantenanhang.objects.select_related("lieferant")
-    besitzer = Lieferant
-    besitzerfeld = "lieferant"
-    besitzer_fehlt = "Diesen Lieferanten gibt es nicht."
-
-
-class ZuliefereranhangViewSet(AnhangViewSet):
-    """Rechnungen und Angebote am Zulieferer — derselbe Weg wie am Lieferanten."""
-
-    serializer_class = ser.ZuliefereranhangSerializer
-    queryset = Zuliefereranhang.objects.select_related("zulieferer")
-    besitzer = Zulieferer
-    besitzerfeld = "zulieferer"
-    besitzer_fehlt = "Diesen Zulieferer gibt es nicht."
-
-    def besitzerangaben(self, request):
-        """
-        Mit `bestellung` hängt die Datei an dieser Bestellung, und der
-        Zulieferer folgt aus ihr — die Oberfläche muss ihn nicht mitschicken.
-        Schickt sie beide und sie passen nicht, wird abgewiesen statt einer
-        der beiden still bevorzugt: Sonst läge die Rechnung beim falschen.
-        """
-        roh = request.data.get("bestellung")
-        if roh in (None, ""):
-            return super().besitzerangaben(request)
-        try:
-            bestellung = Zuliefererbestellung.objects.select_related("zulieferer").get(pk=roh)
-        except (Zuliefererbestellung.DoesNotExist, ValueError, TypeError):
-            raise ValidationError({"bestellung": "Diese Bestellung gibt es nicht."})
-        zulieferer = request.data.get("zulieferer")
-        if zulieferer not in (None, "") and str(zulieferer) != str(bestellung.zulieferer_id):
-            raise ValidationError(
-                {"bestellung": f"Diese Bestellung gehört zu „{bestellung.zulieferer}“, nicht zu diesem Zulieferer."}
-            )
-        return {"zulieferer": bestellung.zulieferer, "bestellung": bestellung}
-
-
-# --- Module: Bestellungen ---------------------------------------------------
-
-
-class LieferantViewSet(SocosViewSet):
-    """
-    Die Lieferanten. In der Liste mit dem Stand des Korbs, einzeln mit allem,
-    was auf ihrer Seite steht. Die gewöhnliche Regel: anlegen und ändern
-    Admin und Bearbeiter, entfernen nur der Admin.
-    """
-
-    serializer_class = ser.LieferantSerializer
-
-    def get_queryset(self):
-        return Lieferant.objects.annotate(
-            im_korb=Count(
-                "artikel__positionen",
-                filter=Q(
-                    artikel__geloescht_am__isnull=True,
-                    artikel__positionen__geloescht_am__isnull=True,
-                    artikel__positionen__bestellung__isnull=True,
-                ),
-                distinct=True,
-            ),
-            zuletzt_bestellt=Max("bestellungen__bestellt_am", filter=Q(bestellungen__geloescht_am__isnull=True)),
-        )
-
-    def get_serializer_class(self):
-        if self.action == "retrieve":
-            return ser.LieferantDetailSerializer
-        return ser.LieferantSerializer
-
-    @action(detail=True, methods=["post"])
-    def bestellt(self, request, pk=None):
-        """
-        „Als bestellt markieren": Der Korb wandert als Bestellung ins Archiv.
-        Ohne Datum gilt heute — wer erst am nächsten Morgen dazu kommt, trägt
-        den Tag ein, an dem wirklich bestellt wurde.
-        """
-        lieferant = self.get_object()
-        roh = request.data.get("bestellt_am")
-        try:
-            tag = date.fromisoformat(roh) if roh else timezone.localdate()
-        except (TypeError, ValueError):
-            raise ValidationError({"bestellt_am": f"„{roh}“ ist kein Datum im Format JJJJ-MM-TT."})
-        bestellung = bestelldienst.als_bestellt(
-            lieferant, request.user, tag, str(request.data.get("notiz") or "")
-        )
-        return Response(ser.BestellungSerializer(bestellung).data, status=201)
-
-
-class BestellartikelViewSet(SocosViewSet):
-    """
-    Das Sortiment. Entfernen (nur der Admin) nimmt den Artikel aus dem
-    Sortiment und aus dem Korb; im Archiv steht er weiter.
-    """
-
-    serializer_class = ser.BestellartikelSerializer
-
-    def get_queryset(self):
-        menge = Bestellartikel.objects.select_related("lieferant")
-        if wert := self.request.query_params.get("lieferant"):
-            menge = menge.filter(lieferant_id=wert)
-        return menge
-
-
-class BestellpositionViewSet(SocosViewSet):
-    """
-    Die Zeilen im Korb. Hineinlegen geht über `services/bestellung`, damit
-    dieselbe Person mit demselben Artikel keine zweite Zeile bekommt.
-
-    **Was bestellt ist, ändert sich nicht mehr.** Das Archiv sagt, was
-    bestellt wurde; eine nachträglich geänderte Menge machte es zur Behauptung.
-    """
-
-    serializer_class = ser.BestellpositionSerializer
-    queryset = Bestellposition.objects.select_related("artikel", "von")
-    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
-
-    def create(self, request, *args, **kwargs):
-        pruefung = self.get_serializer(data=request.data)
-        pruefung.is_valid(raise_exception=True)
-        position = bestelldienst.hineinlegen(
-            pruefung.validated_data["artikel"], pruefung.validated_data.get("menge", 1), request.user
-        )
-        return Response(self.get_serializer(position).data, status=201)
-
-    def _nicht_im_archiv(self, position):
-        if position.bestellung_id:
-            raise ValidationError({"bestellung": "Schon bestellt — im Archiv ändert sich nichts mehr."})
-
-    def perform_update(self, serializer):
-        self._nicht_im_archiv(serializer.instance)
-        serializer.save()
-
-    def perform_destroy(self, position):
-        self._nicht_im_archiv(position)
-        position.delete()
-
-
-class ZuliefererViewSet(SocosViewSet):
-    """
-    Die Zulieferer — bewusst ohne Verbindung zu den Lieferanten oben. In der
-    Liste mit der letzten Bestellung und den Zählern, einzeln mit Historie
-    und Rechnungen. Die gewöhnliche Regel aus `berechtigung.py`.
-    """
-
-    def get_queryset(self):
-        # Nur ein Join (die Bestellungen) — ein zweiter, etwa auf die Anhänge,
-        # vervielfachte die Zeilen, und der Zähler bräuchte dann `distinct`.
-        nicht_geloescht = Q(bestellungen__geloescht_am__isnull=True)
-        return Zulieferer.objects.annotate(
-            letzte_bestellung=Max("bestellungen__datum", filter=nicht_geloescht),
-            anzahl_bestellungen=Count("bestellungen", filter=nicht_geloescht),
-        ).order_by("name", "id")  # Mit GROUP BY lässt Django `Meta.ordering` fallen.
-
-    def get_serializer_class(self):
-        if self.action == "retrieve":
-            return ser.ZuliefererDetailSerializer
-        return ser.ZuliefererSerializer
-
-
-class ZuliefererbestellungViewSet(SocosViewSet):
-    """Die Bestellhistorie eines Zulieferers, Zeile für Zeile nachgetragen."""
-
-    serializer_class = ser.ZuliefererbestellungSerializer
-
-    queryset = ser.bestellungen_mit_anhaengen(Zuliefererbestellung.objects.select_related("zulieferer"))
-
-
-@api_view(["POST"])
-def artikelvorschlag(request):
-    """
-    Ein Name für einen eingefügten Link — siehe socos/services/produktlink.py.
-
-    POST und nicht GET, obwohl nichts gespeichert wird: Der Server ruft dabei
-    eine fremde Seite auf, und das soll nicht schon ein Link in einer Mail
-    auslösen können, sondern nur ein Formular mit CSRF-Schutz.
-    """
-    from socos.services import produktlink
-
-    if not berechtigung.darf_bearbeiten(request.user):
-        raise PermissionDenied()
-    try:
-        name = produktlink.vorschlag(str(request.data.get("link") or ""))
-    except produktlink.KeinLink as fehler:
-        raise ValidationError({"link": str(fehler)})
-    return Response({"name": name})
 
 
 # --- Module: Praktikantenstellen ---------------------------------------------

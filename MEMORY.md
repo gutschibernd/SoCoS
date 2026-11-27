@@ -7,6 +7,33 @@ betrifft.
 
 ---
 
+## 2026-11-27 — Bestellungen und Zulieferer entfernt (Migration 0066)
+
+**Auftrag Bernd:** „das ganze bestellen und zulieferer modul ist eigentlich
+mir vollständig unübersichtlich und ist unnötig" — ganz löschen; an seine
+Stelle kommt eine Stückliste (BOM) aus der aktuellen CAD-Zeichnung.
+
+Weg sind die acht Modelle `Lieferant`, `Bestellartikel`, `Bestellung`,
+`Bestellposition`, `Lieferantenanhang`, `Zulieferer`, `Zuliefererbestellung`,
+`Zuliefereranhang`, ihre Schnittstellen samt `/api/artikelvorschlag/`
+(`services/produktlink.py`, `services/bestellung.py`), die Seiten unter
+`/module/bestellungen*`, die Zeichen „wagen" und „klammer", der Abschnitt in
+der Doku und das CSS. `AnhangViewSet.besitzerangaben` ist wieder in `create`
+aufgegangen — der Haken existierte nur für die Rechnung an der Bestellung.
+`test_gleichzeitig.py` prüft die Zeilensperre jetzt am Kontakt.
+
+**Die Migration löscht die Tabellen hart**, wie bei der SPG Academy (siehe
+2026-10-09): ohne Oberfläche nichts, worüber man zurückholen könnte. Der
+Inhalt liegt in jeder Sicherung von vor diesem Tag; die Dateien unter
+`MEDIA_ROOT/lieferanten/` und `MEDIA_ROOT/zulieferer/` bleiben liegen.
+`ENTFERNTE_MODELLE` nennt alle acht, der Test baut ein solches Archiv nach.
+
+**Stehen geblieben:** die Einträge im Änderungsprotokoll und die alten Punkte
+in `aenderungen.py` (ohne „Ansehen"-Weg). Die Abschnitte vom 2026-11-12 und
+2026-11-23 weiter unten beschreiben, was es gab.
+
+---
+
 ## 2026-11-23 — PUT und PATCH sperren ihre Zeile (kein Schema)
 
 **Der Fehler:** Zwei `Feldtext`-Felder am selben Objekt kurz hintereinander
@@ -41,6 +68,8 @@ Verbindung, weil sich in einem Faden beide Aufrufe eine Transaktion teilten.
 ---
 
 ## 2026-11-23 — Bestellungen: Zulieferer (Migration 0064)
+
+*Entfernt am 2026-11-27 mit den ganzen Bestellungen.*
 
 **Bernd:** Eine eigene Übersicht, woher die Bauteile der Prototypen kommen —
 Kontaktdaten, Bestellhistorie, Rechnungen. Weg `/module/bestellungen/zulieferer`.
@@ -285,6 +314,8 @@ die Register, und rechts neben der Linie eine Auswahl, was überhaupt mitrechnet
 
 ## 2026-11-12 — Bestellungen: Listenpreis und Mengenrabatt (Migration 0061)
 
+*Entfernt am 2026-11-27.*
+
 **Bernd:** Bei Bambu Lab gibt es Bundle-Deals — ab 14 Spulen kostet die
 Spule 9 €; das soll gestaffelt mitgerechnet werden. Nachgesehen im Shop:
 vier Stufen als **Prozent auf den Listenpreis** (4 Stk. −25 %, 6 −35 %,
@@ -309,6 +340,8 @@ vier Stufen als **Prozent auf den Listenpreis** (4 Stk. −25 %, 6 −35 %,
 ---
 
 ## 2026-11-12 — Modul Bestellungen (Migration 0060)
+
+*Entfernt am 2026-11-27.*
 
 **Bernd:** Wir werden viel Material und Hardware bestellen. Je Lieferant
 (Bambu Lab, Amazon, Alibaba, ein Pumpenhersteller) einen Korb, in den man

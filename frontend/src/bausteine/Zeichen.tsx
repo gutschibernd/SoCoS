@@ -67,9 +67,7 @@ export type ZeichenName =
   | "waage"
   | "bruecke"
   | "muenze"
-  | "diamant"
-  | "wagen"
-  | "klammer";
+  | "diamant";
 
 /**
  * Alles liegt zwischen 4 und 20, damit der halbe Strich (1) an keiner Kante
@@ -212,12 +210,6 @@ const PFADE: Record<ZeichenName, string> = {
   // Ein geschliffener Stein — das Kästchen unten auf der Förderungsseite:
   // was bisher hereinkam. Kein Euro-Zeichen: das stünde für jeden Betrag.
   diamant: "M8 4.5h8l4 5-8 10.5-8-10.5zM4 9.5h16M10 4.5 8.5 9.5 12 20M14 4.5l1.5 5L12 20",
-  // Der Einkaufswagen — die Bestellungen. Zwei Räder als kleine Ringe, damit
-  // er bei 16 px nicht wie eine Karre ohne Boden aussieht.
-  wagen: "M4 5h2.5l2 10h9.5L20 8H7.2M10 18.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2M16.5 18.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2",
-  // Die Büroklammer — eine Rechnung an eine Bestellung hängen. Drei Bögen
-  // ineinander; mit zweien läse man bei 16 px eine Haarnadel.
-  klammer: "M16 8v7.5a4 4 0 0 1-8 0V6.5a2.5 2.5 0 0 1 5 0V15a1 1 0 0 1-2 0V8.5",
 };
 
 export function Zeichen({ name, klasse }: { name: ZeichenName; klasse?: string }) {

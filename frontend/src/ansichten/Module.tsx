@@ -13,7 +13,6 @@ import {
   useDesignentscheidungen,
   useFoerderungen,
   useLagekarte,
-  useLieferanten,
   useNebenaufgaben,
   usePraktikumsthemen,
   useProjekte,
@@ -36,10 +35,7 @@ import {
   foerderbisherAusWeg,
   foerderplanungAusWeg,
   foerderungAusWeg,
-  lieferantAusWeg,
   praktikantAusWeg,
-  zuliefererAusWeg,
-  type Bestellteil,
   type Designteil,
   type Foerderteil,
   type Runwayteil,
@@ -61,8 +57,6 @@ import { Foerderplanung } from "./Foerderplanung";
 import { Antragsseite, Foerderungen, Geberseite, Programmseite } from "./Foerderungen";
 import { Runway } from "./Runway";
 import { Designliste, Entscheidungsseite } from "./Design";
-import { Lieferantenliste, Lieferantenseite } from "./Bestellungen";
-import { Bestellreiter, Zuliefererseite, Zuliefereruebersicht } from "./Zulieferer";
 import { Achse } from "../basis/runway";
 
 export function Module({
@@ -97,29 +91,6 @@ export function Module({
   const entscheidung = designAusWeg(unter);
   if (entscheidung)
     return <Entscheidungsseite key={entscheidung.id} ich={ich} id={entscheidung.id} wechseln={wechseln} zurueck={zurueck} />;
-  // Die Bestellungen haben zwei Reiter, Bestellen und Zulieferer. Die
-  // Reiterzeile steht hier über den Seiten und nicht in ihnen: So bleibt
-  // Bestellungen.tsx, wie es war, und die Zulieferer wissen nichts vom Korb.
-  const zulieferer = zuliefererAusWeg(unter);
-  if (zulieferer)
-    return (
-      <div className="spalte">
-        <Bestellreiter zulieferer wechseln={wechseln} />
-        {zulieferer.id === null ? (
-          <Zuliefereruebersicht ich={ich} wechseln={wechseln} />
-        ) : (
-          <Zuliefererseite key={zulieferer.id} ich={ich} id={zulieferer.id} wechseln={wechseln} />
-        )}
-      </div>
-    );
-  const lieferant = lieferantAusWeg(unter);
-  if (lieferant)
-    return (
-      <div className="spalte">
-        <Bestellreiter zulieferer={false} wechseln={wechseln} />
-        <Lieferantenseite key={lieferant.id} ich={ich} id={lieferant.id} zurueck={zurueck} />
-      </div>
-    );
   const foerderung = foerderungAusWeg(unter);
   if (foerderung?.antrag)
     return <Antragsseite key={foerderung.antrag} ich={ich} id={foerderung.antrag} wechseln={wechseln} zurueck={zurueck} />;
@@ -135,13 +106,6 @@ export function Module({
   if (teil.schluessel === "foerderung") return <Foerderungen ich={ich} wechseln={wechseln} />;
   if (teil.schluessel === "runway") return <Runway ich={ich} />;
   if (teil.schluessel === "design") return <Designliste ich={ich} wechseln={wechseln} />;
-  if (teil.schluessel === "bestellungen")
-    return (
-      <div className="spalte">
-        <Bestellreiter zulieferer={false} wechseln={wechseln} />
-        <Lieferantenliste ich={ich} wechseln={wechseln} />
-      </div>
-    );
   if (teil.schluessel === "todos")
     return <Todos ich={ich} umschalter={<Teilwahl modul={modul} teil={teil} wechseln={wechseln} />} />;
   if (teil.schluessel === "straenge")
@@ -218,8 +182,6 @@ function Uebersicht({ wechseln }: { wechseln: Wechseln }) {
                 <Runwayzeile key={teil.weg} teil={teil} stelle={i} wechseln={wechseln} />
               ) : teil.schluessel === "design" ? (
                 <Designzeile key={teil.weg} teil={teil} stelle={i} wechseln={wechseln} />
-              ) : teil.schluessel === "bestellungen" ? (
-                <Bestellzeile key={teil.weg} teil={teil} stelle={i} wechseln={wechseln} />
               ) : (
                 <Foerderzeile key={teil.weg} teil={teil} stelle={i} wechseln={wechseln} />
               ),
@@ -339,30 +301,6 @@ function Kartenzeile({ teil, stelle, wechseln }: { teil: Kartenteil; stelle: num
         karte.data.schritte.filter((x) => x.status === "offen").length
       } offen`
     : "";
-  return (
-    <li>
-      <a
-        href={`/module/${teil.weg}`}
-        onClick={(e) => {
-          e.preventDefault();
-          wechseln("module", teil.weg);
-        }}
-      >
-        <span className="zahl">{String(stelle + 1).padStart(2, "0")}</span>
-        {teil.titel}
-        <span className="modul-stand">{stand}</span>
-        <Zeichen name="zeiger" klasse="modul-zeiger" />
-      </a>
-    </li>
-  );
-}
-
-/** Eine Zeile der Kachel für die Bestellungen: bei wie vielen Lieferanten etwas im Korb liegt. */
-function Bestellzeile({ teil, stelle, wechseln }: { teil: Bestellteil; stelle: number; wechseln: Wechseln }) {
-  const lieferanten = useLieferanten();
-  const voll = lieferanten.data?.filter((l) => l.im_korb > 0).length;
-  const stand =
-    voll === undefined ? "" : voll === 0 ? "alle Körbe leer" : `${voll} ${voll === 1 ? "Korb" : "Körbe"} mit Inhalt`;
   return (
     <li>
       <a

@@ -58,18 +58,6 @@ MODELLE_IM_ARCHIV = [
     # Das Kästchen mit dem Diamanten (socos/bisher.py) — nicht im Repository,
     # also nur hier gesichert.
     "socos.Eingang",
-    # Bestellungen. Die Anhänge (meist Mails mit dem Hersteller) liegen unter
-    # MEDIA_ROOT und wandern mit dem Medienordner.
-    "socos.Lieferant",
-    "socos.Bestellartikel",
-    "socos.Bestellung",
-    "socos.Bestellposition",
-    "socos.Lieferantenanhang",
-    # Zulieferer, ohne Verbindung zu den Lieferanten. Die Rechnungen liegen
-    # unter MEDIA_ROOT/zulieferer und wandern mit dem Medienordner.
-    "socos.Zulieferer",
-    "socos.Zuliefererbestellung",
-    "socos.Zuliefereranhang",
     # Die Rollen. Ohne sie darf nach dem Einspielen niemand mehr etwas.
     "auth.Group",
 ]
@@ -136,18 +124,6 @@ LOESCHREIHENFOLGE = [
     "socos.Lageverbindung",
     "socos.Lageschritt",
     "socos.Lagethema",
-    # Position vor Bestellung und Artikel, beide vor dem Lieferanten; alles,
-    # was einen Nutzer nennt, vor dem Nutzer.
-    "socos.Bestellposition",
-    "socos.Bestellung",
-    "socos.Bestellartikel",
-    "socos.Lieferantenanhang",
-    "socos.Lieferant",
-    # Anhang vor Bestellung (die Rechnung zeigt auf sie), beide vor ihrem
-    # Zulieferer; sonst zeigt nichts auf ihn.
-    "socos.Zuliefereranhang",
-    "socos.Zuliefererbestellung",
-    "socos.Zulieferer",
     "socos.Protokolleintrag",
     "socos.Nutzer",
     "auth.Group",
@@ -173,7 +149,22 @@ LOESCHREIHENFOLGE = [
 #
 # Die SPG Academy (Migration 0047): entfernt, weil sie nicht genutzt wurde.
 # Die Planposten (Migration 0052): stehen seitdem im Dokument des Runway-Plans.
-ENTFERNTE_MODELLE = {"socos.vorhaben", "socos.canvaspunkt", "socos.persona", "socos.planposten"}
+# Bestellungen und Zulieferer (Migration 0066): entfernt, weil unübersichtlich
+# und nicht gebraucht; an ihre Stelle tritt die Stückliste.
+ENTFERNTE_MODELLE = {
+    "socos.vorhaben",
+    "socos.canvaspunkt",
+    "socos.persona",
+    "socos.planposten",
+    "socos.lieferant",
+    "socos.bestellartikel",
+    "socos.bestellung",
+    "socos.bestellposition",
+    "socos.lieferantenanhang",
+    "socos.zulieferer",
+    "socos.zuliefererbestellung",
+    "socos.zuliefereranhang",
+}
 
 # Dasselbe für Felder: `loaddata` bricht an einem Feld ab, das es nicht mehr
 # gibt, und mit ihm das ganze Archiv.

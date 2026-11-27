@@ -3,7 +3,6 @@ import { fuehrtZurAnmeldung, zurAnmeldung } from "./basis/anmeldung";
 import {
   designAusWeg,
   einstiegAusWeg,
-  lieferantAusWeg,
   praktikantAusWeg,
   foerderauslastungAusWeg,
   foerderbisherAusWeg,
@@ -11,7 +10,6 @@ import {
   foerderungAusWeg,
   teilZuWeg,
   themaAusWeg,
-  zuliefererAusWeg,
 } from "./basis/module";
 import { useSeite, type Seite } from "./basis/router";
 import { Zustand } from "./basis/Zustand";
@@ -73,10 +71,6 @@ const UNTERTITEL: Record<string, { titel: string; unter: string }> = {
   "module/thoughts": { titel: "Thoughts", unter: "Was frei ist, was wartet" },
   "module/foerderungen": { titel: "Förderungen", unter: "Fördergeber, Programme, Anträge" },
   "module/runway": { titel: "Runway-Planung", unter: "Wie lange das Geld reicht" },
-  "module/bestellungen": { titel: "Bestellungen", unter: "Lieferanten und was in ihrem Korb liegt" },
-  // Der Titel bleibt „Bestellungen": Die Zulieferer sind ein Reiter derselben
-  // Seite, wie Ideen und Archiv bei den Aufgaben.
-  "module/bestellungen/zulieferer": { titel: "Bestellungen", unter: "Zulieferer — woher die Bauteile kommen" },
 };
 
 export function App() {
@@ -99,17 +93,14 @@ export function App() {
   const auslastung = ort.seite === "module" ? foerderauslastungAusWeg(ort.unter) : null;
   const planung = ort.seite === "module" ? foerderplanungAusWeg(ort.unter) : null;
   const bisher = ort.seite === "module" ? foerderbisherAusWeg(ort.unter) : null;
-  const zulieferer = ort.seite === "module" ? zuliefererAusWeg(ort.unter) : null;
   const thema =
     ort.seite === "module"
       ? (themaAusWeg(ort.unter) ??
         foerderungAusWeg(ort.unter) ??
         designAusWeg(ort.unter) ??
-        lieferantAusWeg(ort.unter) ??
         (auslastung && { ...auslastung, teil: { ...auslastung.teil, titel: "Auslastung" } }) ??
         (planung && { ...planung, teil: { ...planung.teil, titel: "Planung" } }) ??
-        (bisher && { ...bisher, teil: { ...bisher.teil, titel: "Bisher bekommen" } }) ??
-        (zulieferer && { ...zulieferer, teil: { ...zulieferer.teil, titel: "Zulieferer" } }))
+        (bisher && { ...bisher, teil: { ...bisher.teil, titel: "Bisher bekommen" } }))
       : null;
   // Die oberste Stufe eines Moduls trägt seinen Namen und wozu es da ist —
   // nicht „Module", seit es im Menü wie jede andere Seite steht.

@@ -534,8 +534,9 @@ def test_pensen_und_phasenlaufzeit_wandern_mit(tmp_path, medien, bearbeiter):
 def test_ein_archiv_mit_entfernten_modellen_laesst_sich_einspielen(tmp_path, medien):
     """
     Ein Archiv von vor der Entfernung der SPG Academy enthält noch Vorhaben,
-    Canvas-Punkte und Personas. Was es sonst enthält, muss trotzdem
-    zurückkommen — sonst wäre jede ältere Sicherung wertlos.
+    Canvas-Punkte und Personas, eines von vor dem 2026-11-27 Lieferanten und
+    Zulieferer. Was es sonst enthält, muss trotzdem zurückkommen — sonst wäre
+    jede ältere Sicherung wertlos.
     """
     import json
     import tarfile
@@ -554,6 +555,15 @@ def test_ein_archiv_mit_entfernten_modellen_laesst_sich_einspielen(tmp_path, med
         {"model": "socos.vorhaben", "pk": 1, "fields": {"titel": "Spender", "planstand": {}}},
         {"model": "socos.canvaspunkt", "pk": 1, "fields": {"vorhaben": 1, "feld": "problem", "text": "x"}},
         {"model": "socos.persona", "pk": 1, "fields": {"vorhaben": 1, "name": "Maria"}},
+        # Bestellungen und Zulieferer, entfernt mit Migration 0066.
+        {"model": "socos.lieferant", "pk": 1, "fields": {"name": "Bambu Lab", "art": "shop"}},
+        {"model": "socos.bestellartikel", "pk": 1, "fields": {"lieferant": 1, "name": "PLA"}},
+        {"model": "socos.bestellung", "pk": 1, "fields": {"lieferant": 1, "bestellt_am": "2026-11-20"}},
+        {"model": "socos.bestellposition", "pk": 1, "fields": {"artikel": 1, "menge": 2, "bestellung": 1}},
+        {"model": "socos.lieferantenanhang", "pk": 1, "fields": {"lieferant": 1, "name": "a.eml"}},
+        {"model": "socos.zulieferer", "pk": 1, "fields": {"name": "Muster Elektronik", "kategorie": "elektronik"}},
+        {"model": "socos.zuliefererbestellung", "pk": 1, "fields": {"zulieferer": 1, "datum": "2026-11-23", "was": "15 × Scanner"}},
+        {"model": "socos.zuliefereranhang", "pk": 1, "fields": {"zulieferer": 1, "bestellung": 1, "name": "r.pdf"}},
     ]
     datenbank.write_text(json.dumps(zeilen), encoding="utf-8")
     alt = tmp_path / "alt.tar.gz"

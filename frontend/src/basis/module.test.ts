@@ -4,7 +4,6 @@ import {
   MODULWEGE,
   alsEuro,
   designAusWeg,
-  lieferantAusWeg,
   einstiegAusWeg,
   entscheidungsZahl,
   nachUmfang,
@@ -16,16 +15,15 @@ import {
   themaAusWeg,
   istPraktikantenteil,
   themenZahl,
-  zuliefererAusWeg,
 } from "./module";
 
 describe("die Wege der Module", () => {
-  it("kennt die Praktikanten, Thoughts, die Förderungen, Runway, Bestellungen und Design", () => {
+  it("kennt die Praktikanten, Thoughts, die Förderungen, Runway und Design", () => {
     expect(MODULWEGE).toEqual([
       "praktikanten", "praktikum-aufgaben", "praktikum-todos", "praktikum-einschulung", "praktikum", "thoughts", "foerderungen", "runway",
-      "bestellungen", "design",
+      "design",
     ]);
-    expect(teilZuWeg("bestellungen")?.teil.schluessel).toBe("bestellungen");
+    expect(teilZuWeg("bestellungen")).toBeNull();
     expect(teilZuWeg("thoughts")?.teil.schluessel).toBe("thoughts");
     expect(teilZuWeg("praktikum")?.modul.titel).toBe("Praktikanten");
     expect(teilZuWeg("praktikum-todos")?.teil.schluessel).toBe("todos");
@@ -70,22 +68,7 @@ describe("die Wege der Module", () => {
     expect(designAusWeg("design")).toBeNull();
     expect(designAusWeg("design/7/1")).toBeNull();
     expect(designAusWeg("planung/7")).toBeNull();
-    expect(lieferantAusWeg("bestellungen/3")?.id).toBe(3);
-    expect(lieferantAusWeg("bestellungen")).toBeNull();
-    expect(lieferantAusWeg("design/3")).toBeNull();
     expect(themaAusWeg("design/7")).toBeNull();
-  });
-
-  it("findet die Zulieferer neben den Lieferanten", () => {
-    expect(zuliefererAusWeg("bestellungen/zulieferer")?.id).toBeNull();
-    expect(zuliefererAusWeg("bestellungen/zulieferer")?.modul.titel).toBe("Bestellungen");
-    expect(zuliefererAusWeg("bestellungen/zulieferer/4")?.id).toBe(4);
-    expect(zuliefererAusWeg("bestellungen/zulieferer/4/1")).toBeNull();
-    expect(zuliefererAusWeg("bestellungen/3")).toBeNull();
-    expect(zuliefererAusWeg("bestellungen")).toBeNull();
-    // Der Lieferant 3 bleibt ein Lieferant, und „zulieferer" ist keiner.
-    expect(lieferantAusWeg("bestellungen/zulieferer")).toBeNull();
-    expect(lieferantAusWeg("bestellungen/zulieferer/4")).toBeNull();
   });
 
   it("zählt Entscheidungen", () => {

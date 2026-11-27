@@ -36,10 +36,7 @@ export type Runwayteil = { weg: string; titel: string; schluessel: "runway" };
 /** Die Designentscheidungen: eine Liste, je Entscheidung eine eigene Seite darunter. */
 export type Designteil = { weg: string; titel: string; schluessel: "design" };
 
-/** Die Bestellungen: eine Liste der Lieferanten, je Lieferant eine Seite darunter. */
-export type Bestellteil = { weg: string; titel: string; schluessel: "bestellungen" };
-
-export type Teil = Praktikantenteil | Kartenteil | Foerderteil | Runwayteil | Designteil | Bestellteil;
+export type Teil = Praktikantenteil | Kartenteil | Foerderteil | Runwayteil | Designteil;
 
 export type Modul = {
   /**
@@ -123,15 +120,6 @@ export const MODULE: Modul[] = [
     wozu: "Was herein- und hinausgeht und wie lange das Geld reicht",
     zeichen: "kurve",
     teile: [{ weg: "runway", titel: "Plan, Posten, Verlauf", schluessel: "runway" }],
-  },
-  {
-    // Sammelbestellungen je Lieferant (Bernd, 2026-11-12). Die Zusammenfassung
-    // des Korbs geht an Claude, der damit in Chrome den Warenkorb füllt.
-    weg: "bestellungen",
-    titel: "Bestellungen",
-    wozu: "Sammelbestellungen je Lieferant, Sortiment, Mails mit Herstellern",
-    zeichen: "wagen",
-    teile: [{ weg: "bestellungen", titel: "Lieferanten, Korb, Archiv", schluessel: "bestellungen" }],
   },
   {
     // Für die technische Dokumentation nach ISO 13485: Was hier entschieden
@@ -239,33 +227,6 @@ export function designAusWeg(unter: string | null): { modul: Modul; teil: Design
   const gefunden = treffer && teilZuWeg(treffer[1]);
   if (!treffer || !gefunden || gefunden.teil.schluessel !== "design") return null;
   return { modul: gefunden.modul, teil: gefunden.teil, id: Number(treffer[2]) };
-}
-
-/** Ein Lieferant hinter `bestellungen/3` — oder nichts. Ob es ihn gibt, sagt erst der Server. */
-export function lieferantAusWeg(unter: string | null): { modul: Modul; teil: Bestellteil; id: number } | null {
-  const treffer = /^([a-z-]+)\/(\d+)$/.exec(unter ?? "");
-  const gefunden = treffer && teilZuWeg(treffer[1]);
-  if (!treffer || !gefunden || gefunden.teil.schluessel !== "bestellungen") return null;
-  return { modul: gefunden.modul, teil: gefunden.teil, id: Number(treffer[2]) };
-}
-
-/**
- * Der Weg der Zulieferer — ein Reiter neben „Bestellen", kein eigener Teil:
- * Ein zweiter Teil machte aus den Bestellungen ein Modul mit Einstieg und
- * Kachelseite, und die Leiste führte nicht mehr direkt zum Korb.
- */
-export const ZULIEFERERWEG = "bestellungen/zulieferer";
-
-/**
- * Die Übersicht der Zulieferer hinter `bestellungen/zulieferer` (`id: null`)
- * oder einer hinter `bestellungen/zulieferer/4` — oder nichts. Ob es ihn
- * gibt, sagt erst der Server.
- */
-export function zuliefererAusWeg(unter: string | null): { modul: Modul; teil: Bestellteil; id: number | null } | null {
-  const treffer = /^bestellungen\/zulieferer(?:\/(\d+))?$/.exec(unter ?? "");
-  const gefunden = treffer ? teilZuWeg("bestellungen") : null;
-  if (!treffer || !gefunden || gefunden.teil.schluessel !== "bestellungen") return null;
-  return { modul: gefunden.modul, teil: gefunden.teil, id: treffer[1] ? Number(treffer[1]) : null };
 }
 
 /** „1 Entscheidung", „3 Entscheidungen". */
