@@ -7,6 +7,33 @@ betrifft.
 
 ---
 
+## 2026-11-27 — Kosten einer Phase (Migration 0067)
+
+**Bernd:** Unter der Phase „KWF Umsetzung" neben Pakete & Stunden, Zeitplan
+und Antrag die Kosten eintragen — „simple, 1 Zeile und eine Nummer in Euro".
+Alles über 200 € grün und für das KWF anrechenbar, alles andere nicht. Zwei
+Balken: wie viel der 7.000 € ausgegeben ist, und wie viel davon anrechenbar
+ist und in die 7.000 € fällt. **Noch nicht mit der Stückliste verknüpft.**
+
+- **`Projektkosten`** an der `Projektphase` (`text`, `betrag`), nicht am
+  Förderantrag: Die Reiter gehören zur Phase, und eine Phase ohne Antrag darf
+  auch Rechnungen haben. Weich gelöscht, protokolliert, in der Sicherung.
+- **Anrechenbar wird gerechnet, nicht gespeichert** — `services/kosten.py`,
+  `ANRECHENBAR_UEBER = 200`, **echt größer**: 200,00 € genau zählt nicht. Die
+  Zahl kommt mit der Antwort in die Oberfläche (`anrechenbar_ueber`), steht
+  also nur einmal. Ein Häkchen am Eintrag bliebe beim Korrigieren des Betrags
+  stehen. Braucht es je eine Ausnahme von Hand, kommt sie dann.
+- **Der Rahmen ist ein Feld an der Phase** (`kostenrahmen`), nicht die Summe
+  der Antragsposten: Beantragt und zugesagt weichen ab, und die Zusage steht
+  sonst nirgends. Leer heißt: keine Balken, nur Summen.
+- **`im_rahmen` deckelt das Anrechenbare beim Rahmen** — der zweite Balken
+  wird nie länger als der Rahmen; was darüber liegt, steht als „darüber" da.
+- Gelesen wird mit `/planung/<phase>/` (Feld `kosten`), geschrieben über
+  `/projektkosten/` und `PATCH /phasen/<id>/ {kostenrahmen}`. Eintragen dürfen
+  Admin und Bearbeiter, entfernen nur der Admin — wie bei den Antragsposten.
+
+---
+
 ## 2026-11-27 — Bestellungen und Zulieferer entfernt (Migration 0066)
 
 **Auftrag Bernd:** „das ganze bestellen und zulieferer modul ist eigentlich
@@ -28,8 +55,10 @@ Inhalt liegt in jeder Sicherung von vor diesem Tag; die Dateien unter
 `MEDIA_ROOT/lieferanten/` und `MEDIA_ROOT/zulieferer/` bleiben liegen.
 `ENTFERNTE_MODELLE` nennt alle acht, der Test baut ein solches Archiv nach.
 
-**Stehen geblieben:** die Einträge im Änderungsprotokoll und die alten Punkte
-in `aenderungen.py` (ohne „Ansehen"-Weg). Die Abschnitte vom 2026-11-12 und
+**Stehen geblieben:** die Einträge im Änderungsprotokoll und der Punkt vom
+2026-11-12 in `aenderungen.py` (ohne „Ansehen"-Weg). **Der vom 2026-11-23 ist
+gestrichen:** Wer ihn noch nicht gesehen hatte, bekam nach der Anmeldung ein
+Modul angekündigt, das es nicht mehr gibt, und gleich danach seine Entfernung. Die Abschnitte vom 2026-11-12 und
 2026-11-23 weiter unten beschreiben, was es gab.
 
 ---

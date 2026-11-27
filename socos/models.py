@@ -420,6 +420,15 @@ class Projektphase(Basismodell):
         related_name="phasen",
     )
 
+    # Wie viel Geld die Phase für Sachkosten hat — beim KWF die 7.000 €, gegen
+    # die die Rechnungen unter „Kosten" laufen (`services/kosten.py`). Leer
+    # heißt: kein Rahmen, dann gibt es nur die Summen ohne Balken.
+    #
+    # **Hier und nicht aus den Posten des Antrags gerechnet:** Der Antrag sagt,
+    # was beantragt war; zugesagt ist oft etwas anderes, und die Zusage steht
+    # nirgends sonst in SoCoS.
+    kostenrahmen = models.DecimalField("Kostenrahmen", max_digits=12, decimal_places=2, null=True, blank=True)
+
     @property
     def abgeschlossen(self):
         return self.stand == Phasenstand.ABGESCHLOSSEN
@@ -431,6 +440,35 @@ class Projektphase(Basismodell):
 
     def __str__(self):
         return f"{self.projekt.titel} · {self.titel}"
+
+
+class Projektkosten(Basismodell):
+    """
+    Eine Rechnung, die auf eine Phase geht — eine Zeile Text und ein Betrag
+    in Euro (Bernd, 2026-11-27: „das soll simple sein").
+
+    **Ob sie anrechenbar ist, steht nicht hier**, sondern wird aus dem Betrag
+    gerechnet (`services/kosten.anrechenbar`). Ein Häkchen daneben wäre eine
+    zweite Wahrheit, die beim Ändern des Betrags stehen bliebe.
+
+    Bewusst ohne Verbindung zur Stückliste — die kommt später.
+    """
+
+    phase = models.ForeignKey(
+        Projektphase, verbose_name="Projektphase", on_delete=models.CASCADE, related_name="kosten"
+    )
+    text = models.CharField("Was", max_length=250)
+    betrag = models.DecimalField(
+        "Betrag", max_digits=12, decimal_places=2, validators=[MinValueValidator(0)]
+    )
+
+    class Meta(Basismodell.Meta):
+        verbose_name = "Projektkosten"
+        verbose_name_plural = "Projektkosten"
+        ordering = ["-erstellt_am", "-id"]
+
+    def __str__(self):
+        return self.text
 
 
 class Paketstatus(models.TextChoices):

@@ -890,6 +890,21 @@ export type Antragspaket = {
   stunden: string;
 };
 
+/** Eine Rechnung einer Phase. Ob sie anrechenbar ist, sagt der Server — aus dem Betrag. */
+export type Projektkosten = { id: number; text: string; betrag: string; anrechenbar: boolean; erstellt_am: string };
+
+export type Phasenkosten = {
+  /** Der Rahmen der Phase („7000.00"), oder null, solange keiner gesetzt ist. */
+  rahmen: string | null;
+  /** Ab hier — ausschließlich — zählt eine Rechnung: „200". */
+  anrechenbar_ueber: string;
+  posten: Projektkosten[];
+  ausgegeben: string;
+  anrechenbar: string;
+  /** Das Anrechenbare, beim Rahmen gedeckelt. Ohne Rahmen null. */
+  im_rahmen: string | null;
+};
+
 export type Planung = {
   heute: string;
   phase: {
@@ -917,6 +932,8 @@ export type Planung = {
     abschnitte: { titel: string; text: string }[];
     pakete: Antragspaket[];
   } | null;
+  /** Die Rechnungen der Phase und ihre Summen — gerechnet in `socos/services/kosten.py`. */
+  kosten: Phasenkosten;
   achse: { von: string; bis: string };
   pakete: Planungspaket[];
   /** Was als Nächstes ansteht — Kennungen von Aufgaben, in der Reihenfolge, in der sie dastehen. */

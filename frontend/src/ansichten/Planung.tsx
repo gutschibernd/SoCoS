@@ -10,9 +10,9 @@
  * Zeile: Stunden je Person, Antragsmonate, Status, ▶; aufgeklappt die
  * Aufgaben.
  *
- * **Drei Reiter statt einer langen Seite** (Bernd, 2026-10-15): „Pakete &
+ * **Reiter statt einer langen Seite** (Bernd, 2026-10-15): „Pakete &
  * Stunden" ist die Arbeitsliste, „Zeitplan" der Gantt der Aufgaben, „Antrag"
- * das, was man nachschlägt.
+ * das, was man nachschlägt, „Kosten" (seit 2026-11-27) die Rechnungen.
  *
  * **Die Grundoptik** wie der Rest von SoCoS (Bernd, 2026-10-19). Die
  * Klassennamen `.pl-*` sind geblieben; ihre Töne zeigen in bausteine.css auf
@@ -64,6 +64,7 @@ import { Gantt, GanttBalken, GanttZeile } from "../bausteine/Gantt";
 import { Leerstelle } from "../bausteine/Leerstelle";
 import { Loeschdialog } from "../bausteine/Loeschdialog";
 import { Zeichen } from "../bausteine/Zeichen";
+import { Kostenansicht } from "./Kosten";
 
 type Wechseln = (seite: Seite, unter?: string | null) => void;
 
@@ -117,12 +118,14 @@ export function Phasenplanung({
   );
 }
 
-type Ansicht = "aufgaben" | "zeitplan" | "antrag";
+type Ansicht = "aufgaben" | "zeitplan" | "antrag" | "kosten";
 
 const ANSICHTEN: { wert: Ansicht; text: string }[] = [
   { wert: "aufgaben", text: "Pakete & Stunden" },
   { wert: "zeitplan", text: "Zeitplan" },
   { wert: "antrag", text: "Antrag" },
+  // Rechnungen der Phase gegen ihren Rahmen (Bernd, 2026-11-27) — siehe Kosten.tsx.
+  { wert: "kosten", text: "Kosten" },
 ];
 
 /** Was die Teile der Planung brauchen, ohne dass jeder es einzeln durchreicht. */
@@ -194,7 +197,7 @@ function Planungsinhalt({
             </button>
           ))}
         </div>
-        {ansicht !== "antrag" && planung.pakete.length > 0 && (
+        {(ansicht === "aufgaben" || ansicht === "zeitplan") && planung.pakete.length > 0 && (
           <Filterleiste
             filter={filter}
             personen={personen}
@@ -206,6 +209,8 @@ function Planungsinhalt({
       </div>
       {ansicht === "antrag" ? (
         <Antragsansicht planung={planung} ich={ich} wechseln={wechseln} />
+      ) : ansicht === "kosten" ? (
+        <Kostenansicht planung={planung} ich={ich} />
       ) : planung.pakete.length === 0 && !(ich.darf.bearbeiten && bearbeiten) ? (
         <Leerstelle
           was="Diese Phase hat noch keine Arbeitspakete"

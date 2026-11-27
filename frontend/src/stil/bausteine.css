@@ -4713,7 +4713,9 @@ span.pl-paketstatus { cursor: default; }
   .projektphase .pl-zeilen { padding: 0 4px 4px; }
   .projektphase .pl-kennzahlen { gap: 6px 18px; }
   .pl-reiter > .spannenwahl { width: 100%; }
-  .pl-reiter > .spannenwahl button { flex: 1; min-height: var(--griff); }
+  /* Vier Reiter seit „Kosten" (2026-11-27): Am Handy teilen sie die Breite
+     und schrumpfen bis aufs Wort — sonst fiel der letzte aus dem Rahmen. */
+  .pl-reiter > .spannenwahl button { flex: 1 1 auto; min-width: 0; min-height: var(--griff); padding: 0 8px; }
   .phase-kopf { font-size: 17px; }
 }
 
@@ -5281,4 +5283,43 @@ textarea.rw-inp { min-height: 110px; resize: vertical; line-height: 1.5; }
 }
 @media (pointer: coarse) {
   .de-standwahl button, .de .pl-knopf, .de .pl-knopf-leise, .de-pruefliste li button, .de-ki-kopf .de-textknopf { min-height: var(--griff); }
+}
+
+/* --- Kosten einer Phase (ansichten/Kosten.tsx) ----------------------------- */
+/* Grundoptik wie die Reiter daneben. Zwei Balken oben, darunter eine Zeile zum
+   Eintragen und die Rechnungen. Grün heißt anrechenbar: --gut auf --gut-hell
+   ist gerechnet (wie `.status-zugesagt`), „nicht anrechenbar" steht in
+   --ruhend auf --ruhend-hell (4,55:1). */
+.kosten { display: flex; flex-direction: column; gap: 16px; padding-top: 4px; }
+.kosten-balken { display: flex; flex-direction: column; gap: 14px; padding: 14px 16px; border: 1px solid var(--rand); border-radius: var(--kante-karte); background: var(--flaeche); }
+.kosten-rahmen { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.kosten-rahmen .beschriftung-klein { display: inline-flex; align-items: center; gap: 4px; }
+.kosten-rahmen .zahl { font-size: 15px; font-weight: 600; }
+.kosten-summen { margin: 0; font-size: 14px; color: var(--text-leise); }
+.kosten-summen b { color: var(--text); }
+.kosten-zeile { display: flex; flex-direction: column; gap: 6px; }
+.kosten-zeile-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; }
+.kosten-zeile-kopf > :first-child { font-weight: 600; }
+.kosten-zeile-kopf > :last-child { color: var(--text-leise); text-align: right; }
+.kosten-zeile-kopf b { color: var(--text); font-weight: 600; }
+.kosten-balken-leiste { height: 10px; }
+.balken[data-ton="gut"] > i { background: var(--gut); }
+.kosten-betrag-feld { text-align: right; }
+.kosten-liste { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rand); }
+.kosten-liste li { display: flex; align-items: center; gap: 12px; min-height: var(--griff); padding: 4px 0; border-bottom: 1px solid var(--rand); }
+.kosten-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.kosten-marke { flex: 0 0 auto; padding: 2px 8px; border-radius: var(--kante-klein); font-size: 12.5px; background: var(--ruhend-hell); color: var(--ruhend); }
+.kosten-liste li[data-anrechenbar="ja"] .kosten-marke { background: var(--gut-hell); color: var(--gut); }
+.kosten-betrag { flex: 0 0 auto; min-width: 96px; text-align: right; white-space: nowrap; font-weight: 600; }
+.kosten-weg { flex: 0 0 auto; }
+@media (max-width: 700px) {
+  /* Am Handy der Text über die ganze Breite, Marke und Betrag darunter. */
+  .kosten-liste li { flex-wrap: wrap; row-gap: 4px; padding: 8px 0; }
+  .kosten-text { flex: 1 1 100%; }
+  .kosten-marke { margin-right: auto; }
+  .kosten-zeile-kopf { flex-direction: column; gap: 2px; }
+  .kosten-zeile-kopf > :last-child { text-align: left; }
+}
+@media (pointer: coarse) {
+  .kosten-weg { min-height: var(--griff); min-width: var(--griff); }
 }

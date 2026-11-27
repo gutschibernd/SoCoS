@@ -43,6 +43,7 @@ from socos.models import (
     Nebenaufgabe,
     Praktikumsthema,
     Projekt,
+    Projektkosten,
     Projektphase,
     Protokolleintrag,
     Rueckmeldung,
@@ -208,7 +209,7 @@ class ProjektphaseSerializer(serializers.ModelSerializer):
         model = Projektphase
         fields = [
             "id", "projekt", "titel", "art", "reihenfolge",
-            "von", "bis", "stand", "foerderantrag", "pakete",
+            "von", "bis", "stand", "foerderantrag", "kostenrahmen", "pakete",
         ]
 
     def validate(self, daten):
@@ -216,6 +217,8 @@ class ProjektphaseSerializer(serializers.ModelSerializer):
         bis = daten.get("bis", getattr(self.instance, "bis", None))
         if von is not None and bis is not None and bis < von:
             raise serializers.ValidationError({"bis": "Das Ende liegt vor dem Beginn."})
+        if daten.get("kostenrahmen") is not None and daten["kostenrahmen"] < 0:
+            raise serializers.ValidationError({"kostenrahmen": "Der Rahmen kann nicht negativ sein."})
         return daten
 
     def update(self, phase, daten):
@@ -1043,6 +1046,19 @@ class FoerderkapazitaetSerializer(serializers.ModelSerializer):
         if andere.exists():
             raise serializers.ValidationError(f"Für {nutzer.name} steht schon eine Kapazität.")
         return nutzer
+
+
+class ProjektkostenSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Projektkosten
+        fields = ["id", "phase", "text", "betrag", "erstellt_am"]
+        read_only_fields = ["erstellt_am"]
+
+    def update(self, kosten, daten):
+        # Die Phase steht mit dem Anlegen fest; eine umgehängte Rechnung
+        # verschwände aus der einen Summe und tauchte still in einer anderen auf.
+        daten.pop("phase", None)
+        return super().update(kosten, daten)
 
 
 class FoerderpostenSerializer(serializers.ModelSerializer):

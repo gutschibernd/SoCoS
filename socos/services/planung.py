@@ -18,6 +18,7 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from socos.services import auswertung
+from socos.services import kosten as kostendienst
 from socos.services.foerderung import lebende_abschnitte, lebende_pakete, lebende_stunden, zeitraum
 
 #: Wie viele anstehende Aufgaben unter „Als Nächstes" stehen, nach den
@@ -276,6 +277,7 @@ def planung(phase, heute: date | None = None) -> dict:
             "foerderantrag": antrag.id if antrag else None,
         },
         "antrag": antragsdaten,
+        "kosten": kostendienst.kosten(phase),
         "achse": achse(termine, heute),
         "pakete": pakete,
         "naechste": naechste(alle_aufgaben),

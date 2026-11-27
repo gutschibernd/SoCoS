@@ -58,6 +58,7 @@ from socos.models import (
     Foerderprogramm,
     Foerderstunden,
     Projekt,
+    Projektkosten,
     Projektphase,
     Protokolleintrag,
     Rueckmeldung,
@@ -155,6 +156,13 @@ class ProjektphaseViewSet(SocosViewSet):
 
     def get_serializer_context(self):
         return _mit_buchungssummen(super().get_serializer_context())
+
+
+class ProjektkostenViewSet(SocosViewSet):
+    """Die Rechnungen einer Phase. Gelesen wird über `/planung/<phase>/`, samt Summen."""
+
+    serializer_class = ser.ProjektkostenSerializer
+    queryset = Projektkosten.objects.select_related("phase")
 
 
 class ArbeitspaketViewSet(SocosViewSet):

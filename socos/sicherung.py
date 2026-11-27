@@ -18,6 +18,7 @@ MODELLE_IM_ARCHIV = [
     "socos.Protokolleintrag",
     "socos.Projekt",
     "socos.Projektphase",
+    "socos.Projektkosten",
     "socos.Arbeitspaket",
     "socos.Pensum",
     "socos.Unteraufgabe",
@@ -90,6 +91,8 @@ LOESCHREIHENFOLGE = [
     # Paket und Phase zeigen auf Antragspaket und Antrag (Planung einer
     # geförderten Phase) — die Projektstruktur steht deshalb vor den Förderungen.
     "socos.Arbeitspaket",
+    # Zeigt nur auf die Phase.
+    "socos.Projektkosten",
     "socos.Projektphase",
     "socos.Projekt",
     # Paket vor Antrag, Frage und Antrag vor ihrem Programm, das Programm vor

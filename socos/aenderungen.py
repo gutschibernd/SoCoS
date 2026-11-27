@@ -23,7 +23,7 @@ Die Liste steht **neueste zuerst**.
 VERSIONEN = [
     {
         "version": "2026-11-27",
-        "titel": "Bestellungen entfernt",
+        "titel": "Kosten statt Bestellungen",
         "punkte": [
             {
                 "titel": "Bestellungen und Zulieferer sind weg",
@@ -32,27 +32,14 @@ VERSIONEN = [
                     "aus der Leiste verschwunden. Was darin stand, liegt in den Sicherungen von vor diesem Tag."
                 ),
             },
-        ],
-    },
-    {
-        "version": "2026-11-23",
-        "titel": "Bestellungen: Zulieferer",
-        "punkte": [
             {
-                "titel": "Woher ein Bauteil kommt",
+                "titel": "Kosten einer Phase",
                 "text": (
-                    "Unter Bestellungen gibt es jetzt die Zulieferer: je Bezugsquelle, was wir dort beziehen "
-                    "und über welche Plattform, dazu Ansprechperson, Mail, Telefon und WhatsApp. Wer ein "
-                    "Bauteil nachbestellen will, sieht dort, wen er fragt."
+                    "In der Projektphase gibt es neben „Antrag“ den Reiter „Kosten“: je Rechnung eine Zeile und ein "
+                    "Betrag. Alles über 200 € ist grün und anrechenbar; zwei Balken zeigen, wie viel vom Rahmen — "
+                    "bei der KWF-Umsetzung 7.000 € — ausgegeben und wie viel davon anrechenbar ist."
                 ),
-            },
-            {
-                "titel": "Bestellung samt Rechnung in einem Griff",
-                "text": (
-                    "Je Zulieferer trägt man kurz ein, was bestellt wurde — etwa „heute 15 Stk“ — und hängt die "
-                    "Rechnung gleich an diese Bestellung. Preislisten und andere Unterlagen ohne Bestellung "
-                    "liegen weiter beim Zulieferer selbst."
-                ),
+                "wo": "projekt",
             },
         ],
     },

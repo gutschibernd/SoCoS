@@ -37,6 +37,7 @@ DURCHSICHT = 400
 NAMEN = {
     "socos.Projekt": ("n", "Projekt", "Projekte"),
     "socos.Projektphase": ("f", "Projektphase", "Projektphasen"),
+    "socos.Projektkosten": ("f", "Rechnung einer Phase", "Rechnungen einer Phase"),
     "socos.Arbeitspaket": ("n", "Arbeitspaket", "Arbeitspakete"),
     "socos.Pensum": ("n", "Pensum", "Pensen"),
     "socos.Unteraufgabe": ("f", "Unteraufgabe", "Unteraufgaben"),

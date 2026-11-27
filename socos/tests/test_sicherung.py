@@ -644,6 +644,25 @@ def test_foerderplanung_wandert_mit(tmp_path, medien):
 
 
 
+def test_die_kosten_einer_phase_wandern_mit(tmp_path, medien):
+    """Rechnungen und der Rahmen der Phase kommen zurück."""
+    from socos.models import Projekt, Projektkosten
+
+    phase = Projektphase.objects.create(
+        projekt=Projekt.objects.create(titel="Spender"), titel="KWF Umsetzung", art="fin", kostenrahmen=Decimal("7000")
+    )
+    Projektkosten.objects.create(phase=phase, text="Barcodescanner", betrag=Decimal("1450.50"))
+    archiv = tmp_path / "archiv.tar.gz"
+    call_command("sicherung_erstellen", ziel=str(archiv), verbosity=0)
+    Projektkosten.alle_objekte.all().hart_loeschen()
+    call_command("sicherung_einspielen", str(archiv), ja_bestand_ersetzen=True, verbosity=0)
+
+    rechnung = Projektkosten.objects.get()
+    assert (rechnung.text, rechnung.betrag, rechnung.phase.kostenrahmen) == (
+        "Barcodescanner", Decimal("1450.50"), Decimal("7000.00"),
+    )
+
+
 def test_die_eingaenge_hinter_dem_diamanten_wandern_mit(tmp_path, medien):
     """Nicht im Repository (socos/bisher.py) — also ist die Sicherung der einzige zweite Ort."""
     from socos.models import Eingang

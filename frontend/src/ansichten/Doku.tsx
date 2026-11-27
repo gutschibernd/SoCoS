@@ -551,13 +551,14 @@ function ProjektDoku() {
       >
         <Schritte
           schritte={[
-            "Die Reiter wählen die Ansicht: „Pakete & Stunden“ ist die Arbeitsliste, „Zeitplan“ der Gantt der Aufgaben, „Antrag“ alles zum Nachschlagen. Die Seite merkt sich die Wahl.",
+            "Die Reiter wählen die Ansicht: „Pakete & Stunden“ ist die Arbeitsliste, „Zeitplan“ der Gantt der Aufgaben, „Antrag“ alles zum Nachschlagen, „Kosten“ die Rechnungen der Phase. Die Seite merkt sich die Wahl.",
             "Jedes Paket ist eine Zeile: Nummer, Titel, darunter die Antragsmonate (M1–M6) und die Stunden je Person, rechts Status, Aufgaben erledigt, Stunden gegen Soll und ▶ für die Uhr.",
             "Ein Klick auf den Pfeil klappt das Paket auf: seine Beschreibung und seine Aufgaben. In die letzte Zeile tippen und Enter legt eine Aufgabe an. Wer, Beginn, Ende und Stunden änderst du direkt in der Zeile; über „…“ schiebst du eine Aufgabe in ein anderes Paket.",
             "Den Status eines Pakets setzt du gleich in der Zeile. Pakete anlegen, umbenennen, umordnen, in eine andere Phase ziehen und entfernen geht unter „Bearbeiten“.",
             "„Offen“, „Jetzt dran“ und die Wahl einer Person filtern Liste und Zeitplan. Ist eine Person gewählt, gehört ihr eine neu angelegte Aufgabe gleich. Ein Klick auf „jetzt dran“ oben zeigt, was läuft und was überfällig ist.",
             "Im Zeitplan in die leere Zeile einer Aufgabe klicken gibt ihr eine Woche ab diesem Tag; den Balken ziehen verschiebt, an einem Rand ziehen verlängert.",
             "Unter „Antrag“ wählst du den Förderantrag, aus dem die Phase bezahlt wird, und je Paket das Antragspaket, in das seine Stunden gehören.",
+            "Unter „Kosten“ trägst du jede Rechnung als eine Zeile mit Betrag ein. Jede über 200 € ist grün und anrechenbar, die anderen nicht. Oben steht der Rahmen der Phase — beim KWF die 7.000 € — mit zwei Balken: was ausgegeben ist und was davon anrechenbar in den Rahmen fällt.",
           ]}
         />
         <Begriffe
