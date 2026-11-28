@@ -5351,14 +5351,15 @@ textarea.rw-inp { min-height: 110px; resize: vertical; line-height: 1.5; }
 .st-gruppe > h2 { margin: 0 0 6px; font-size: 15px; display: flex; align-items: baseline; gap: 8px; }
 .st-gruppe-zahl { font-size: 12.5px; font-weight: 400; color: var(--text-leise); }
 .st-tabelle { table-layout: fixed; }
-.st-tabelle th:nth-child(1) { width: 38%; }
-.st-tabelle th:nth-child(2), .st-tabelle th:nth-child(3), .st-tabelle th:nth-child(4) { width: 10%; }
+.st-tabelle th:nth-child(1) { width: 32%; }
+.st-tabelle th:nth-child(2), .st-tabelle th:nth-child(4), .st-tabelle th:nth-child(5) { width: 9%; }
+.st-tabelle th:nth-child(3) { width: 12%; }
 .st-rechts, .st-tabelle th.st-rechts { text-align: right; }
 .st-zeile { cursor: pointer; }
 .st-zeile td { vertical-align: top; }
 .st-name { color: var(--text); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
 .st-zeile:hover .st-name { color: var(--akzent); }
-.st-marken { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.st-marken { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
 .st-art, .st-weg { display: inline-block; padding: 1px 7px; border-radius: var(--kante-klein); font-size: 12px; font-weight: 600; }
 .st-art { background: var(--ruhend-hell); color: var(--text-leise); }
 .st-art[data-art="kauf"], .st-art[data-art="platine"] { background: var(--marke-hell); color: var(--marke); }
@@ -5368,6 +5369,82 @@ textarea.rw-inp { min-height: 110px; resize: vertical; line-height: 1.5; }
 .st-tabelle td .zeichen { width: 16px; height: 16px; color: var(--gut); vertical-align: -3px; }
 .st-unterwegs { font-size: 12.5px; color: var(--marke); white-space: nowrap; }
 .st-notiz { color: var(--text-leise); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Sammelzeile: klappt in der Liste auf, statt 54 Druckteile einzeln zu zeigen. */
+.st-aufklappen {
+  display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border: 0; border-radius: var(--kante-klein);
+  background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--marke); cursor: pointer;
+}
+.st-aufklappen:hover { background: var(--marke-hell); }
+.st-aufklappen .zeichen { width: 13px; height: 13px; }
+.st-inhalt td { padding: 10px 14px 14px; background: var(--flaeche-leise); }
+.st-tabelle .st-inhalt:hover td { background: var(--flaeche-leise); }
+.st-bestandteile { columns: 3 210px; column-gap: 28px; }
+.st-bestandteile section { break-inside: avoid; margin-bottom: 10px; }
+.st-bestandteile h3 { margin: 0 0 2px; font-size: 12.5px; font-weight: 600; color: var(--text-leise); }
+.st-bestandteile ul { list-style: none; margin: 0; padding: 0; }
+.st-bestandteile li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; font-size: 13.5px; }
+.st-bestandteil-menge { color: var(--text-leise); white-space: nowrap; }
+.st-enthaelt > h2 { margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+
+/* Was ein Gerät kostet. Der Balken ist ein Ton in Stufen statt sechs Farben:
+   eine zweite Palette müsste jemand gegen beide Themen neu rechnen, und die
+   Legende sagt ohnehin, welcher Abschnitt was ist. */
+.st-kosten { display: flex; flex-direction: column; gap: 10px; }
+.st-kosten-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 26px; }
+.st-kosten-summe { display: inline-flex; align-items: baseline; gap: 10px; }
+.st-kosten-summe .beschriftung-klein { display: inline-flex; align-items: center; gap: 4px; }
+.st-kosten-summe b { font-size: 26px; font-weight: 600; }
+.st-kosten-gesamt { font-size: 14px; color: var(--text-leise); }
+.st-kosten-gesamt b { margin-left: 4px; font-size: 17px; font-weight: 600; color: var(--text); }
+.st-ohne-preis { font-size: 13.5px; color: var(--text-leise); }
+.st-ohne-preis b { margin-right: 3px; font-weight: 600; color: var(--warnung); }
+.st-kostenbalken { display: flex; gap: 2px; height: 14px; border-radius: var(--kante-klein); overflow: hidden; background: var(--flaeche-leise); }
+.st-kostenbalken i { display: block; min-width: 3px; height: 100%; background: var(--marke); }
+.st-kosten-legende { display: flex; flex-wrap: wrap; gap: 2px 20px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; }
+.st-kosten-legende li { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; }
+.st-kosten-legende a { color: var(--text); text-decoration: none; }
+.st-kosten-legende a:hover { color: var(--akzent); text-decoration: underline; }
+.st-kosten-legende .zahl { flex: none; color: var(--text-leise); white-space: nowrap; }
+.st-kosten-punkt { flex: none; }
+.st-kosten-punkt { width: 10px; height: 10px; border-radius: 2px; background: var(--marke); }
+.st-kostenbalken [data-stufe="1"], .st-kosten-legende [data-stufe="1"] .st-kosten-punkt { opacity: 0.8; }
+.st-kostenbalken [data-stufe="2"], .st-kosten-legende [data-stufe="2"] .st-kosten-punkt { opacity: 0.62; }
+.st-kostenbalken [data-stufe="3"], .st-kosten-legende [data-stufe="3"] .st-kosten-punkt { opacity: 0.46; }
+.st-kostenbalken [data-stufe="4"], .st-kosten-legende [data-stufe="4"] .st-kosten-punkt { opacity: 0.32; }
+.st-kostenbalken [data-stufe="5"], .st-kosten-legende [data-stufe="5"] .st-kosten-punkt { opacity: 0.22; }
+.st-kostenbalken [data-stufe="rest"], .st-kosten-legende [data-stufe="rest"] .st-kosten-punkt { background: var(--rand-stark); }
+
+/* Die Produkte eines Teils: wählen, Name, Hersteller, Link, Preis — alles
+   in der Zeile änderbar. */
+.st-produkte { display: flex; flex-direction: column; gap: 12px; }
+.st-produkte-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; }
+.st-produkte-kopf h2 { margin: 0; display: inline-flex; align-items: center; gap: 6px; }
+.st-produkte-summe { font-size: 14px; color: var(--text-leise); }
+.st-produkte-summe b { font-size: 17px; font-weight: 600; color: var(--text); }
+.st-produktliste { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rand); }
+.st-produktliste li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) 120px auto; grid-template-areas: "wahl felder preis weg";
+  align-items: center; gap: 4px 14px; padding: 8px 0; border-bottom: 1px solid var(--rand);
+}
+.st-produktliste .st-wahl { grid-area: wahl; }
+.st-produkt-felder { grid-area: felder; display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; min-width: 0; }
+.st-produkt-preis { grid-area: preis; display: flex; justify-content: flex-end; align-items: center; gap: 2px; font-weight: 600; }
+.st-produktliste li > .mini { grid-area: weg; }
+.st-produktliste li[data-gewaehlt="nein"] .st-produkt-preis { font-weight: 400; color: var(--text-leise); }
+.st-produkt-name { font-weight: 600; }
+.st-produkt-hersteller, .st-produkt-link { font-size: 13.5px; color: var(--text-leise); }
+.st-wahl {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 10px 0 7px;
+  border: 1px solid var(--rand); border-radius: var(--kante); background: var(--flaeche);
+  font: inherit; font-size: 13px; color: var(--text-leise); cursor: pointer;
+}
+.st-wahl:hover:not(:disabled) { border-color: var(--akzent); color: var(--akzent); }
+.st-wahl[aria-pressed="true"] { border-color: var(--marke); background: var(--marke-hell); color: var(--marke); font-weight: 600; cursor: default; }
+.st-wahl:disabled { opacity: 1; }
+.st-wahl-punkt { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; }
+.st-wahl-punkt .zeichen { width: 11px; height: 11px; }
+.st-preis-feld { width: 110px; text-align: right; }
 
 /* Die Zeitleiste — im Verlauf aller Teile und auf der Seite eines Teils. */
 .st-verlauf { padding: 14px 18px; }
@@ -5404,7 +5481,7 @@ textarea.rw-inp { min-height: 110px; resize: vertical; line-height: 1.5; }
 .st-schalter { display: inline-flex; align-items: center; gap: 8px; min-height: var(--griff); font-size: 14px; font-weight: 600; }
 .st-schalter input { width: 18px; height: 18px; }
 .st-lagerkarte { display: flex; flex-direction: column; gap: 14px; }
-.st-kennzahlen { display: flex; flex-wrap: wrap; gap: 8px 32px; padding-bottom: 12px; border-bottom: 1px solid var(--rand); }
+.st-kennzahlen { display: flex; flex-wrap: wrap; gap: 8px 32px; }
 .st-kennzahl { display: flex; align-items: baseline; gap: 6px; }
 .st-kennzahl b { font-size: 22px; font-weight: 600; }
 .st-kennzahl em { font-style: normal; font-size: 13px; color: var(--text-leise); }
@@ -5430,7 +5507,20 @@ textarea.rw-inp { min-height: 110px; resize: vertical; line-height: 1.5; }
   .st-rechts { text-align: left; }
   .st-punkt { grid-template-columns: minmax(0, 1fr) auto; }
   .st-punkt-tag { grid-column: 1 / -1; }
+  .st-kosten-summe b { font-size: 22px; }
+  /* Zwei Spalten: Jede Zeile ist ein Fingerziel von 44 px, sechs untereinander
+     wären ein Bildschirmdrittel nur für die Legende. */
+  .st-kosten-legende { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+  .st-kosten-legende li { min-width: 0; }
+  .st-kosten-legende li > :nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st-produktliste li { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "wahl preis weg" "felder felder felder"; }
+  /* Name über der Zeile, Hersteller und Link nebeneinander darunter: Je eine
+     Zeile für jedes Feld machte ein Produkt am Handy einen halben Bildschirm hoch. */
+  .st-produkt-name { flex: 1 1 100%; }
+  .st-inhalt td { padding: 10px 12px; }
 }
 @media (pointer: coarse) {
-  .st-punkt-stand .mini, .st-link .mini { min-height: var(--griff); min-width: var(--griff); }
+  .st-punkt-stand .mini, .st-link .mini, .st-produktliste li > .mini { min-height: var(--griff); min-width: var(--griff); }
+  .st-wahl, .st-kosten-legende li { min-height: var(--griff); }
+  .st-aufklappen { min-height: var(--griff); padding: 0 10px; }
 }

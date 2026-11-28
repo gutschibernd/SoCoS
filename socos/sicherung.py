@@ -62,6 +62,7 @@ MODELLE_IM_ARCHIV = [
     # Die Stückliste aus dem CAD, mit Lager und Bestellungen.
     "socos.Stueckliste",
     "socos.Bauteil",
+    "socos.Bauteilprodukt",
     "socos.Bauteilbestellung",
     # Die Rollen. Ohne sie darf nach dem Einspielen niemand mehr etwas.
     "auth.Group",
@@ -131,8 +132,9 @@ LOESCHREIHENFOLGE = [
     "socos.Lageverbindung",
     "socos.Lageschritt",
     "socos.Lagethema",
-    # Bestellung vor Bauteil vor Stückliste; sonst zeigt nichts auf sie.
+    # Bestellung und Produkt vor Bauteil vor Stückliste; sonst zeigt nichts auf sie.
     "socos.Bauteilbestellung",
+    "socos.Bauteilprodukt",
     "socos.Bauteil",
     "socos.Stueckliste",
     "socos.Protokolleintrag",

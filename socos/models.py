@@ -2457,9 +2457,14 @@ class Designentscheidung(Basismodell):
 # hier pflegt — Notiz, Lager, Bestellungen —, überlebt jeden Abgleich.
 #
 # **Nicht jedes Teil wird beschafft.** Eine Schraube oder ein Druckteil hat nur
-# eine Notiz; ein verfolgtes Teil (`verfolgt`) hat dazu Hersteller, Lager und
-# eine Zeitleiste seiner Bestellungen. Bewusst ohne Verbindung zu den Kosten
-# einer Phase — die kommt später.
+# eine Notiz; ein verfolgtes Teil (`verfolgt`) hat dazu Lager und eine
+# Zeitleiste seiner Bestellungen.
+#
+# **Was ein Gerät kostet** (Bernd, 2026-11-28): Je Bauteil zwei, drei
+# Produkte, die in Frage kommen, eines davon gewählt; die gewählten ergeben
+# den Preis eines Geräts (`services/stueckliste.geraetekosten`). Das ist der
+# Preis des Produkts, nicht das Geld eines Projekts — das steht unter den
+# Kosten einer Phase, und beide bleiben getrennt.
 
 
 class Stueckliste(Basismodell):
@@ -2515,9 +2520,12 @@ class Bauteil(Basismodell):
     im_cad = models.BooleanField("Im CAD", default=True)
     notiz = models.TextField("Notiz", blank=True)
 
+    # Eine Sammelzeile (Druckteile, Schrauben, Platinensatz …) zählt hier auf,
+    # was sie im CAD zusammenfasst: [{"name", "baugruppe", "menge"}]. Kommt
+    # bei jedem Abgleich neu, wie die Menge — gepflegt wird es im CAD.
+    bestandteile = models.JSONField("Bestandteile", default=list, blank=True)
+
     verfolgt = models.BooleanField("Beschaffung verfolgen", default=False)
-    hersteller = models.CharField("Hersteller", max_length=200, blank=True)
-    link = models.URLField("Link", max_length=500, blank=True)
     lager = models.PositiveIntegerField("Lagerstand", default=0)
 
     class Meta(Basismodell.Meta):
@@ -2529,12 +2537,55 @@ class Bauteil(Basismodell):
         return self.name
 
 
+class Bauteilprodukt(Basismodell):
+    """
+    Ein Produkt, das für ein Bauteil in Frage kommt — „Schwarzer SP 625 EC"
+    für die Pumpe. Eines je Bauteil ist gewählt; sein Preis geht in die
+    Gerätekosten.
+
+    **`gewaehlt` steht am Produkt, nicht als Verweis am Bauteil:** Ein Verweis
+    in beide Richtungen machte das Einspielen einer Sicherung zur
+    Henne-und-Ei-Frage. Dass es höchstens eines ist, hält die Bedingung unten;
+    das Umschalten macht `services/stueckliste.waehlen` in einem Schritt.
+    """
+
+    bauteil = models.ForeignKey(
+        Bauteil, verbose_name="Bauteil", on_delete=models.CASCADE, related_name="produkte"
+    )
+    name = models.CharField("Name", max_length=200)
+    hersteller = models.CharField("Hersteller", max_length=200, blank=True)
+    link = models.URLField("Link", max_length=500, blank=True)
+    # Je Stück, netto — bei einer Sammelzeile je Satz. Leer heißt: noch nicht
+    # bekannt, und die Gerätekosten sagen dazu, dass etwas fehlt.
+    preis = models.DecimalField(
+        "Preis je Stück", max_digits=10, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(0)],
+    )
+    notiz = models.CharField("Notiz", max_length=300, blank=True)
+    gewaehlt = models.BooleanField("Gewählt", default=False)
+
+    class Meta(Basismodell.Meta):
+        verbose_name = "Produkt eines Bauteils"
+        verbose_name_plural = "Produkte von Bauteilen"
+        ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["bauteil"],
+                condition=models.Q(gewaehlt=True, geloescht_am__isnull=True),
+                name="ein_gewaehltes_produkt_je_bauteil",
+            )
+        ]
+
+    def __str__(self):
+        return self.name
+
+
 class Bauteilbestellung(Basismodell):
     """
     Eine Bestellung eines Bauteils — ein Punkt auf seiner Zeitleiste:
     wann, wie viel, und ob es schon da ist.
 
-    Ohne Preis: Was es gekostet hat, steht unter den Kosten der Phase.
+    Ohne Preis: Der Preis steht am Produkt, das Geld unter den Kosten der Phase.
     """
 
     bauteil = models.ForeignKey(

@@ -22,6 +22,21 @@ Die Liste steht **neueste zuerst**.
 
 VERSIONEN = [
     {
+        "version": "2026-11-28",
+        "titel": "Was ein Gerät kostet",
+        "punkte": [
+            {
+                "titel": "Stückliste: Produkte und Gerätekosten",
+                "text": (
+                    "Je Bauteil trägst du zwei, drei Produkte mit Preis ein und wählst eines; oben steht, was ein "
+                    "Gerät damit kostet. Druckteile, Schrauben und Kleinteile sind je eine Zeile, die aufklappt — "
+                    "die Liste zeigt vor allem, was zugekauft wird."
+                ),
+                "wo": "module/stueckliste",
+            },
+        ],
+    },
+    {
         "version": "2026-11-27",
         "titel": "Stückliste und Kosten statt Bestellungen",
         "punkte": [

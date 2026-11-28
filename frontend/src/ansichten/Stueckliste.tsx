@@ -7,16 +7,22 @@
  * eigene Seite darunter (`/module/stueckliste/12`) mit seiner Zeitleiste.
  *
  * **Nicht jedes Teil wird beschafft.** Bei einem Druckteil oder einer
- * Schraube steht nur die Notiz; erst „Beschaffung verfolgen" bringt
- * Hersteller, Lager und Bestellungen dazu. Sonst stünde bei 40 Schrauben ein
- * rotes „fehlt", das niemand zählt.
+ * Schraube steht nur die Notiz; erst „Beschaffung verfolgen" bringt Lager
+ * und Bestellungen dazu. Sonst stünde bei 40 Schrauben ein rotes „fehlt",
+ * das niemand zählt. Druckteile, Schrauben, Federn … sind je eine
+ * Sammelzeile, die aufklappt (Bernd, 2026-11-28: „geht echt nur um die
+ * Zukaufteile").
+ *
+ * **Was ein Gerät kostet** steht oben als Balken: je Bauteil zwei, drei
+ * Produkte, eines gewählt, dessen Preis zählt. Das ist der Produktpreis, nicht
+ * das Geld eines Projekts — das steht unter den Kosten einer Phase.
  *
  * Gefüllt wird aus Fusion: Claude liest die Baugruppe aus und schreibt eine
  * Datei, die hier eingespielt wird (`services/stueckliste.abgleichen`). Was
  * hier gepflegt ist, überlebt jeden Abgleich.
  */
 
-import { useRef, useState, type ReactNode } from "react";
+import { Fragment, useRef, useState, type ReactNode } from "react";
 
 import { ApiFehler, hole, lesbarerGrund } from "../basis/api";
 import {
@@ -27,16 +33,23 @@ import {
   type Bauteil,
   type Bauteilart,
   type Bauteilbestellung,
+  type Bauteilprodukt,
+  type Bestandteil,
+  type Geraetekosten,
   type Ich,
+  type Bauteilseite as BauteilseiteDaten,
   type Stuecklistenseite,
 } from "../basis/daten";
 import { heuteIso } from "../basis/gantt";
 import { melden } from "../basis/meldungen";
+import { alsEuro, betragAusEingabe, betragZumBearbeiten } from "../basis/module";
 import { alsPfad, type Wechseln } from "../basis/router";
 import {
   ARTEN,
   anzahlAusEingabe,
   artText,
+  balkenAbschnitte,
+  bestandteileNachBaugruppe,
   fehlendeTeile,
   nachBaugruppe,
   nachMonat,
@@ -197,6 +210,15 @@ function Listenseite({
         </div>
       </div>
 
+      <Kostenkarte
+        kosten={liste.kosten}
+        wechseln={wechseln}
+        ohnePreisZeigen={() => {
+          waehlen("teile");
+          setFilter("ohnepreis");
+        }}
+      />
+
       <div className="st-werkzeug">
         <div className="spannenwahl" role="group" aria-label="Ansicht">
           <button type="button" aria-pressed={reiter === "teile"} onClick={() => waehlen("teile")}>
@@ -214,6 +236,7 @@ function Listenseite({
                   ["alle", "Alle"],
                   ["verfolgt", "Verfolgt"],
                   ["fehlt", "Fehlt"],
+                  ["ohnepreis", "Ohne Preis"],
                 ] as const
               ).map(([wert, text]) => (
                 <button key={wert} type="button" aria-pressed={filter === wert} onClick={() => setFilter(wert)}>
@@ -224,7 +247,7 @@ function Listenseite({
             <input
               className="feld st-suche"
               type="search"
-              placeholder="Teil, Hersteller, Notiz …"
+              placeholder="Teil, Produkt, Notiz …"
               aria-label="Suchen"
               value={suche}
               onChange={(e) => setSuche(e.target.value)}
@@ -241,8 +264,14 @@ function Listenseite({
         <Verlauf verlauf={liste.verlauf} darf={darf} wechseln={wechseln} />
       ) : sichtbar.length === 0 ? (
         <Leerstelle
-          was={filter === "fehlt" ? "Es fehlt nichts" : "Kein Teil passt"}
-          satz={filter === "fehlt" ? "Jedes verfolgte Teil ist auf Lager oder unterwegs." : "Anderer Filter oder ein anderes Suchwort."}
+          was={filter === "fehlt" ? "Es fehlt nichts" : filter === "ohnepreis" && !suche ? "Jedes Teil hat einen Preis" : "Kein Teil passt"}
+          satz={
+            filter === "fehlt"
+              ? "Jedes verfolgte Teil ist auf Lager oder unterwegs."
+              : filter === "ohnepreis" && !suche
+                ? "Die Gerätekosten oben sind vollständig."
+                : "Anderer Filter oder ein anderes Suchwort."
+          }
           aktion={{ text: "Alle zeigen", tun: () => { setFilter("alle"); setSuche(""); } }}
         />
       ) : (
@@ -256,6 +285,7 @@ function Listenseite({
                 <tr>
                   <th>Teil</th>
                   <th className="st-rechts">Je Gerät</th>
+                  <th className="st-rechts">Preis</th>
                   <th className="st-rechts">Lager</th>
                   <th className="st-rechts">Fehlt</th>
                   <th>Notiz</th>
@@ -276,53 +306,177 @@ function Listenseite({
 
 function Teilzeile({ teil, wechseln }: { teil: Bauteil; wechseln: Wechseln }) {
   const weg = `stueckliste/${teil.id}`;
+  const [offen, setOffen] = useState(false);
+  const sammel = teil.bestandteile.length > 0;
   return (
-    <tr className="st-zeile" data-verfolgt={teil.verfolgt ? "ja" : "nein"} onClick={() => wechseln("module", weg)}>
-      <td data-spalte="Teil">
-        <a
-          className="st-name"
-          href={alsPfad("module", weg)}
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            wechseln("module", weg);
-          }}
-        >
-          {teil.name}
-        </a>
-        <span className="st-marken">
-          <span className="st-art" data-art={teil.art}>
-            {artText(teil.art)}
+    <Fragment>
+      <tr className="st-zeile" data-verfolgt={teil.verfolgt ? "ja" : "nein"} onClick={() => wechseln("module", weg)}>
+        <td data-spalte="Teil">
+          <a
+            className="st-name"
+            href={alsPfad("module", weg)}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              wechseln("module", weg);
+            }}
+          >
+            {teil.name}
+          </a>
+          <span className="st-marken">
+            <span className="st-art" data-art={teil.art}>
+              {artText(teil.art)}
+            </span>
+            {!teil.im_cad && <span className="st-weg">nicht mehr im CAD</span>}
+            {sammel && (
+              <button
+                type="button"
+                className="st-aufklappen"
+                aria-expanded={offen}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOffen(!offen);
+                }}
+              >
+                {teil.bestandteile.length} Teile
+                <Zeichen name={offen ? "hoch" : "runter"} />
+              </button>
+            )}
           </span>
-          {!teil.im_cad && <span className="st-weg">nicht mehr im CAD</span>}
+        </td>
+        <td data-spalte="Je Gerät" className="st-rechts zahl">
+          {sammel && teil.menge === 1 ? "1 Satz" : teil.menge}
+        </td>
+        <td data-spalte="Preis" className="st-rechts zahl" data-leer={teil.preis_je_geraet === null ? "" : undefined}>
+          {teil.preis_je_geraet === null ? <span className="leer">—</span> : alsEuro(teil.preis_je_geraet)}
+        </td>
+        <td data-spalte="Lager" className="st-rechts zahl" data-leer={teil.verfolgt ? undefined : ""}>
+          {teil.verfolgt ? teil.lager : <span className="leer">—</span>}
+        </td>
+        <td
+          data-spalte="Fehlt"
+          className="st-rechts zahl"
+          data-ton={teil.fehlt ? "schlecht" : undefined}
+          data-leer={teil.fehlt === null ? "" : undefined}
+        >
+          {teil.fehlt === null ? (
+            <span className="leer">—</span>
+          ) : teil.fehlt > 0 ? (
+            teil.fehlt
+          ) : teil.unterwegs ? (
+            <span className="st-unterwegs">{teil.unterwegs} unterwegs</span>
+          ) : (
+            <Zeichen name="haken" />
+          )}
+        </td>
+        <td data-spalte="Notiz" className="st-notiz" data-leer={teil.notiz || teil.produkt ? undefined : ""}>
+          {teil.notiz || teil.produkt?.name || <span className="leer">—</span>}
+        </td>
+      </tr>
+      {sammel && offen && (
+        <tr className="st-inhalt">
+          <td colSpan={6} data-spalte="">
+            <Bestandteile liste={teil.bestandteile} />
+          </td>
+        </tr>
+      )}
+    </Fragment>
+  );
+}
+
+/** Was eine Sammelzeile zusammenfasst — in der Liste aufgeklappt und auf der Seite des Teils. */
+function Bestandteile({ liste }: { liste: Bestandteil[] }) {
+  return (
+    <div className="st-bestandteile">
+      {bestandteileNachBaugruppe(liste).map((g) => (
+        <section key={g.baugruppe}>
+          <h3>{g.baugruppe}</h3>
+          <ul>
+            {g.teile.map((b) => (
+              <li key={b.name}>
+                <span>{b.name}</span>
+                {b.menge > 1 && <span className="zahl st-bestandteil-menge">{b.menge} ×</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Was ein Gerät kostet: die Summe der gewählten Produkte, darunter ein Balken
+ * aus den teuersten Teilen. Ohne Preis zählt ein Teil als null — darum steht
+ * gleich daneben, wie viele es sind, und ein Griff zeigt sie.
+ */
+function Kostenkarte({
+  kosten,
+  wechseln,
+  ohnePreisZeigen,
+}: {
+  kosten: Geraetekosten;
+  wechseln: Wechseln;
+  ohnePreisZeigen: () => void;
+}) {
+  const abschnitte = balkenAbschnitte(kosten.posten);
+  return (
+    <section className="karte st-kosten" aria-label="Was ein Gerät kostet">
+      <div className="st-kosten-kopf">
+        <span className="st-kosten-summe">
+          <span className="beschriftung-klein">
+            Ein Gerät
+            <Hinweis
+              worum="Gerätekosten"
+              text="Die Summe der gewählten Produkte: Preis je Stück mal Menge je Gerät, netto. Welches Produkt gilt, wählst du auf der Seite eines Teils."
+            />
+          </span>
+          <b className="zahl">{alsEuro(kosten.je_geraet)}</b>
         </span>
-      </td>
-      <td data-spalte="Je Gerät" className="st-rechts zahl">
-        {teil.menge}
-      </td>
-      <td data-spalte="Lager" className="st-rechts zahl" data-leer={teil.verfolgt ? undefined : ""}>
-        {teil.verfolgt ? teil.lager : <span className="leer">—</span>}
-      </td>
-      <td
-        data-spalte="Fehlt"
-        className="st-rechts zahl"
-        data-ton={teil.fehlt ? "schlecht" : undefined}
-        data-leer={teil.fehlt === null ? "" : undefined}
-      >
-        {teil.fehlt === null ? (
-          <span className="leer">—</span>
-        ) : teil.fehlt > 0 ? (
-          teil.fehlt
-        ) : teil.unterwegs ? (
-          <span className="st-unterwegs">{teil.unterwegs} unterwegs</span>
-        ) : (
-          <Zeichen name="haken" />
+        {kosten.geraete > 1 && (
+          <span className="st-kosten-gesamt">
+            {kosten.geraete} Geräte <b className="zahl">{alsEuro(kosten.gesamt)}</b>
+          </span>
         )}
-      </td>
-      <td data-spalte="Notiz" className="st-notiz" data-leer={teil.notiz || teil.hersteller ? undefined : ""}>
-        {teil.notiz || teil.hersteller || <span className="leer">—</span>}
-      </td>
-    </tr>
+        {kosten.ohne_preis > 0 && (
+          <button type="button" className="st-zahl-knopf st-ohne-preis" onClick={ohnePreisZeigen}>
+            <b className="zahl">{kosten.ohne_preis}</b> {kosten.ohne_preis === 1 ? "Teil" : "Teile"} ohne Preis
+          </button>
+        )}
+      </div>
+      {abschnitte.length === 0 ? (
+        <p className="st-leer">Noch bei keinem Teil ein Produkt mit Preis gewählt.</p>
+      ) : (
+        <>
+          <div className="st-kostenbalken" role="img" aria-label={abschnitte.map((a) => `${a.name} ${alsEuro(String(a.betrag))}`).join(", ")}>
+            {abschnitte.map((a, i) => (
+              <i key={a.bauteil ?? "rest"} data-stufe={a.bauteil === null ? "rest" : i} style={{ width: `${a.breite}%` }} title={`${a.name} · ${alsEuro(String(a.betrag))}`} />
+            ))}
+          </div>
+          <ul className="st-kosten-legende">
+            {abschnitte.map((a, i) => (
+              <li key={a.bauteil ?? "rest"} data-stufe={a.bauteil === null ? "rest" : i}>
+                <span className="st-kosten-punkt" aria-hidden="true" />
+                {a.bauteil === null ? (
+                  <span>{a.name}</span>
+                ) : (
+                  <a
+                    href={alsPfad("module", `stueckliste/${a.bauteil}`)}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      wechseln("module", `stueckliste/${a.bauteil}`);
+                    }}
+                  >
+                    {a.name}
+                  </a>
+                )}
+                <span className="zahl">{alsEuro(String(a.betrag))}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -581,7 +735,7 @@ export function Bauteilseite({ id, ich, zurueck }: { id: number; ich: Ich; zurue
           Beschaffung verfolgen
           <Hinweis
             worum="Beschaffung verfolgen"
-            text="Mit Hersteller, Lagerstand und Bestellungen. Ohne steht nur die Notiz da — für Druckteile und Schrauben, die niemand zählt."
+            text="Mit Lagerstand und Bestellungen. Ohne steht nur die Notiz da — für Druckteile und Schrauben, die niemand zählt."
           />
         </label>
         <div className="st-feld st-feld-ganz">
@@ -590,6 +744,18 @@ export function Bauteilseite({ id, ich, zurueck }: { id: number; ich: Ich; zurue
         </div>
       </div>
       <Fehlerzeile text={fehler} />
+
+      <Produkte teil={t} ich={ich} />
+
+      {t.bestandteile.length > 0 && (
+        <section className="karte st-enthaelt">
+          <h2>
+            Enthält <span className="st-gruppe-zahl">{t.bestandteile.length}</span>
+            <Hinweis worum="Enthält" text="Was diese Sammelzeile im CAD zusammenfasst. Kommt mit jedem Abgleich neu — geändert wird es im CAD." />
+          </h2>
+          <Bestandteile liste={t.bestandteile} />
+        </section>
+      )}
 
       {t.verfolgt && (
         <>
@@ -624,23 +790,6 @@ export function Bauteilseite({ id, ich, zurueck }: { id: number; ich: Ich; zurue
                 <b className="zahl">{t.fehlt}</b>
                 <em>fehlen</em>
               </span>
-            </div>
-            <div className="st-teilfelder">
-              <label className="st-feld">
-                <span className="beschriftung-klein">Hersteller</span>
-                <Feldtext wert={t.hersteller} aendern={darf} platzhalter="—" speichern={(hersteller) => speichern(weg, "PATCH", { hersteller }).then(Boolean)} />
-              </label>
-              <label className="st-feld st-feld-breit">
-                <span className="beschriftung-klein">Link</span>
-                <span className="st-link">
-                  <Feldtext wert={t.link} aendern={darf} platzhalter="https://…" speichern={(link) => speichern(weg, "PATCH", { link }).then(Boolean)} />
-                  {t.link && (
-                    <a className="mini" href={t.link} target="_blank" rel="noopener noreferrer" aria-label="Link öffnen" title="Öffnen">
-                      <Zeichen name="zeiger" />
-                    </a>
-                  )}
-                </span>
-              </label>
             </div>
           </div>
 
@@ -768,5 +917,176 @@ export function Bauteilseite({ id, ich, zurueck }: { id: number; ich: Ich; zurue
         />
       )}
     </div>
+  );
+}
+
+/* --- Die Produkte eines Bauteils ------------------------------------------- */
+
+/**
+ * Zwei, drei Produkte, die für ein Teil in Frage kommen; eines ist gewählt und
+ * geht mit seinem Preis in die Gerätekosten. Alles an Ort und Stelle
+ * änderbar — ein Fenster je Produkt wäre ein Klick mehr für eine Zahl.
+ */
+function Produkte({ teil, ich }: { teil: BauteilseiteDaten; ich: Ich }) {
+  const [fehler, setFehler] = useState("");
+  const speichern = useSpeichern(setFehler);
+  const [neu, setNeu] = useState({ name: "", hersteller: "", preis: "", link: "" });
+  const [loeschen, setLoeschen] = useState<Bauteilprodukt | null>(null);
+  const darf = ich.darf.bearbeiten;
+  const sammel = teil.bestandteile.length > 0;
+
+  return (
+    <section className="karte st-produkte">
+      <div className="st-produkte-kopf">
+        <h2>
+          Produkte
+          <Hinweis
+            worum="Produkte"
+            text={`Was für dieses Teil in Frage kommt. Das gewählte geht mit seinem Preis ${sammel ? "je Satz" : "je Stück"} in die Gerätekosten.`}
+          />
+        </h2>
+        {teil.preis_je_geraet !== null && (
+          <span className="st-produkte-summe">
+            {teil.menge > 1 && (
+              <>
+                {teil.menge} × {alsEuro(teil.produkt!.preis!)} ={" "}
+              </>
+            )}
+            <b className="zahl">{alsEuro(teil.preis_je_geraet)}</b> je Gerät
+          </span>
+        )}
+      </div>
+
+      {teil.produkte.length === 0 ? (
+        <p className="st-leer">Noch kein Produkt — das erste, das du einträgst, ist gleich gewählt.</p>
+      ) : (
+        <ul className="st-produktliste">
+          {teil.produkte.map((p) => (
+            <li key={p.id} data-gewaehlt={p.gewaehlt ? "ja" : "nein"}>
+              <button
+                type="button"
+                className="st-wahl"
+                aria-pressed={p.gewaehlt}
+                disabled={!darf || p.gewaehlt}
+                title={p.gewaehlt ? "Gewählt — zählt in den Gerätekosten" : "Dieses nehmen"}
+                onClick={() => speichern(`/bauteilprodukte/${p.id}/waehlen/`, "POST")}
+              >
+                <span className="st-wahl-punkt" aria-hidden="true">
+                  {p.gewaehlt && <Zeichen name="haken" />}
+                </span>
+                <span className="st-wahl-text">{p.gewaehlt ? "gewählt" : "wählen"}</span>
+              </button>
+              <div className="st-produkt-felder">
+                <span className="st-produkt-name">
+                  <Feldtext
+                    wert={p.name}
+                    aendern={darf}
+                    hoechstens={200}
+                    speichern={(name) => (name ? speichern(`/bauteilprodukte/${p.id}/`, "PATCH", { name }).then(Boolean) : false)}
+                  />
+                </span>
+                <span className="st-produkt-hersteller">
+                  <Feldtext
+                    wert={p.hersteller}
+                    aendern={darf}
+                    platzhalter="Hersteller"
+                    hoechstens={200}
+                    speichern={(hersteller) => speichern(`/bauteilprodukte/${p.id}/`, "PATCH", { hersteller }).then(Boolean)}
+                  />
+                </span>
+                <span className="st-link st-produkt-link">
+                  <Feldtext
+                    wert={p.link}
+                    aendern={darf}
+                    platzhalter="Link"
+                    speichern={(link) => speichern(`/bauteilprodukte/${p.id}/`, "PATCH", { link }).then(Boolean)}
+                  />
+                  {p.link && (
+                    <a className="mini" href={p.link} target="_blank" rel="noopener noreferrer" aria-label="Link öffnen" title="Öffnen">
+                      <Zeichen name="zeiger" />
+                    </a>
+                  )}
+                </span>
+              </div>
+              <span className="st-produkt-preis zahl">
+                <Feldtext
+                  wert={betragZumBearbeiten(p.preis)}
+                  aendern={darf}
+                  platzhalter="Preis"
+                  speichern={(eingabe) => {
+                    const preis = betragAusEingabe(eingabe);
+                    if (preis === undefined) {
+                      setFehler(`„${eingabe}“ ist kein Betrag.`);
+                      return false;
+                    }
+                    return speichern(`/bauteilprodukte/${p.id}/`, "PATCH", { preis }).then(Boolean);
+                  }}
+                />
+                {p.preis !== null && " €"}
+              </span>
+              {ich.darf.loeschen && (
+                <button type="button" className="mini" aria-label={`„${p.name}“ entfernen`} title="Entfernen" onClick={() => setLoeschen(p)}>
+                  <Zeichen name="kreuz" />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {darf && (
+        <Anlegekarte
+          eingebettet
+          knopf="Produkt eintragen"
+          anlegen={async () => {
+            const preis = betragAusEingabe(neu.preis);
+            if (!neu.name.trim()) return setFehler("Wie heißt das Produkt?");
+            if (preis === undefined) return setFehler(`„${neu.preis}“ ist kein Betrag.`);
+            const ok = await speichern("/bauteilprodukte/", "POST", {
+              bauteil: teil.id,
+              name: neu.name.trim(),
+              hersteller: neu.hersteller.trim(),
+              preis,
+              link: neu.link.trim(),
+            });
+            if (ok) setNeu({ name: "", hersteller: "", preis: "", link: "" });
+          }}
+        >
+          <Beschriftet text="Produkt" art="breit">
+            <input className="feld" placeholder="SP 625 EC" maxLength={200} value={neu.name} onChange={(e) => setNeu({ ...neu, name: e.target.value })} />
+          </Beschriftet>
+          <Beschriftet text="Hersteller">
+            <input className="feld" placeholder="Schwarzer Precision" maxLength={200} value={neu.hersteller} onChange={(e) => setNeu({ ...neu, hersteller: e.target.value })} />
+          </Beschriftet>
+          <Beschriftet text={sammel ? "Preis je Satz" : "Preis je Stück"}>
+            <input className="feld st-preis-feld" inputMode="decimal" placeholder="0,00" value={neu.preis} onChange={(e) => setNeu({ ...neu, preis: e.target.value })} />
+          </Beschriftet>
+          <Beschriftet text="Link" art="breit">
+            <input className="feld" type="url" placeholder="https://…" value={neu.link} onChange={(e) => setNeu({ ...neu, link: e.target.value })} />
+          </Beschriftet>
+        </Anlegekarte>
+      )}
+      <Fehlerzeile text={fehler} />
+
+      {loeschen && (
+        <Loeschdialog
+          name={loeschen.name}
+          was="Das Produkt"
+          folgen={
+            loeschen.gewaehlt && teil.produkte.length > 1
+              ? "Es ist das gewählte — an seine Stelle rückt das nächste."
+              : loeschen.gewaehlt
+                ? "Das Teil steht danach ohne Preis in den Gerätekosten."
+                : undefined
+          }
+          abbrechen={() => setLoeschen(null)}
+          loeschen={() => {
+            const p = loeschen;
+            setLoeschen(null);
+            speichern(`/bauteilprodukte/${p.id}/`, "DELETE");
+          }}
+        />
+      )}
+    </section>
   );
 }

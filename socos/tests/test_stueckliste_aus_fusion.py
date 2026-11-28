@@ -4,7 +4,7 @@ hinweg gleich bleiben — sonst hängen Lager und Bestellungen an Zeilen, die
 plötzlich „nicht mehr im CAD" heißen.
 """
 
-from socos.management.commands.stueckliste_aus_fusion import teile_aus_baum
+from socos.management.commands.stueckliste_aus_fusion import teile_aus_baum, zusammenfassen
 
 
 def k(name, *kinder, koerper=(), sichtbar=True):
@@ -69,3 +69,16 @@ def test_schrauben_nach_groesse_muttern_zusammen():
 
 def test_kabel_lesbar():
     assert _nach_schluessel()["Kabelbaum/Kabel_15_MB_J10_PB_J50"]["name"] == "Kabel MB J10 → PB J50"
+
+
+def test_zusammenfassen_laesst_die_zukaufteile_einzeln():
+    teile = {t["schluessel"]: t for t in zusammenfassen(teile_aus_baum(BAUM))}
+    druck = teile["Sammel/Druckteile"]
+    assert (druck["menge"], druck["verfolgt"]) == (1, False)
+    assert {"name": "Fuß TPU", "baugruppe": "Gehäuse", "menge": 2} in druck["bestandteile"]
+    assert teile["Satz/Platinen"]["verfolgt"] and teile["Satz/Kabel"]["verfolgt"]
+    assert [b["name"] for b in teile["Satz/Kabel"]["bestandteile"]] == ["Kabel MB J10 → PB J50", "Kabel MB J11 → VB J60"]
+    assert not teile["Sammel/Schrauben"]["verfolgt"]
+    # Eigens gekauft, auch wenn es auf der Platine steckt.
+    assert teile["Raspberry_Pi_4"]["verfolgt"] and teile["Lichtschranke_Type1"]["menge"] == 2
+    assert not any(t["art"] in {"druck", "norm"} for s, t in teile.items() if not s.startswith("Sammel/"))

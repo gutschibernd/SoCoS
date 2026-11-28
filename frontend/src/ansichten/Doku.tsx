@@ -238,7 +238,7 @@ function Ueberblick({ wechseln }: { wechseln: (seite: Seite, unter?: string | nu
             { seite: "events" as const, zeichen: "event" as const, titel: "Events", text: "Hitlist vorher, Verlauf nachher." },
             { seite: "module" as const, unter: "foerderungen", zeichen: "foerderung" as const, titel: "Förderungen", text: "Fördergeber, Programme, Anträge." },
             { seite: "module" as const, unter: "runway", zeichen: "kurve" as const, titel: "Runway-Planung", text: "Was herein- und hinausgeht, wie lange das Geld reicht." },
-            { seite: "module" as const, unter: "stueckliste", zeichen: "bauteil" as const, titel: "Stückliste", text: "Unter Arbeit: Bauteile aus dem CAD, Lager, Bestellungen." },
+            { seite: "module" as const, unter: "stueckliste", zeichen: "bauteil" as const, titel: "Stückliste", text: "Unter Arbeit: Bauteile aus dem CAD, was ein Gerät kostet, Lager, Bestellungen." },
             { seite: "module" as const, unter: "design", zeichen: "schild" as const, titel: "Designentscheidungen", text: "Unter Ablage: begründen, belegen, als PDF in die Akte." },
             { seite: "module" as const, unter: "praktikanten", zeichen: "mappe" as const, titel: "Praktikanten", text: "Unter Ablage: wer woran arbeitet, To-Dos zum Aussuchen, Aufgabenstellungen ausschreiben." },
           ].map((w) => (
@@ -997,19 +997,24 @@ function ModuleDoku() {
       <Abschnitt
         zeichen="bauteil"
         titel="Stückliste: was im Gerät steckt"
-        vorspann="Alle Bauteile des Arzneimittelspenders, wie sie im CAD stehen — nach Baugruppe. Bei den Teilen, die man kauft, siehst du dazu Lager, was unterwegs ist und was fehlt."
+        vorspann="Die Bauteile des Arzneimittelspenders aus dem CAD, nach Baugruppe, und was ein Gerät kostet. Bei den Teilen, die man kauft, siehst du dazu Lager, was unterwegs ist und was fehlt."
       >
         <Schritte
           schritte={[
-            "Unter Arbeit · Stückliste stehen die Teile nach Baugruppe. „Fehlt“ oben zeigt nur, was noch zu beschaffen ist; das Suchfeld findet Teil, Hersteller und Notiz.",
-            "Ein Klick auf ein Teil öffnet seine Seite. Dort trägst du eine Notiz ein — bei Druckteilen und Schrauben ist das alles.",
-            "„Beschaffung verfolgen“ schaltet Hersteller, Link, Lagerstand und Bestellungen dazu. Kaufteile und Platinen sind von Anfang an verfolgt.",
+            "Unter Arbeit · Stückliste stehen die Teile nach Baugruppe. Oben steht, was ein Gerät kostet, mit einem Balken aus den teuersten Teilen; „Ohne Preis“ zeigt, wo noch einer fehlt.",
+            "Druckteile, Schrauben, Federn, Magnete und die Vakuum-Kleinteile sind je eine Zeile; „54 Teile“ klappt auf, was darin steckt. Platinen und Kabel sind je ein Satz mit einem Preis.",
+            "Ein Klick auf ein Teil öffnet seine Seite. Unter „Produkte“ trägst du zwei, drei Produkte ein, die in Frage kommen, mit Hersteller, Preis und Link. „Wählen“ bestimmt, welches in die Gerätekosten geht; das erste ist gleich gewählt.",
+            "„Beschaffung verfolgen“ schaltet Lagerstand und Bestellungen dazu. Zukaufteile, Platinen und Kabel sind von Anfang an verfolgt.",
             "Eine Bestellung: Menge, Datum, eine Notiz wie Händler oder Bestellnummer, Enter. Kommt sie an, „Geliefert“ — die Menge geht aufs Lager.",
             "Der Reiter „Bestellungen“ zeigt alle Bestellungen nach Monaten: offen als hohler Punkt, geliefert als grüner.",
           ]}
         />
         <Begriffe
           paare={[
+            {
+              begriff: "Gerätekosten",
+              text: "Für jedes Teil der Preis des gewählten Produkts mal die Menge je Gerät, netto, zusammengezählt. Ein Teil ohne Preis zählt als null — darum steht daneben, wie viele es sind. Das ist der Preis des Produkts, nicht das Geld eines Projekts: Was eine Phase ausgegeben hat, steht unter Projekt · Kosten.",
+            },
             {
               begriff: "Bedarf und Fehlt",
               text: "Bedarf ist die Menge je Gerät mal die Geräte oben. Fehlt ist der Bedarf minus Lager minus was unterwegs ist.",

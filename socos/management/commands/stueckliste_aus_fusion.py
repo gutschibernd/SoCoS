@@ -22,6 +22,13 @@ Was eine Zeile ist:
 - Gleiches über das ganze Gerät zusammengezählt: fünf Lichtschranken sind
   eine Zeile mit Menge 5.
 - Schrauben nach Größe.
+
+Danach wird zusammengefasst (`zusammenfassen`, Bernd, 2026-11-28: „geht echt
+nur um die Zukaufteile"): Druckteile, Schrauben, Federn, Magnete und die
+Vakuum-Kleinteile sind je **eine** Sammelzeile, ohne Beschaffung; Platinen
+und Kabel je ein Satz mit einem Preis, verfolgt. Was eine Sammelzeile
+zusammenfasst, steht in ihren Bestandteilen. Was auf eine Platine gesteckt
+wird und eigens gekauft ist (Raspberry Pi, TMC2209), bleibt eine eigene Zeile.
 """
 
 import json
@@ -63,7 +70,8 @@ KOERPERGRUPPEN = {"Bedienknoepfe_22mm_V3": {"Ampel": "Ampel", "Taster": "Taster"
 
 NAMEN = {
     "Lift_Spindelachse": "Spindelachse",
-    "TM40A-B": "Pumpe TM40A-B",
+    # Das Teil heißt nach seiner Aufgabe; welche Pumpe es ist, sagt das gewählte Produkt.
+    "TM40A-B": "Pumpe",
     "Display_7Zoll_HDMI": "Display 7\" HDMI",
     "Nema 17 Closed loop v5": "Schrittmotor NEMA 17 Closed Loop",
     "Servo_MG996R": "Servo MG996R",
@@ -221,6 +229,52 @@ def teile_aus_baum(baum: dict) -> list[dict]:
     return list(zeilen.values())
 
 
+def _letzter(t):
+    return t["schluessel"].split("/")[-1]
+
+
+# Sammelzeile: (Schlüssel, Name, Baugruppe, Art, verfolgt, Bedingung). Die
+# erste passende nimmt das Teil — die Druckteile stehen deshalb vor den
+# Magneten, sonst landete der gedruckte „Magnetturm" bei den Magneten.
+SAMMELZEILEN = [
+    ("Satz/Platinen", "Platinensatz", "Elektronik", "platine", True, lambda t: t["art"] == "platine"),
+    ("Satz/Kabel", "Kabelsatz", "Elektronik", "kabel", True, lambda t: t["art"] == "kabel"),
+    ("Sammel/Druckteile", "3D-Druckteile", "Druckteile", "druck", False, lambda t: t["art"] == "druck"),
+    ("Sammel/Schrauben", "Schrauben & Muttern", "Kleinteile", "norm", False, lambda t: t["art"] == "norm"),
+    ("Sammel/Federn", "Federn", "Kleinteile", "kauf", False, lambda t: _letzter(t).startswith("Feder_")),
+    ("Sammel/Magnete", "Magnete", "Kleinteile", "kauf", False, lambda t: _letzter(t).startswith("Magnet_")),
+    (
+        "Sammel/Vakuum", "Vakuum-Kleinteile", "Lift", "kauf", False,
+        lambda t: t["schluessel"] in {"Vakuumschlauch_PU_4x2_5", "Winkelstueck_M5_Schlauch4", "Saugnapf_Balg_D7"},
+    ),
+]
+
+
+def zusammenfassen(zeilen: list[dict]) -> list[dict]:
+    """
+    Fasst die Zeilen nach `SAMMELZEILEN` zusammen. Eine Sammelzeile hat die
+    Menge 1 — ein Satz je Gerät — und zählt ihre Teile als Bestandteile auf.
+    Sie steht dort, wo ihr erstes Teil stand.
+    """
+    ergebnis, saetze = [], {}
+    for t in zeilen:
+        regel = next((r for r in SAMMELZEILEN if r[5](t)), None)
+        if regel is None:
+            ergebnis.append({**t, "verfolgt": t["art"] in {"kauf", "platine", "kabel"}})
+            continue
+        schluessel, name, baugruppe, art, verfolgt, _ = regel
+        if schluessel not in saetze:
+            saetze[schluessel] = {
+                "schluessel": schluessel, "name": name, "baugruppe": baugruppe, "art": art,
+                "menge": 1, "verfolgt": verfolgt, "bestandteile": [],
+            }
+            ergebnis.append(saetze[schluessel])
+        saetze[schluessel]["bestandteile"].append({"name": t["name"], "baugruppe": t["baugruppe"], "menge": t["menge"]})
+    for satz in saetze.values():
+        satz["bestandteile"].sort(key=lambda b: (b["baugruppe"], b["name"]))
+    return ergebnis
+
+
 class Command(BaseCommand):
     help = "Macht aus dem Fusion-Baum die Datei für den Abgleich der Stückliste."
 
@@ -235,7 +289,7 @@ class Command(BaseCommand):
                 daten = json.load(f)
         except (OSError, ValueError) as fehler:
             raise CommandError(f"{baum}: {fehler}")
-        abgleich = {"name": STUECKLISTE, "quelle": daten.get("datei", ""), "teile": teile_aus_baum(daten)}
+        abgleich = {"name": STUECKLISTE, "quelle": daten.get("datei", ""), "teile": zusammenfassen(teile_aus_baum(daten))}
         if ausgabe:
             with open(ausgabe, "w", encoding="utf-8") as f:
                 json.dump(abgleich, f, ensure_ascii=False, indent=1)

@@ -7,6 +7,48 @@ betrifft.
 
 ---
 
+## 2026-11-28 — Stückliste: Sammelzeilen, Produkte, Gerätekosten (Migration 0069)
+
+**Bernd:** 102 Zeilen sind zu viel, „geht echt nur um die Zukaufteile".
+Schrauben, Druckteile und Kleinteile zusammenfassen und nicht verfolgen;
+Platinen und Kabelbaum je **ein** Preis für den ganzen Satz, der Raspberry Pi
+bleibt eigen. Und: Je Bauteil 2–3 Produkte, eines gewählt, die gewählten
+ergeben mit einem Balken oben, was das Gerät kostet. **Kosten im Projekt und
+Kosten eines Produkts sind zwei verschiedene Dinge** — keine Verbindung zu
+`Projektkosten`.
+
+- **Sammelzeilen entstehen im Befehl** (`zusammenfassen` in
+  `stueckliste_aus_fusion`, Regeln `SAMMELZEILEN`, mit Test): Druckteile,
+  Schrauben & Muttern, Federn, Magnete, Vakuum-Kleinteile (mit Saugnapf) —
+  nicht verfolgt; Platinensatz und Kabelsatz — verfolgt. Menge 1 = ein Satz je
+  Gerät. Was zusammengefasst ist, steht in `Bauteil.bestandteile` (JSON:
+  Name, Baugruppe, Menge) und kommt **mit jedem Abgleich neu**, wie die Menge.
+  Schlüssel `Sammel/…` bzw. `Satz/…`. TMC2209 und Raspberry Pi stecken auf
+  der Platine, werden aber eigens gekauft: eigene Zeilen.
+- **Der Abgleich nimmt `verfolgt` aus der Datei**, nur beim Anlegen (wie Name,
+  Baugruppe, Art). Ohne Angabe: Kaufteil und Platine verfolgt.
+- **`Bauteilprodukt`** (Name, Hersteller, Link, Preis je Stück netto — bei
+  einer Sammelzeile je Satz —, Notiz, `gewaehlt`). Hersteller und Link sind
+  vom Bauteil hierher gewandert; die Migration macht aus Eingetragenem ein
+  erstes, gewähltes Produkt. **`gewaehlt` am Produkt statt Verweis am
+  Bauteil**, damit Sicherung und Einspielen keine Kreisbeziehung haben;
+  „höchstens eines" hält eine bedingte Eindeutigkeit, das Umschalten
+  `services/stueckliste.waehlen` (einzeln gespeichert, damit es im Protokoll
+  steht). Das erste Produkt ist gleich gewählt; wird das gewählte entfernt,
+  rückt das älteste übrige nach.
+- **Gerätekosten werden gerechnet** (`geraetekosten`): Σ Menge × Preis des
+  gewählten Produkts über alles, was im Gerät ist (im CAD oder von Hand
+  dazugelegt). **Ohne Preis zählt null und wird gezählt** (`ohne_preis`),
+  damit eine unvollständige Summe nicht fertig aussieht. Der Balken zeigt die
+  fünf teuersten einzeln, den Rest zusammen — ein Ton in Stufen, keine
+  zweite Palette.
+- Bestellungen bleiben ohne Preis; der Preis steht am Produkt.
+- Das RFID-Modul RC522 steht nicht im CAD und wird von Hand dazugelegt.
+- Die Pumpe heißt im Befehl jetzt „Pumpe"; TM40A-B und SP 625 EC sind ihre
+  Produkte.
+
+---
+
 ## 2026-11-27 — Stückliste aus dem CAD (Migration 0068)
 
 **Bernd:** Statt der Bestellungen eine BOM aus der aktuellen CAD-Zeichnung —
@@ -18,6 +60,7 @@ Ein eigenes Untermenü, das zum Rest passt.
 - **Drei Modelle:** `Stueckliste` (Name, `geraete`, Quelle und Zeit des
   letzten Abgleichs), `Bauteil`, `Bauteilbestellung` (bestellt am, Menge,
   geliefert am, Notiz — **ohne Preis**, Geld steht unter den Kosten der Phase).
+  *Seit 2026-11-28 stehen Hersteller und Link an `Bauteilprodukt`, siehe oben.*
   Seite `/module/stueckliste`, je Teil `/module/stueckliste/<id>`, in der
   Leiste unter Arbeit.
 - **`verfolgt` schaltet die Beschaffung je Teil.** Ohne: Name, Menge, Notiz.

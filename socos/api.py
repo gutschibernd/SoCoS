@@ -60,6 +60,7 @@ from socos.models import (
     Projekt,
     Bauteil,
     Bauteilbestellung,
+    Bauteilprodukt,
     Projektkosten,
     Stueckliste,
     Projektphase,
@@ -719,7 +720,7 @@ class StuecklisteViewSet(SocosViewSet):
 
 
 class BauteilViewSet(SocosViewSet):
-    queryset = Bauteil.objects.select_related("stueckliste").prefetch_related("bestellungen")
+    queryset = Bauteil.objects.select_related("stueckliste").prefetch_related("bestellungen", "produkte")
 
     def get_serializer_class(self):
         return ser.BauteilDetailSerializer if self.action == "retrieve" else ser.BauteilSerializer
@@ -729,7 +730,39 @@ class BauteilViewSet(SocosViewSet):
         """Die Bestellungen gehen weich mit — sonst stünden sie als Waisen im Verlauf."""
         for bestellung in Bauteilbestellung.objects.filter(bauteil=bauteil):
             bestellung.delete()
+        for produkt in Bauteilprodukt.objects.filter(bauteil=bauteil):
+            produkt.delete()
         bauteil.delete()
+
+
+class BauteilproduktViewSet(SocosViewSet):
+    """
+    Die Produkte eines Bauteils. Das erste eines Bauteils ist gleich gewählt —
+    wer ein einziges einträgt, will es auch in den Gerätekosten sehen.
+    """
+
+    serializer_class = ser.BauteilproduktSerializer
+    queryset = Bauteilprodukt.objects.select_related("bauteil")
+
+    @transaction.atomic
+    def perform_create(self, serializer):
+        from socos.services import stueckliste as dienst
+
+        produkt = serializer.save()
+        if not Bauteilprodukt.objects.filter(bauteil=produkt.bauteil, gewaehlt=True).exists():
+            dienst.waehlen(produkt)
+
+    def perform_destroy(self, produkt):
+        from socos.services import stueckliste as dienst
+
+        dienst.produkt_entfernen(produkt)
+
+    @action(detail=True, methods=["post"])
+    def waehlen(self, request, pk=None):
+        from socos.services import stueckliste as dienst
+
+        produkt = dienst.waehlen(self.get_object())
+        return Response(self.get_serializer(produkt).data)
 
 
 class BauteilbestellungViewSet(SocosViewSet):

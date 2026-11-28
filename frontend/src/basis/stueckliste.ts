@@ -4,7 +4,7 @@
  * gefiltert und gruppiert.
  */
 
-import type { Bauteil, Bauteilart, Bauteilbestellung } from "./daten";
+import type { Bauteil, Bauteilart, Bauteilbestellung, Bestandteil } from "./daten";
 
 export const ARTEN: { wert: Bauteilart; text: string }[] = [
   { wert: "kauf", text: "Kaufteil" },
@@ -16,15 +16,50 @@ export const ARTEN: { wert: Bauteilart; text: string }[] = [
 
 export const artText = (art: Bauteilart) => ARTEN.find((a) => a.wert === art)?.text ?? art;
 
-/** Welche Teile die Liste zeigt: alle, nur die verfolgten, nur was fehlt. */
-export type Teilfilter = "alle" | "verfolgt" | "fehlt";
+/** Welche Teile die Liste zeigt: alle, nur die verfolgten, nur was fehlt, nur was noch keinen Preis hat. */
+export type Teilfilter = "alle" | "verfolgt" | "fehlt" | "ohnepreis";
+
+/** Gehört ins Gerät: im CAD oder von Hand dazugelegt — wie `zaehlt` im Server. */
+export const imGeraet = (teil: Bauteil) => teil.im_cad || !teil.schluessel;
 
 export function passt(teil: Bauteil, filter: Teilfilter, suche: string): boolean {
   if (filter === "verfolgt" && !teil.verfolgt) return false;
   if (filter === "fehlt" && !(teil.fehlt && teil.fehlt > 0)) return false;
+  if (filter === "ohnepreis" && !(teil.preis_je_geraet === null && imGeraet(teil))) return false;
   const s = suche.trim().toLowerCase();
   if (!s) return true;
-  return [teil.name, teil.baugruppe, teil.hersteller, teil.notiz].some((t) => t.toLowerCase().includes(s));
+  // Auch in den Bestandteilen: Wer „Haube" sucht, soll die Druckteile finden.
+  return [teil.name, teil.baugruppe, teil.produkt?.name ?? "", teil.notiz, ...teil.bestandteile.map((b) => b.name)].some(
+    (t) => t.toLowerCase().includes(s),
+  );
+}
+
+/** Die Bestandteile einer Sammelzeile nach Baugruppe, in der Reihenfolge des Servers. */
+export function bestandteileNachBaugruppe(liste: Bestandteil[]): { baugruppe: string; teile: Bestandteil[] }[] {
+  const gruppen = new Map<string, Bestandteil[]>();
+  for (const b of liste) gruppen.set(b.baugruppe || "Sonstiges", [...(gruppen.get(b.baugruppe || "Sonstiges") ?? []), b]);
+  return [...gruppen].map(([baugruppe, teile]) => ({ baugruppe, teile }));
+}
+
+/**
+ * Die Abschnitte des Kostenbalkens: die teuersten einzeln, der Rest als
+ * „übrige" — sonst wird der Balken bei 25 Teilen zu Strichen, die niemand
+ * mehr zuordnen kann. Breite in Prozent der Summe.
+ */
+export function balkenAbschnitte(
+  posten: { bauteil: number; name: string; betrag: string }[],
+  hoechstens = 5,
+): { bauteil: number | null; name: string; betrag: number; breite: number }[] {
+  const summe = posten.reduce((s, p) => s + Number(p.betrag), 0);
+  if (summe <= 0) return [];
+  // Bliebe für „weitere" ein einziges Teil, steht es mit Namen da.
+  if (posten.length === hoechstens + 1) hoechstens += 1;
+  const einzeln = posten.slice(0, hoechstens).map((p) => ({ bauteil: p.bauteil, name: p.name, betrag: Number(p.betrag) }));
+  const rest = posten.slice(hoechstens);
+  const alle = rest.length
+    ? [...einzeln, { bauteil: null, name: `${rest.length} weitere`, betrag: rest.reduce((s, p) => s + Number(p.betrag), 0) }]
+    : einzeln;
+  return alle.map((a) => ({ ...a, breite: (a.betrag / summe) * 100 }));
 }
 
 /**

@@ -40,6 +40,7 @@ NAMEN = {
     "socos.Projektkosten": ("f", "Rechnung einer Phase", "Rechnungen einer Phase"),
     "socos.Stueckliste": ("f", "Stückliste", "Stücklisten"),
     "socos.Bauteil": ("n", "Bauteil", "Bauteile"),
+    "socos.Bauteilprodukt": ("n", "Produkt eines Bauteils", "Produkte von Bauteilen"),
     "socos.Bauteilbestellung": ("f", "Bestellung eines Bauteils", "Bestellungen von Bauteilen"),
     "socos.Arbeitspaket": ("n", "Arbeitspaket", "Arbeitspakete"),
     "socos.Pensum": ("n", "Pensum", "Pensen"),

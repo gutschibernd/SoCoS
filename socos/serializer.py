@@ -45,6 +45,7 @@ from socos.models import (
     Projekt,
     Bauteil,
     Bauteilbestellung,
+    Bauteilprodukt,
     Projektkosten,
     Stueckliste,
     Projektphase,
@@ -1286,26 +1287,51 @@ class BauteilbestellungSerializer(serializers.ModelSerializer):
         return daten
 
 
+class BauteilproduktSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Bauteilprodukt
+        fields = ["id", "bauteil", "name", "hersteller", "link", "preis", "notiz", "gewaehlt"]
+        # Gewählt wird über `waehlen/`, das das bisherige im selben Schritt abwählt.
+        read_only_fields = ["gewaehlt"]
+
+    def update(self, produkt, daten):
+        daten.pop("bauteil", None)
+        return super().update(produkt, daten)
+
+
 class BauteilSerializer(serializers.ModelSerializer):
     """
-    Ein Bauteil mit Bedarf, Unterwegs und Fehlt (`services/stueckliste.zahlen`).
-    Die Geräte der Stückliste kommen über den Kontext, sonst wird je Zeile
-    nachgefragt.
+    Ein Bauteil mit Bedarf, Unterwegs und Fehlt (`services/stueckliste.zahlen`)
+    und dem gewählten Produkt samt Preis je Gerät. Die Geräte der Stückliste
+    kommen über den Kontext, sonst wird je Zeile nachgefragt.
     """
 
     bedarf = serializers.SerializerMethodField()
     unterwegs = serializers.SerializerMethodField()
     fehlt = serializers.SerializerMethodField()
     letzte_bestellung = serializers.SerializerMethodField()
+    produkt = serializers.SerializerMethodField()
+    preis_je_geraet = serializers.SerializerMethodField()
 
     class Meta:
         model = Bauteil
         fields = [
             "id", "stueckliste", "schluessel", "baugruppe", "name", "art", "menge", "im_cad", "notiz",
-            "verfolgt", "hersteller", "link", "lager",
-            "bedarf", "unterwegs", "fehlt", "letzte_bestellung",
+            "bestandteile", "verfolgt", "lager",
+            "bedarf", "unterwegs", "fehlt", "letzte_bestellung", "produkt", "preis_je_geraet",
         ]
-        read_only_fields = ["schluessel", "im_cad"]
+        read_only_fields = ["schluessel", "im_cad", "bestandteile"]
+
+    def get_produkt(self, bauteil):
+        from socos.services import stueckliste as dienst
+
+        p = dienst.gewaehltes(bauteil)
+        return None if p is None else {"id": p.id, "name": p.name, "preis": p.preis}
+
+    def get_preis_je_geraet(self, bauteil):
+        from socos.services import stueckliste as dienst
+
+        return dienst.preis_je_geraet(bauteil)
 
     def update(self, bauteil, daten):
         daten.pop("stueckliste", None)
@@ -1336,12 +1362,18 @@ class BauteilSerializer(serializers.ModelSerializer):
 
 
 class BauteilDetailSerializer(BauteilSerializer):
-    """Die Seite eines Bauteils: dazu seine Bestellungen, neueste zuerst."""
+    """Die Seite eines Bauteils: dazu seine Produkte und Bestellungen, neueste zuerst."""
 
     bestellungen = serializers.SerializerMethodField()
+    produkte = serializers.SerializerMethodField()
 
     class Meta(BauteilSerializer.Meta):
-        fields = BauteilSerializer.Meta.fields + ["bestellungen"]
+        fields = BauteilSerializer.Meta.fields + ["bestellungen", "produkte"]
+
+    def get_produkte(self, bauteil):
+        from socos.services import stueckliste as dienst
+
+        return BauteilproduktSerializer(dienst.lebende_produkte(bauteil), many=True).data
 
     def get_bestellungen(self, bauteil):
         from socos.services import stueckliste as dienst
@@ -1364,14 +1396,23 @@ class StuecklisteDetailSerializer(StuecklisteSerializer):
 
     bauteile = serializers.SerializerMethodField()
     verlauf = serializers.SerializerMethodField()
+    kosten = serializers.SerializerMethodField()
 
     class Meta(StuecklisteSerializer.Meta):
-        fields = StuecklisteSerializer.Meta.fields + ["bauteile", "verlauf"]
+        fields = StuecklisteSerializer.Meta.fields + ["bauteile", "verlauf", "kosten"]
 
     def _bauteile(self, liste):
         if not hasattr(liste, "_bauteile"):
-            liste._bauteile = list(liste.bauteile.filter(geloescht_am__isnull=True).prefetch_related("bestellungen"))
+            liste._bauteile = list(
+                liste.bauteile.filter(geloescht_am__isnull=True).prefetch_related("bestellungen", "produkte")
+            )
         return liste._bauteile
+
+    def get_kosten(self, liste):
+        """Was ein Gerät kostet — `services/stueckliste.geraetekosten`."""
+        from socos.services import stueckliste as dienst
+
+        return dienst.geraetekosten(self._bauteile(liste), liste.geraete)
 
     def get_bauteile(self, liste):
         return BauteilSerializer(self._bauteile(liste), many=True, context={"geraete": liste.geraete}).data

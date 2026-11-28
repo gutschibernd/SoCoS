@@ -1,12 +1,14 @@
 """
-Die Stückliste: Abgleich mit dem CAD, was fehlt, „Geliefert" (Bernd, 2026-11-27).
+Die Stückliste: Abgleich mit dem CAD, was fehlt, „Geliefert" (Bernd, 2026-11-27),
+Produkte und was ein Gerät kostet (2026-11-28).
 """
 
 from datetime import date
+from decimal import Decimal
 
 import pytest
 
-from socos.models import Bauteil, Bauteilbestellung, Stueckliste
+from socos.models import Bauteil, Bauteilbestellung, Bauteilprodukt, Stueckliste
 from socos.services import stueckliste as dienst
 
 
@@ -125,3 +127,84 @@ def test_ein_entferntes_bauteil_nimmt_seine_bestellungen_mit(client, admin_nutze
     client.force_login(admin_nutzer)
     assert client.delete(f"/api/bauteile/{schranke.pk}/").status_code == 204
     assert not Bauteilbestellung.objects.exists()
+
+
+def test_sammelzeile_bestandteile_kommen_mit_jedem_abgleich_verfolgt_nur_beim_anlegen(liste):
+    satz = {"schluessel": "Satz/Platinen", "name": "Platinensatz", "art": "platine", "menge": 1, "verfolgt": True,
+            "bestandteile": [{"name": "MB", "menge": 1}]}
+    druck = {"schluessel": "Sammel/Druckteile", "name": "3D-Druckteile", "art": "druck", "menge": 1, "verfolgt": False}
+    dienst.abgleichen({"name": "Arzneimittelspender", "teile": [satz, druck]})
+    teil = Bauteil.objects.get(schluessel="Satz/Platinen")
+    teil.verfolgt = False
+    teil.save()
+
+    ergebnis = dienst.abgleichen({"name": "Arzneimittelspender", "teile": [
+        {**satz, "bestandteile": [{"name": "MB", "menge": 1}, {"name": "PB", "baugruppe": "Elektronik", "menge": 1}]},
+        druck,
+    ]})
+
+    teil.refresh_from_db()
+    assert ergebnis["geaendert"] == 1
+    assert teil.bestandteile == [{"name": "MB", "baugruppe": "", "menge": 1}, {"name": "PB", "baugruppe": "Elektronik", "menge": 1}]
+    assert teil.verfolgt is False
+    assert Bauteil.objects.get(schluessel="Sammel/Druckteile").verfolgt is False
+
+
+def _produkt(client, teil, name, preis=None):
+    antwort = client.post("/api/bauteilprodukte/", {"bauteil": teil.pk, "name": name, "preis": preis},
+                          content_type="application/json")
+    assert antwort.status_code == 201, antwort.content
+    return Bauteilprodukt.objects.get(pk=antwort.json()["id"])
+
+
+def test_das_erste_produkt_ist_gewaehlt_waehlen_tauscht_aus(client, bearbeiter, liste):
+    pumpe = Bauteil.objects.get(schluessel="Lichtschranke_Type1")
+    client.force_login(bearbeiter)
+    erstes = _produkt(client, pumpe, "TM40A-B", "80.00")
+    zweites = _produkt(client, pumpe, "SP 625 EC", "136.15")
+    assert (erstes.gewaehlt, zweites.gewaehlt) == (True, False)
+
+    assert client.post(f"/api/bauteilprodukte/{zweites.pk}/waehlen/").status_code == 200
+
+    erstes.refresh_from_db()
+    zweites.refresh_from_db()
+    assert (erstes.gewaehlt, zweites.gewaehlt) == (False, True)
+    # Von außen gewählt wird nur über waehlen/.
+    client.patch(f"/api/bauteilprodukte/{erstes.pk}/", {"gewaehlt": True}, content_type="application/json")
+    erstes.refresh_from_db()
+    assert erstes.gewaehlt is False
+
+
+def test_wird_das_gewaehlte_entfernt_rueckt_das_aelteste_nach(client, admin_nutzer, liste):
+    teil = Bauteil.objects.get(schluessel="Lichtschranke_Type1")
+    client.force_login(admin_nutzer)
+    erstes = _produkt(client, teil, "A")
+    zweites = _produkt(client, teil, "B")
+    drittes = _produkt(client, teil, "C")
+    client.post(f"/api/bauteilprodukte/{drittes.pk}/waehlen/")
+
+    assert client.delete(f"/api/bauteilprodukte/{drittes.pk}/").status_code == 204
+
+    assert [p.name for p in Bauteilprodukt.objects.filter(gewaehlt=True)] == ["A"]
+    assert {p.name for p in Bauteilprodukt.objects.all()} == {"A", "B"}
+
+
+def test_geraetekosten_zaehlen_die_gewaehlten_und_sagen_was_ohne_preis_ist(client, leser, liste):
+    liste.geraete = 5
+    liste.save()
+    schranke = Bauteil.objects.get(schluessel="Lichtschranke_Type1")  # Menge 5
+    platine = Bauteil.objects.get(schluessel="MB_RevA2")
+    Bauteilprodukt.objects.create(bauteil=schranke, name="teuer", preis=Decimal("9.99"))
+    Bauteilprodukt.objects.create(bauteil=schranke, name="TCST", preis=Decimal("1.95"), gewaehlt=True)
+    Bauteilprodukt.objects.create(bauteil=platine, name="JLCPCB", preis=Decimal("95.16"), gewaehlt=True)
+    # Nicht mehr im CAD: zählt nicht, auch nicht als „ohne Preis".
+    weg = Bauteil.objects.create(stueckliste=liste, schluessel="alt", name="Alt", im_cad=False)
+    Bauteilprodukt.objects.create(bauteil=weg, name="x", preis=Decimal("1000"), gewaehlt=True)
+    client.force_login(leser)
+
+    kosten = client.get(f"/api/stuecklisten/{liste.pk}/").json()["kosten"]
+
+    assert kosten["je_geraet"] == "104.91"  # 5 × 1,95 + 95,16
+    assert kosten["gesamt"] == "524.55"
+    assert kosten["ohne_preis"] == 1  # der Heber-Arm
+    assert [p["name"] for p in kosten["posten"]] == ["Hauptplatine", "Lichtschranke"]

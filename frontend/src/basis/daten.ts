@@ -580,23 +580,52 @@ export type Bauteil = {
   /** Falsch, wenn das Teil beim letzten Abgleich nicht mehr im CAD stand. */
   im_cad: boolean;
   notiz: string;
-  /** Ob Hersteller, Lager und Bestellungen gepflegt werden. */
+  /** Was eine Sammelzeile zusammenfasst, aus dem CAD; leer bei einem einzelnen Teil. */
+  bestandteile: Bestandteil[];
+  /** Ob Lager und Bestellungen gepflegt werden. */
   verfolgt: boolean;
-  hersteller: string;
-  link: string;
   lager: number;
   bedarf: number;
   /** Nur bei verfolgten Teilen, sonst null. */
   unterwegs: number | null;
   fehlt: number | null;
   letzte_bestellung: string | null;
+  /** Das gewählte Produkt, sonst null. */
+  produkt: { id: number; name: string; preis: string | null } | null;
+  /** Menge je Gerät × Preis des gewählten Produkts; null, solange einer fehlt. */
+  preis_je_geraet: string | null;
 };
 
-export type Bauteilseite = Bauteil & { bestellungen: Bauteilbestellung[] };
+export type Bestandteil = { name: string; baugruppe: string; menge: number };
+
+export type Bauteilprodukt = {
+  id: number;
+  bauteil: number;
+  name: string;
+  hersteller: string;
+  link: string;
+  /** Je Stück, netto; bei einer Sammelzeile je Satz. */
+  preis: string | null;
+  notiz: string;
+  gewaehlt: boolean;
+};
+
+export type Bauteilseite = Bauteil & { bestellungen: Bauteilbestellung[]; produkte: Bauteilprodukt[] };
 
 export type Stueckliste = { id: number; name: string; geraete: number; quelle: string; abgeglichen_am: string | null };
 
-export type Stuecklistenseite = Stueckliste & { bauteile: Bauteil[]; verlauf: Bauteilbestellung[] };
+/** Was ein Gerät kostet — `services/stueckliste.geraetekosten`. */
+export type Geraetekosten = {
+  je_geraet: string;
+  geraete: number;
+  gesamt: string;
+  /** Teile im Gerät, bei denen noch kein Preis steht. */
+  ohne_preis: number;
+  /** Teuerstes zuerst; nur Teile mit Preis. */
+  posten: { bauteil: number; name: string; betrag: string }[];
+};
+
+export type Stuecklistenseite = Stueckliste & { bauteile: Bauteil[]; verlauf: Bauteilbestellung[]; kosten: Geraetekosten };
 
 export const useStuecklisten = () =>
   useQuery({ queryKey: ["stuecklisten"], queryFn: () => hole<Stueckliste[]>("/stuecklisten/") });
