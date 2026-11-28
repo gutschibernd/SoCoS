@@ -42,7 +42,7 @@ Am Szenenbeginn blendet der Abspieler 0,4 s weich über das Schlussbild der vori
 ## Ton
 
 - Ohne Feld `ton` gilt `ton/<kennung>.m4a`; fehlt die Datei, läuft die Szene stumm (Konsole: nur Information). Der Abspieler spielt sie synchron zur Szenenzeit; Taste **T** oder Knopf schaltet stumm, `?ton=0` startet stumm.
-- **Derzeit liegt dort nichts, der Film ist stumm.** Keine Computerstimme im Film (Bernd, 2026-11-21: echte Stimme oder gar keine); `werkzeug/sprecher.mjs` schreibt seine Taktprobe deshalb nach `ausgabe/taktprobe/`.
+- **Derzeit liegt dort nichts, der Film ist stumm.** Keine macOS-Stimme im Film (Bernd, 2026-11-21); `werkzeug/sprecher.mjs` schreibt seine Taktprobe nach `ausgabe/taktprobe/`. Eine ElevenLabs-Stimme kommt erst mit `--in-den-film` hierher (Bernd, 2026-11-28).
 - **Echte Aufnahme einsetzen:** `film/ton/<kennung>.m4a` ablegen (AAC, 48 kHz). Länge = Szenendauer, jede Zeile beginnt bei ihrem „ab“ — sonst laufen Wort und Bild auseinander. Export nimmt sie ohne weiteres Zutun mit.
 
 ## Sicherheitszonen

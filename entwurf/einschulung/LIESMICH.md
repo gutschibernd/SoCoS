@@ -52,17 +52,27 @@ node werkzeug/export.mjs --arbeiter 6
 Ohne die beiden Videos bleiben die Szenen „Blick ins Innere" und
 „Hardwareaufbau" leer, der Rest läuft.
 
-## Der Film ist stumm — bis ein Mensch einspricht
+## Ton: stumm, bis eine Stimme abgenommen ist
 
-**Keine Computerstimme im Film** (Bernd, 2026-11-21: echte Stimme oder gar
-keine). Der Text läuft als Untertitel.
+**Keine macOS-Computerstimme im Film** (Bernd, 2026-11-21: echte Stimme oder
+gar keine). Bis eine Stimme abgenommen ist, läuft der Text als Untertitel.
 
-Wer einspricht: je Szene eine Aufnahme als `film/ton/<kennung>.m4a` ablegen
-(so lang wie die Szene, jede Zeile beginnt bei ihrem „ab" aus dem Drehbuch),
-neu exportieren, mit committen. Der Export nimmt sie ohne weiteres Zutun mit.
+**Weg 1 — KI-Stimme von ElevenLabs** (Bernd, 2026-11-28 gewählt): erst eine
+Hörprobe, dann der ganze Film. Schlüssel einrichten: `werkzeug/LIESMICH.md`.
 
-`werkzeug/sprecher.mjs` spricht den Text weiter mit der Computerstimme — nur
-als Taktprobe nach `ausgabe/taktprobe/`, nie in den Film.
+```sh
+cd ~/Documents/GitHub/SoCoS/entwurf/einschulung
+node werkzeug/sprecher.mjs --stimmen
+node werkzeug/sprecher.mjs --elevenlabs <stimmen-id> --szene willkommen
+node werkzeug/sprecher.mjs --elevenlabs <stimmen-id> --in-den-film
+node werkzeug/export.mjs --arbeiter 6
+```
+
+**Weg 2 — ein Mensch spricht ein:** je Szene eine Aufnahme als
+`film/ton/<kennung>.m4a` ablegen (so lang wie die Szene, jede Zeile beginnt
+bei ihrem „ab" aus dem Drehbuch), neu exportieren, mit committen.
+
+Was in `film/ton/` liegt, nimmt der Export ohne weiteres Zutun mit.
 
 ## Was vor der Weitergabe noch jemand ansehen muss
 

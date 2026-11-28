@@ -212,13 +212,18 @@ Export. Der Vertrag steht in `film/LIESMICH_Szenen.md`.
 Taktprobe meldet, wenn beide auseinanderlaufen.** Das Drehbuch ist das, was
 ein Mensch liest und einspricht; die Szene ist das, was läuft.
 
-**Der Film ist stumm, der Text läuft als Untertitel. Keine Computerstimme.**
+**Der Film ist stumm, der Text läuft als Untertitel. Keine macOS-Stimme.**
 Bernd, 2026-11-21, nach dem ersten Anhören: „mach eine menschliche echte
 stimme oder gar nicht". Die Stimme von macOS war als Platzhalter gedacht und
-ist als Filmton verworfen — auch keine bessere künstliche ohne neue
-Entscheidung. `werkzeug/sprecher.mjs` spricht nur noch als Taktprobe nach
-`ausgabe/taktprobe/`; in `film/ton/` liegt allein, was ein Mensch
-eingesprochen hat, und das ist Quelle.
+ist als Filmton verworfen; `werkzeug/sprecher.mjs` spricht mit ihr nur noch
+als Taktprobe nach `ausgabe/taktprobe/`.
+
+**Eine KI-Stimme von ElevenLabs ist der gewählte Weg** (Bernd, 2026-11-28,
+nach Preisvergleich: OpenAI schaltet seine Sprachmodelle am 2027-01-06 ab,
+Azure und Google zeigten ihre Preise nicht verlässlich). In den Film kommt
+sie erst, wenn Bernd eine Hörprobe abgenommen hat — `--in-den-film` ist
+dafür ein eigener Schalter. Bezahlte Sätze liegen in
+`ausgabe/elevenlabs-vorrat/` und werden nicht zweimal gekauft.
 
 **Nicht im Repository:** der Export und die zwei eingebetteten Videos
 (`.gitignore`, rund 160 MB, neu erzeugbar).
