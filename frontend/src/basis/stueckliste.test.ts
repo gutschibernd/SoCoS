@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Bauteil, Bauteilbestellung } from "./daten";
-import { anzahlAusEingabe, balkenAbschnitte, fehlendeTeile, nachBaugruppe, nachMonat, passt } from "./stueckliste";
+import { anzahlAusEingabe, balkenAbschnitte, geltendeStaffel, fehlendeTeile, nachBaugruppe, nachMonat, passt } from "./stueckliste";
 
 const teil = (teil: Partial<Bauteil>): Bauteil => ({
   id: 1, stueckliste: 1, schluessel: "", baugruppe: "Lift", name: "Teil", art: "kauf", menge: 1, im_cad: true,
@@ -36,6 +36,12 @@ describe("die Stückliste", () => {
     expect(abschnitte.map((a) => [a.name, a.breite])).toEqual([["T0", 60], ["T1", 20], ["T2", 10], ["2 weitere", 10]]);
     expect(balkenAbschnitte(posten, 4).map((a) => a.name)).toEqual(["T0", "T1", "T2", "T3", "T4"]);
     expect(balkenAbschnitte([])).toEqual([]);
+  });
+
+  it("findet die Staffel, die beim Bedarf gilt", () => {
+    const staffeln = [{ ab: 20, preis: "80.00" }, { ab: 100, preis: "57.00" }];
+    expect([5, 20, 99, 100, 500].map((b) => geltendeStaffel(staffeln, b))).toEqual([null, 20, 20, 100, 100]);
+    expect(geltendeStaffel([], 1000)).toBeNull();
   });
 
   it("gruppiert nach Baugruppe, Sonstiges zuletzt", () => {

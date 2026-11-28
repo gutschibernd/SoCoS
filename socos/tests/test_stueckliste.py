@@ -208,3 +208,36 @@ def test_geraetekosten_zaehlen_die_gewaehlten_und_sagen_was_ohne_preis_ist(clien
     assert kosten["gesamt"] == "524.55"
     assert kosten["ohne_preis"] == 1  # der Heber-Arm
     assert [p["name"] for p in kosten["posten"]] == ["Hauptplatine", "Lichtschranke"]
+
+
+def test_der_bedarf_waehlt_die_preisstaffel(client, bearbeiter, liste):
+    pumpe = Bauteil.objects.get(schluessel="MB_RevA2")  # Menge 1
+    client.force_login(bearbeiter)
+    antwort = client.post("/api/bauteilprodukte/", {
+        "bauteil": pumpe.pk, "name": "SP 625 EC-LC-VD", "preis": "105.35",
+        "staffeln": [{"ab": 100, "preis": "57"}, {"ab": 20, "preis": 80.5}],
+    }, content_type="application/json")
+    assert antwort.status_code == 201, antwort.content
+    assert antwort.json()["staffeln"] == [{"ab": 20, "preis": "80.50"}, {"ab": 100, "preis": "57.00"}]
+
+    def je_geraet(geraete):
+        client.patch(f"/api/stuecklisten/{liste.pk}/", {"geraete": geraete}, content_type="application/json")
+        daten = client.get(f"/api/stuecklisten/{liste.pk}/").json()
+        return next(b["preis_je_geraet"] for b in daten["bauteile"] if b["id"] == pumpe.pk)
+
+    assert (je_geraet(5), je_geraet(20), je_geraet(99), je_geraet(100)) == ("105.35", "80.50", "80.50", "57.00")
+
+
+@pytest.mark.parametrize("staffeln", [
+    [{"ab": 1, "preis": "5"}],
+    [{"ab": 10, "preis": "x"}],
+    [{"ab": 10, "preis": "-1"}],
+    [{"ab": 10, "preis": "5"}, {"ab": 10, "preis": "4"}],
+    "ab 10",
+])
+def test_kaputte_staffeln_werden_abgelehnt(client, bearbeiter, liste, staffeln):
+    client.force_login(bearbeiter)
+    teil = Bauteil.objects.get(schluessel="MB_RevA2")
+    antwort = client.post("/api/bauteilprodukte/", {"bauteil": teil.pk, "name": "x", "staffeln": staffeln},
+                          content_type="application/json")
+    assert antwort.status_code == 400

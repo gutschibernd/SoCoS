@@ -1290,9 +1290,35 @@ class BauteilbestellungSerializer(serializers.ModelSerializer):
 class BauteilproduktSerializer(serializers.ModelSerializer):
     class Meta:
         model = Bauteilprodukt
-        fields = ["id", "bauteil", "name", "hersteller", "link", "preis", "notiz", "gewaehlt"]
+        fields = ["id", "bauteil", "name", "hersteller", "link", "preis", "staffeln", "notiz", "gewaehlt"]
         # Gewählt wird über `waehlen/`, das das bisherige im selben Schritt abwählt.
         read_only_fields = ["gewaehlt"]
+
+    def validate_staffeln(self, staffeln):
+        """
+        [{"ab": 100, "preis": "57.00"}] — „ab" eine ganze Zahl ab 2 (ab 1 ist
+        der Grundpreis), jede nur einmal; der Preis als Zeichenkette mit zwei
+        Stellen, wie jedes Geld in dieser Anwendung. Sortiert nach „ab".
+        """
+        from decimal import Decimal, InvalidOperation
+
+        if not isinstance(staffeln, list):
+            raise serializers.ValidationError("Eine Liste von Staffeln.")
+        sauber = []
+        for st in staffeln:
+            ab = st.get("ab") if isinstance(st, dict) else None
+            if not isinstance(ab, int) or isinstance(ab, bool) or ab < 2:
+                raise serializers.ValidationError("„ab“ ist eine ganze Zahl ab 2 — ab 1 gilt der Grundpreis.")
+            try:
+                preis = Decimal(str(st.get("preis"))).quantize(Decimal("0.01"))
+            except (InvalidOperation, TypeError, ValueError):
+                raise serializers.ValidationError(f"Der Preis ab {ab} Stück ist kein Betrag.")
+            if not preis.is_finite() or preis < 0:
+                raise serializers.ValidationError(f"Der Preis ab {ab} Stück ist kein Betrag.")
+            sauber.append({"ab": ab, "preis": str(preis)})
+        if len({st["ab"] for st in sauber}) != len(sauber):
+            raise serializers.ValidationError("Jede Staffel nur einmal.")
+        return sorted(sauber, key=lambda st: st["ab"])
 
     def update(self, produkt, daten):
         daten.pop("bauteil", None)
@@ -1322,16 +1348,22 @@ class BauteilSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["schluessel", "im_cad", "bestandteile"]
 
+    def _geraete(self, bauteil):
+        return self.context.get("geraete") or bauteil.stueckliste.geraete
+
     def get_produkt(self, bauteil):
+        """Das gewählte Produkt mit dem Stückpreis, der beim Bedarf gilt."""
         from socos.services import stueckliste as dienst
 
         p = dienst.gewaehltes(bauteil)
-        return None if p is None else {"id": p.id, "name": p.name, "preis": p.preis}
+        if p is None:
+            return None
+        return {"id": p.id, "name": p.name, "preis": dienst.preis_fuer(p, bauteil.menge * self._geraete(bauteil))}
 
     def get_preis_je_geraet(self, bauteil):
         from socos.services import stueckliste as dienst
 
-        return dienst.preis_je_geraet(bauteil)
+        return dienst.preis_je_geraet(bauteil, self._geraete(bauteil))
 
     def update(self, bauteil, daten):
         daten.pop("stueckliste", None)
@@ -1341,8 +1373,7 @@ class BauteilSerializer(serializers.ModelSerializer):
         from socos.services import stueckliste as dienst
 
         if not hasattr(bauteil, "_zahlen"):
-            geraete = self.context.get("geraete") or bauteil.stueckliste.geraete
-            bauteil._zahlen = dienst.zahlen(bauteil, geraete)
+            bauteil._zahlen = dienst.zahlen(bauteil, self._geraete(bauteil))
         return bauteil._zahlen
 
     def get_bedarf(self, bauteil):

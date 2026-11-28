@@ -673,7 +673,9 @@ def test_die_stueckliste_wandert_mit(tmp_path, medien):
         bestandteile=[{"name": "Gabel", "baugruppe": "Lift", "menge": 2}],
     )
     Bauteilbestellung.objects.create(bauteil=teil, bestellt_am=date(2026, 11, 20), menge=5, geliefert_am=date(2026, 11, 26))
-    Bauteilprodukt.objects.create(bauteil=teil, name="TCST 2103", preis=Decimal("1.95"), gewaehlt=True)
+    Bauteilprodukt.objects.create(
+        bauteil=teil, name="TCST 2103", preis=Decimal("1.95"), gewaehlt=True, staffeln=[{"ab": 100, "preis": "1.20"}]
+    )
     archiv = tmp_path / "archiv.tar.gz"
     call_command("sicherung_erstellen", ziel=str(archiv), verbosity=0)
     Bauteilprodukt.alle_objekte.all().hart_loeschen()
@@ -689,6 +691,7 @@ def test_die_stueckliste_wandert_mit(tmp_path, medien):
     assert b.bauteil.bestandteile == [{"name": "Gabel", "baugruppe": "Lift", "menge": 2}]
     p = Bauteilprodukt.objects.get()
     assert (p.name, p.preis, p.gewaehlt, p.bauteil_id) == ("TCST 2103", Decimal("1.95"), True, b.bauteil_id)
+    assert p.staffeln == [{"ab": 100, "preis": "1.20"}]
 
 
 def test_die_eingaenge_hinter_dem_diamanten_wandern_mit(tmp_path, medien):

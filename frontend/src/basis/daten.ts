@@ -590,7 +590,7 @@ export type Bauteil = {
   unterwegs: number | null;
   fehlt: number | null;
   letzte_bestellung: string | null;
-  /** Das gewählte Produkt, sonst null. */
+  /** Das gewählte Produkt mit dem Stückpreis, der beim Bedarf gilt; sonst null. */
   produkt: { id: number; name: string; preis: string | null } | null;
   /** Menge je Gerät × Preis des gewählten Produkts; null, solange einer fehlt. */
   preis_je_geraet: string | null;
@@ -604,11 +604,15 @@ export type Bauteilprodukt = {
   name: string;
   hersteller: string;
   link: string;
-  /** Je Stück, netto; bei einer Sammelzeile je Satz. */
+  /** Je Stück, netto; bei einer Sammelzeile je Satz. Gilt ab 1 Stück. */
   preis: string | null;
+  /** Weitere Staffeln, nach „ab" sortiert; welche gilt, sagt der Bedarf. */
+  staffeln: Preisstaffel[];
   notiz: string;
   gewaehlt: boolean;
 };
+
+export type Preisstaffel = { ab: number; preis: string };
 
 export type Bauteilseite = Bauteil & { bestellungen: Bauteilbestellung[]; produkte: Bauteilprodukt[] };
 

@@ -5445,6 +5445,25 @@ textarea.rw-inp { min-height: 110px; resize: vertical; line-height: 1.5; }
 .st-wahl-punkt { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; }
 .st-wahl-punkt .zeichen { width: 11px; height: 11px; }
 .st-preis-feld { width: 110px; text-align: right; }
+/* Preisstaffeln unter dem Produkt; die beim Bedarf geltende im Markenton,
+   der Grundpreis daneben tritt dann zurück. */
+.st-produktliste li { grid-template-areas: "wahl felder preis weg" ". staffel staffel staffel"; }
+.st-staffeln { grid-area: staffel; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; color: var(--text-leise); }
+.st-staffeln:empty { display: none; }
+.st-staffel {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 9px;
+  border: 1px solid var(--rand); border-radius: var(--kante-klein); background: var(--flaeche-leise);
+}
+.st-staffel b { font-weight: 600; color: var(--text); }
+.st-staffel[data-gilt] { border-color: var(--marke-rand); background: var(--marke-hell); color: var(--marke); }
+.st-staffel[data-gilt] b { color: var(--marke); }
+.st-staffel-weg { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: 0; border-radius: var(--kante-klein); background: none; color: inherit; cursor: pointer; }
+.st-staffel-weg:hover { color: var(--warnung); }
+.st-staffel-weg .zeichen { width: 12px; height: 12px; }
+.st-staffel-neu { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.st-staffel-neu label { display: inline-flex; align-items: center; gap: 6px; }
+.st-staffel-ab { width: 76px; text-align: right; }
+.st-produktliste li[data-staffel-gilt] .st-produkt-preis { font-weight: 400; color: var(--text-sehr-leise); text-decoration: line-through; }
 
 /* Die Zeitleiste — im Verlauf aller Teile und auf der Seite eines Teils. */
 .st-verlauf { padding: 14px 18px; }
@@ -5513,7 +5532,7 @@ textarea.rw-inp { min-height: 110px; resize: vertical; line-height: 1.5; }
   .st-kosten-legende { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
   .st-kosten-legende li { min-width: 0; }
   .st-kosten-legende li > :nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .st-produktliste li { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "wahl preis weg" "felder felder felder"; }
+  .st-produktliste li { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "wahl preis weg" "felder felder felder" "staffel staffel staffel"; }
   /* Name über der Zeile, Hersteller und Link nebeneinander darunter: Je eine
      Zeile für jedes Feld machte ein Produkt am Handy einen halben Bildschirm hoch. */
   .st-produkt-name { flex: 1 1 100%; }
@@ -5523,4 +5542,6 @@ textarea.rw-inp { min-height: 110px; resize: vertical; line-height: 1.5; }
   .st-punkt-stand .mini, .st-link .mini, .st-produktliste li > .mini { min-height: var(--griff); min-width: var(--griff); }
   .st-wahl, .st-kosten-legende li { min-height: var(--griff); }
   .st-aufklappen { min-height: var(--griff); padding: 0 10px; }
+  .st-staffel-weg { width: var(--griff); height: var(--griff); }
+  .st-staffel-neu .knopf-still { min-height: var(--griff); }
 }

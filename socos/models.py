@@ -2562,6 +2562,12 @@ class Bauteilprodukt(Basismodell):
         validators=[MinValueValidator(0)],
     )
     notiz = models.CharField("Notiz", max_length=300, blank=True)
+    # Preisstaffeln über `preis` hinaus: [{"ab": 100, "preis": "57.00"}],
+    # nach `ab` sortiert. Welcher Preis gilt, entscheidet der Bedarf der
+    # Stückliste (`services/stueckliste.preis_fuer`). Eine Liste im Feld statt
+    # eines eigenen Modells: Sie wird nur als Ganzes gelesen und geschrieben,
+    # und das Protokoll hält sie als ein Feld alt → neu fest.
+    staffeln = models.JSONField("Preisstaffeln", default=list, blank=True)
     gewaehlt = models.BooleanField("Gewählt", default=False)
 
     class Meta(Basismodell.Meta):

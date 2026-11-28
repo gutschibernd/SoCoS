@@ -32,12 +32,28 @@ def gewaehltes(bauteil):
     return next((p for p in lebende_produkte(bauteil) if p.gewaehlt), None)
 
 
-def preis_je_geraet(bauteil) -> Decimal | None:
-    """Menge je Gerät × Preis des gewählten Produkts; ohne Preis None."""
+def preis_fuer(produkt, stueck: int) -> Decimal | None:
+    """
+    Der Stückpreis bei dieser Abnahmemenge: die höchste Staffel, deren „ab"
+    erreicht ist, sonst der Grundpreis. Muster 1–5 Stück zu 105,35 €, ab 100
+    zu 57 € — welcher gilt, sagt der Bedarf, nicht wer zuletzt geklickt hat.
+    """
+    erreicht = [s for s in produkt.staffeln if s["ab"] <= stueck]
+    if erreicht:
+        return Decimal(max(erreicht, key=lambda s: s["ab"])["preis"])
+    return produkt.preis
+
+
+def preis_je_geraet(bauteil, geraete: int = 1) -> Decimal | None:
+    """
+    Menge je Gerät × Stückpreis des gewählten Produkts beim Bedarf aller
+    Geräte (`preis_fuer`); ohne Preis None.
+    """
     produkt = gewaehltes(bauteil)
-    if produkt is None or produkt.preis is None:
+    if produkt is None:
         return None
-    return produkt.preis * bauteil.menge
+    preis = preis_fuer(produkt, bauteil.menge * geraete)
+    return None if preis is None else preis * bauteil.menge
 
 
 def zaehlt(bauteil) -> bool:
@@ -47,7 +63,8 @@ def zaehlt(bauteil) -> bool:
 
 def geraetekosten(bauteile, geraete: int) -> dict:
     """
-    Was ein Gerät kostet: die Summe der gewählten Produkte.
+    Was ein Gerät kostet: die Summe der gewählten Produkte, je Teil zum
+    Staffelpreis, den der Bedarf aller Geräte erreicht.
 
     **Ein Teil ohne Preis zählt als null und wird gezählt** (`ohne_preis`) —
     eine Summe, die still kleiner ist, als sie sein müsste, sähe fertig aus.
@@ -57,7 +74,7 @@ def geraetekosten(bauteile, geraete: int) -> dict:
     for teil in bauteile:
         if not zaehlt(teil):
             continue
-        betrag = preis_je_geraet(teil)
+        betrag = preis_je_geraet(teil, geraete)
         if betrag is None:
             ohne += 1
         elif betrag > 0:

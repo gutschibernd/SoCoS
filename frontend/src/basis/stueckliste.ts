@@ -4,7 +4,7 @@
  * gefiltert und gruppiert.
  */
 
-import type { Bauteil, Bauteilart, Bauteilbestellung, Bestandteil } from "./daten";
+import type { Bauteil, Bauteilart, Bauteilbestellung, Bestandteil, Preisstaffel } from "./daten";
 
 export const ARTEN: { wert: Bauteilart; text: string }[] = [
   { wert: "kauf", text: "Kaufteil" },
@@ -103,4 +103,14 @@ export function anzahlAusEingabe(text: string): number | null {
 export function tagText(iso: string): string {
   const [j, m, t] = iso.split("-");
   return `${t}.${m}.${j}`;
+}
+
+/**
+ * Welche Staffel beim Bedarf gilt: die höchste, deren „ab" erreicht ist;
+ * null heißt Grundpreis. Dieselbe Regel wie `preis_fuer` im Server — hier nur,
+ * um die geltende Zeile hervorzuheben, gerechnet wird dort.
+ */
+export function geltendeStaffel(staffeln: Preisstaffel[], bedarf: number): number | null {
+  const erreicht = staffeln.filter((s) => s.ab <= bedarf);
+  return erreicht.length ? Math.max(...erreicht.map((s) => s.ab)) : null;
 }

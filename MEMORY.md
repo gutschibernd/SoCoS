@@ -7,7 +7,7 @@ betrifft.
 
 ---
 
-## 2026-11-28 — Stückliste: Sammelzeilen, Produkte, Gerätekosten (Migration 0069)
+## 2026-11-28 — Stückliste: Sammelzeilen, Produkte, Gerätekosten (Migrationen 0069, 0070)
 
 **Bernd:** 102 Zeilen sind zu viel, „geht echt nur um die Zukaufteile".
 Schrauben, Druckteile und Kleinteile zusammenfassen und nicht verfolgen;
@@ -42,6 +42,16 @@ Kosten eines Produkts sind zwei verschiedene Dinge** — keine Verbindung zu
   damit eine unvollständige Summe nicht fertig aussieht. Der Balken zeigt die
   fünf teuersten einzeln, den Rest zusammen — ein Ton in Stufen, keine
   zweite Palette.
+- **Preisstaffeln** (Migration 0070, Bernd: „Preise und Preisstaffeln so
+  eintragen", Angebot Schwarzer: Muster 1–5 St. 105,35 €, Serie 100 St. 57 €):
+  `Bauteilprodukt.staffeln` als Liste `[{"ab", "preis"}]` neben dem Grundpreis
+  (ab 1). **Welche gilt, entscheidet der Bedarf** (Menge je Gerät × Geräte der
+  Stückliste, `preis_fuer`) — so rechnen die Gerätekosten mit dem Serienpreis,
+  sobald oben 100 Geräte stehen, ohne dass jemand umschaltet. Eine Liste im
+  Feld statt eigenem Modell: nur als Ganzes gelesen und geschrieben.
+- **Preise sind Stückpreise ohne Versand**, wie im Angebot; Versand, Gebühren
+  und Zoll stehen in der Notiz des Produkts. Sie hängen an der Bestellung,
+  nicht am Stück, und in Serie sähen sie anders aus.
 - Bestellungen bleiben ohne Preis; der Preis steht am Produkt.
 - Das RFID-Modul RC522 steht nicht im CAD und wird von Hand dazugelegt.
 - Die Pumpe heißt im Befehl jetzt „Pumpe"; TM40A-B und SP 625 EC sind ihre

@@ -36,6 +36,7 @@ import {
   type Bauteilprodukt,
   type Bestandteil,
   type Geraetekosten,
+  type Preisstaffel,
   type Ich,
   type Bauteilseite as BauteilseiteDaten,
   type Stuecklistenseite,
@@ -50,6 +51,7 @@ import {
   artText,
   balkenAbschnitte,
   bestandteileNachBaugruppe,
+  geltendeStaffel,
   fehlendeTeile,
   nachBaugruppe,
   nachMonat,
@@ -962,7 +964,11 @@ function Produkte({ teil, ich }: { teil: BauteilseiteDaten; ich: Ich }) {
       ) : (
         <ul className="st-produktliste">
           {teil.produkte.map((p) => (
-            <li key={p.id} data-gewaehlt={p.gewaehlt ? "ja" : "nein"}>
+            <li
+              key={p.id}
+              data-gewaehlt={p.gewaehlt ? "ja" : "nein"}
+              data-staffel-gilt={geltendeStaffel(p.staffeln, teil.bedarf) !== null ? "ja" : undefined}
+            >
               <button
                 type="button"
                 className="st-wahl"
@@ -1029,6 +1035,15 @@ function Produkte({ teil, ich }: { teil: BauteilseiteDaten; ich: Ich }) {
                   <Zeichen name="kreuz" />
                 </button>
               )}
+              {(p.staffeln.length > 0 || darf) && (
+                <Staffeln
+                  produkt={p}
+                  bedarf={teil.bedarf}
+                  darf={darf}
+                  setFehler={setFehler}
+                  aendern={(staffeln) => speichern(`/bauteilprodukte/${p.id}/`, "PATCH", { staffeln }).then(Boolean)}
+                />
+              )}
             </li>
           ))}
         </ul>
@@ -1088,5 +1103,94 @@ function Produkte({ teil, ich }: { teil: BauteilseiteDaten; ich: Ich }) {
         />
       )}
     </section>
+  );
+}
+
+/**
+ * Preisstaffeln eines Produkts: „ab 100 St. · 57 €". Welche gilt, entscheidet
+ * der Bedarf (Menge je Gerät × Geräte) — die geltende ist hervorgehoben, der
+ * Grundpreis daneben tritt dann zurück.
+ */
+function Staffeln({
+  produkt,
+  bedarf,
+  darf,
+  setFehler,
+  aendern,
+}: {
+  produkt: Bauteilprodukt;
+  bedarf: number;
+  darf: boolean;
+  setFehler: (t: string) => void;
+  aendern: (staffeln: Preisstaffel[]) => Promise<boolean>;
+}) {
+  const [offen, setOffen] = useState(false);
+  const [neu, setNeu] = useState({ ab: "", preis: "" });
+  const gilt = geltendeStaffel(produkt.staffeln, bedarf);
+
+  const eintragen = async () => {
+    const ab = anzahlAusEingabe(neu.ab);
+    const preis = betragAusEingabe(neu.preis);
+    if (ab === null || ab < 2) return setFehler("Ab wie vielen Stück? Eine ganze Zahl ab 2 — ab 1 gilt der Preis daneben.");
+    if (!preis) return setFehler(`„${neu.preis}“ ist kein Betrag.`);
+    if (produkt.staffeln.some((s) => s.ab === ab)) return setFehler(`Ab ${ab} Stück gibt es schon einen Preis.`);
+    if (await aendern([...produkt.staffeln, { ab, preis }])) {
+      setNeu({ ab: "", preis: "" });
+      setOffen(false);
+    }
+  };
+
+  return (
+    <div className="st-staffeln">
+      {produkt.staffeln.map((st) => (
+        <span key={st.ab} className="st-staffel" data-gilt={st.ab === gilt ? "ja" : undefined}>
+          ab <span className="zahl">{st.ab}</span> St. · <b className="zahl">{alsEuro(st.preis)}</b>
+          {darf && (
+            <button
+              type="button"
+              className="st-staffel-weg"
+              aria-label={`Staffel ab ${st.ab} Stück entfernen`}
+              title="Entfernen"
+              onClick={() => aendern(produkt.staffeln.filter((s) => s.ab !== st.ab))}
+            >
+              <Zeichen name="kreuz" />
+            </button>
+          )}
+        </span>
+      ))}
+      {darf &&
+        (offen ? (
+          <form
+            className="st-staffel-neu"
+            onSubmit={(e) => {
+              e.preventDefault();
+              eintragen();
+            }}
+          >
+            <label>
+              ab
+              <input className="feld st-staffel-ab" inputMode="numeric" placeholder="100" autoFocus value={neu.ab} onChange={(e) => setNeu({ ...neu, ab: e.target.value })} />
+              St.
+            </label>
+            <input className="feld st-preis-feld" inputMode="decimal" placeholder="Preis" aria-label="Preis je Stück" value={neu.preis} onChange={(e) => setNeu({ ...neu, preis: e.target.value })} />
+            <button type="submit" className="knopf-still">
+              Eintragen
+            </button>
+            <button type="button" className="knopf-still" onClick={() => setOffen(false)}>
+              Abbrechen
+            </button>
+          </form>
+        ) : (
+          <button type="button" className="st-aufklappen" onClick={() => setOffen(true)}>
+            <Zeichen name="plus" /> Staffel
+          </button>
+        ))}
+      {produkt.staffeln.length > 0 && (
+        <Hinweis
+          worum="Preisstaffeln"
+          text="Ab welcher Stückzahl ein anderer Preis gilt. Welcher zählt, entscheidet der Bedarf: Menge je Gerät mal die Geräte oben auf der Stückliste."
+        />
+      )}
+    </div>
   );
 }
