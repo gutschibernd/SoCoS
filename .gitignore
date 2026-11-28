@@ -43,10 +43,7 @@ protokolle/
 entwurf/redesign/socos-ui-entwuerfe.html
 entwurf/redesign/verworfen/
 
-# Einschulungsfilm: Was groß ist und sich aus den Quellen neu erzeugen lässt,
-# bleibt draußen — der fertige Export und die beiden eingebetteten Videos.
-# Wie man sie neu erzeugt, steht in entwurf/einschulung/LIESMICH.md.
-# film/ton/ steht bewusst nicht hier: Dort liegt nur eine echte Aufnahme, und
-# die ist Quelle.
-entwurf/einschulung/ausgabe/
-entwurf/einschulung/film/bilder/*.mp4
+# Einschulungsfilm: liegt nur lokal, nichts davon im Repository (Bernd,
+# 2026-11-28). Die Unterschriften-Checkliste daneben gehört nicht dazu.
+entwurf/einschulung/*
+!entwurf/einschulung/checkliste/
