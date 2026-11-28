@@ -49,9 +49,13 @@ Kosten eines Produkts sind zwei verschiedene Dinge** — keine Verbindung zu
   Stückliste, `preis_fuer`) — so rechnen die Gerätekosten mit dem Serienpreis,
   sobald oben 100 Geräte stehen, ohne dass jemand umschaltet. Eine Liste im
   Feld statt eigenem Modell: nur als Ganzes gelesen und geschrieben.
-- **Preise sind Stückpreise ohne Versand**, wie im Angebot; Versand, Gebühren
-  und Zoll stehen in der Notiz des Produkts. Sie hängen an der Bestellung,
-  nicht am Stück, und in Serie sähen sie anders aus.
+- **Preise sind Stückpreise mit anteiligem Versand** (Bernd, 2026-11-28:
+  „Versand überall mit einrechnen, da der geringer wird mit der Anzahl
+  bestellter"): Rechnungssumme samt Versand, Zahlungsgebühr, Zoll/DDP geteilt
+  durch die Stückzahl; bei einer Rechnung über mehrere Artikel der Versand
+  nach Wert verteilt. Netto; wo nur brutto vorliegt (AliExpress), ÷ 1,2. Die
+  Rechnung steht als Rechnung in der Notiz des Teils. Eine Staffel aus einem
+  Angebot (Serie ab 100) ist ohne Versand, solange keiner bekannt ist.
 - Bestellungen bleiben ohne Preis; der Preis steht am Produkt.
 - Das RFID-Modul RC522 steht nicht im CAD und wird von Hand dazugelegt.
 - Die Pumpe heißt im Befehl jetzt „Pumpe"; TM40A-B und SP 625 EC sind ihre

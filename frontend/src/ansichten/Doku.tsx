@@ -1013,7 +1013,7 @@ function ModuleDoku() {
           paare={[
             {
               begriff: "Gerätekosten",
-              text: "Für jedes Teil der Preis des gewählten Produkts mal die Menge je Gerät, netto, zusammengezählt. Hat ein Produkt Preisstaffeln („ab 100 St. · 57 €“), gilt die, die der Bedarf aller Geräte erreicht — mehr Geräte oben, und die Summe rechnet mit dem Serienpreis. Ein Teil ohne Preis zählt als null — darum steht daneben, wie viele es sind. Das ist der Preis des Produkts, nicht das Geld eines Projekts: Was eine Phase ausgegeben hat, steht unter Projekt · Kosten.",
+              text: "Für jedes Teil der Preis des gewählten Produkts mal die Menge je Gerät, netto, zusammengezählt. Der Preis je Stück enthält den anteiligen Versand samt Gebühren und Zoll: Rechnungssumme durch Stückzahl — wer mehr auf einmal bestellt, sieht es am Preis. Hat ein Produkt Preisstaffeln („ab 100 St. · 57 €“), gilt die, die der Bedarf aller Geräte erreicht — mehr Geräte oben, und die Summe rechnet mit dem Serienpreis. Ein Teil ohne Preis zählt als null — darum steht daneben, wie viele es sind. Das ist der Preis des Produkts, nicht das Geld eines Projekts: Was eine Phase ausgegeben hat, steht unter Projekt · Kosten.",
             },
             {
               begriff: "Bedarf und Fehlt",
