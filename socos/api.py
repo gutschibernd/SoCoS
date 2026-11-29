@@ -32,7 +32,6 @@ from socos.models import (
     Arbeitspaket,
     Aufgabe,
     Designentscheidung,
-    Eingang,
     Event,
     Eventanhang,
     Eventziel,
@@ -1264,7 +1263,7 @@ class ProtokollViewSet(viewsets.ReadOnlyModelViewSet):
         # — auch nicht hier, wo jeder Angemeldete alt → neu je Feld liest.
         # Geschrieben wird ihr Protokoll trotzdem: Es steht in der Datenbank,
         # in der Sicherung und im Django-Admin.
-        menge = super().get_queryset().exclude(modell=Eingang._meta.label)
+        menge = super().get_queryset().exclude(modell__in=bisher.VERBORGENE_MODELLE)
         if modell := self.request.query_params.get("modell"):
             menge = menge.filter(modell=modell)
         if objekt := self.request.query_params.get("objekt"):
@@ -1747,7 +1746,33 @@ def bisher_bekommen(request):
     """
     if not bisher.pin_stimmt(request.data.get("pin")):
         raise ValidationError({"pin": "Der PIN stimmt nicht."})
-    return Response(bisher.aufstellung())
+    return Response({**bisher.aufstellung(), **_darlehen_antwort(request)})
+
+
+def _darlehen_antwort(request):
+    return {
+        "darlehen": bisher.darlehen(),
+        # Ausgelegtes Geld der Gesellschafter ist Finanzen: lesen darf, wer den
+        # PIN hat, eintragen nur ein Admin.
+        "darf_schreiben": berechtigung.darf_finanzen_eintragen(request.user),
+    }
+
+
+@api_view(["POST"])
+@permission_classes([berechtigung.SocosBerechtigung])
+def bisher_darlehen(request):
+    """
+    `POST {pin, aktion, …}`: ein Schreibaufruf im Reiter „Rückerstattung
+    Gesellschafterdarlehen" (`socos/bisher.py`). Gibt den ganzen neuen Stand
+    zurück. Der PIN kommt bei jedem Aufruf mit — gemerkt wird er am Server
+    so wenig wie im Browser.
+    """
+    if not bisher.pin_stimmt(request.data.get("pin")):
+        raise ValidationError({"pin": "Der PIN stimmt nicht."})
+    if not berechtigung.darf_finanzen_eintragen(request.user):
+        raise PermissionDenied("Gesellschafterdarlehen eintragen darf nur ein Admin.")
+    bisher.darlehen_aendern(request.data)
+    return Response(_darlehen_antwort(request))
 
 
 @api_view(["GET"])

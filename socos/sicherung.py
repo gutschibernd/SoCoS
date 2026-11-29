@@ -57,8 +57,10 @@ MODELLE_IM_ARCHIV = [
     "socos.Foerderabschnitt",
     "socos.Foerderkapazitaet",
     # Das Kästchen mit dem Diamanten (socos/bisher.py) — nicht im Repository,
-    # also nur hier gesichert.
+    # also nur hier gesichert. Die Gesellschafterdarlehen daneben ebenso.
     "socos.Eingang",
+    "socos.Darlehensposten",
+    "socos.Darlehensrueckzahlung",
     # Die Stückliste aus dem CAD, mit Lager und Bestellungen.
     "socos.Stueckliste",
     "socos.Bauteil",
@@ -115,6 +117,9 @@ LOESCHREIHENFOLGE = [
     "socos.Foerderkapazitaet",
     # Zeigt auf nichts, und auf ihn zeigt nichts.
     "socos.Eingang",
+    # Der Posten zeigt auf die Rücküberweisung, die ihn abschloss — also zuerst.
+    "socos.Darlehensposten",
+    "socos.Darlehensrueckzahlung",
     "socos.Organisation",
     "socos.Kontostand",
     "socos.Fixkosten",

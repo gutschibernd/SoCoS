@@ -4,22 +4,52 @@
  *
  * Die Beträge holt erst der richtige PIN vom Server (`socos/bisher.py`) — im
  * Bundle stehen sie nicht, und sonst nirgends in SoCoS. Wer die Seite
- * verlässt und wiederkommt, gibt den PIN neu ein: Gemerkt wird er nirgends.
+ * verlässt und wiederkommt, gibt den PIN neu ein: Gemerkt wird er nur im
+ * Speicher dieser Seite, solange sie offen ist — der zweite Reiter
+ * (`Darlehen.tsx`) schickt ihn bei jedem Schreiben mit.
+ *
+ * Die Reiter sind ein Umschalter in der Seite und kein eigener Weg: Ein
+ * eigener Weg hieße, beim Wechsel den PIN neu einzugeben.
  */
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { hole } from "../basis/api";
 import { alsEuro } from "../basis/module";
+import { Darlehen, type Darlehensstand } from "./Darlehen";
 
-type Aufstellung = { posten: { von: string; wofuer: string; betrag: string }[]; summe: string };
+type Aufstellung = { posten: { von: string; wofuer: string; betrag: string }[]; summe: string } & Darlehensstand;
 
 export function Bisherseite() {
-  const [daten, setDaten] = useState<Aufstellung | null>(null);
-  return daten ? <Tabelle daten={daten} /> : <Pinfeld offen={setDaten} />;
+  const [offen, setOffen] = useState<{ daten: Aufstellung; pin: string } | null>(null);
+  const [reiter, setReiter] = useState<"bekommen" | "darlehen">("bekommen");
+  if (!offen) return <Pinfeld offen={(daten, pin) => setOffen({ daten, pin })} />;
+
+  async function schreiben(daten: Record<string, unknown>) {
+    const pin = offen!.pin;
+    const neu = await hole<Darlehensstand>("/bisher/darlehen/", {
+      method: "POST",
+      body: JSON.stringify({ ...daten, pin }),
+    });
+    setOffen((alt) => alt && { ...alt, daten: { ...alt.daten, ...neu } });
+  }
+
+  return (
+    <div className="bisher-seite">
+      <div className="spannenwahl bisher-reiter" role="group" aria-label="Bereich">
+        <button type="button" aria-pressed={reiter === "bekommen"} onClick={() => setReiter("bekommen")}>
+          Bisher bekommen
+        </button>
+        <button type="button" aria-pressed={reiter === "darlehen"} onClick={() => setReiter("darlehen")}>
+          Rückerstattung Gesellschafterdarlehen
+        </button>
+      </div>
+      {reiter === "bekommen" ? <Tabelle daten={offen.daten} /> : <Darlehen stand={offen.daten} schreiben={schreiben} />}
+    </div>
+  );
 }
 
-function Pinfeld({ offen }: { offen: (d: Aufstellung) => void }) {
+function Pinfeld({ offen }: { offen: (d: Aufstellung, pin: string) => void }) {
   const [pin, setPin] = useState("");
   const [laeuft, setLaeuft] = useState(false);
   const feld = useRef<HTMLInputElement>(null);
@@ -29,7 +59,7 @@ function Pinfeld({ offen }: { offen: (d: Aufstellung) => void }) {
     e.preventDefault();
     setLaeuft(true);
     try {
-      offen(await hole<Aufstellung>("/bisher/", { method: "POST", body: JSON.stringify({ pin }) }));
+      offen(await hole<Aufstellung>("/bisher/", { method: "POST", body: JSON.stringify({ pin }) }), pin);
     } catch {
       // „Der PIN stimmt nicht." meldet `hole` selbst oben rechts, wie jeden
       // gescheiterten Schreibaufruf — hier nur das Feld frei machen.

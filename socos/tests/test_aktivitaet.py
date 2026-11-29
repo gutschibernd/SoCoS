@@ -10,7 +10,7 @@ from datetime import timedelta
 import pytest
 from django.utils import timezone
 
-from socos import aktueller_nutzer
+from socos import aktueller_nutzer, bisher
 from socos.models import (
     Arbeitspaket,
     Kontakt,
@@ -170,6 +170,6 @@ def test_jedes_gesicherte_modell_hat_einen_namen_im_satz():
     fehlend = [
         m
         for m in MODELLE_IM_ARCHIV
-        if m.startswith("socos.") and m not in {"socos.Nutzer", "socos.Protokolleintrag", "socos.Eingang"} and m not in aktivitaet.NAMEN
+        if m.startswith("socos.") and m not in {"socos.Nutzer", "socos.Protokolleintrag", *bisher.VERBORGENE_MODELLE} and m not in aktivitaet.NAMEN
     ]
     assert not fehlend, f"Ohne Namen im Satz: {fehlend}"

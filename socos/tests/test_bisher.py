@@ -123,3 +123,116 @@ def test_von_stdin(monkeypatch):
     call_command("bisher_einspielen", datei="-", stdout=io.StringIO())
     assert Eingang.objects.get().betrag == Decimal("5.00")
 
+
+
+# --- Rückerstattung Gesellschafterdarlehen ------------------------------------
+
+
+def _darlehen(client, **daten):
+    return client.post("/api/bisher/darlehen/", {"pin": bisher.PIN, **daten}, content_type="application/json")
+
+
+def _von(antwort, wer):
+    return next(g for g in antwort.json()["darlehen"] if g["schluessel"] == wer)
+
+
+def test_darlehen_nur_mit_pin_und_nur_fuer_admins(client, admin_nutzer, bearbeiter):
+    client.force_login(bearbeiter)
+    # Lesen geht mit dem PIN, schreiben nicht.
+    assert _post(client, bisher.PIN).json()["darf_schreiben"] is False
+    assert _darlehen(client, aktion="anlegen", gesellschafter="bernd", text="Porto", betrag="1.00").status_code == 403
+    client.force_login(admin_nutzer)
+    antwort = client.post(
+        "/api/bisher/darlehen/",
+        {"pin": "0000", "aktion": "anlegen", "gesellschafter": "bernd", "text": "Porto", "betrag": "1.00"},
+        content_type="application/json",
+    )
+    assert antwort.status_code == 400
+    assert "darlehen" not in antwort.json()
+
+
+def test_rueckueberweisung_archiviert_alles_und_traegt_den_rest(client, admin_nutzer):
+    client.force_login(admin_nutzer)
+    _darlehen(client, aktion="anlegen", gesellschafter="bernd", text="Domain", betrag="0.10", datum="2026-11-01")
+    _darlehen(client, aktion="anlegen", gesellschafter="bernd", text="Porto", betrag="0.20")
+    _darlehen(client, aktion="anlegen", gesellschafter="florian", text="Messe", betrag="5.00")
+    bernd = _von(_darlehen(client, aktion="zurueckzahlen", gesellschafter="bernd", betrag="0.25"), "bernd")
+
+    assert bernd["offen"] == []
+    # Decimal, nicht Gleitkomma: 0.10 + 0.20 − 0.25 ist 0.05, als Zeichenkette.
+    assert bernd["uebertrag"] == "0.05"
+    assert bernd["guthaben"] == "0.05"
+    [rz] = bernd["archiv"]
+    assert (rz["vorher"], rz["betrag"], rz["rest"]) == ("0.30", "0.25", "0.05")
+    assert [p["text"] for p in rz["posten"]] == ["Domain", "Porto"]
+
+    # Florian bleibt unberührt.
+    florian = _von(_darlehen(client, aktion="anlegen", gesellschafter="bernd", text="Kabel", betrag="1.00"), "florian")
+    assert florian["guthaben"] == "5.00"
+
+
+def test_der_rest_wandert_in_die_naechste_rueckueberweisung(client, admin_nutzer):
+    client.force_login(admin_nutzer)
+    _darlehen(client, aktion="anlegen", gesellschafter="bernd", text="A", betrag="10.00")
+    _darlehen(client, aktion="zurueckzahlen", gesellschafter="bernd", betrag="4.00")
+    _darlehen(client, aktion="anlegen", gesellschafter="bernd", text="B", betrag="1.00")
+    bernd = _von(_darlehen(client, aktion="zurueckzahlen", gesellschafter="bernd", betrag="7.00"), "bernd")
+    assert bernd["guthaben"] == "0.00"
+    # Neueste zuerst.
+    assert [(r["vorher"], r["rest"]) for r in bernd["archiv"]] == [("7.00", "0.00"), ("10.00", "6.00")]
+
+
+def test_mehr_als_das_guthaben_geht_nicht(client, admin_nutzer):
+    client.force_login(admin_nutzer)
+    _darlehen(client, aktion="anlegen", gesellschafter="bernd", text="A", betrag="1.00")
+    assert _darlehen(client, aktion="zurueckzahlen", gesellschafter="bernd", betrag="1.01").status_code == 400
+    assert _darlehen(client, aktion="zurueckzahlen", gesellschafter="bernd", betrag="0").status_code == 400
+
+
+def test_abgeschlossene_posten_bleiben_wie_sie_sind(client, admin_nutzer):
+    from socos.models import Darlehensposten
+
+    client.force_login(admin_nutzer)
+    _darlehen(client, aktion="anlegen", gesellschafter="bernd", text="A", betrag="1.00")
+    p = Darlehensposten.objects.get()
+    _darlehen(client, aktion="zurueckzahlen", gesellschafter="bernd", betrag="1.00")
+    assert _darlehen(client, aktion="aendern", id=p.id, betrag="9.00").status_code == 400
+    assert _darlehen(client, aktion="entfernen", id=p.id).status_code == 400
+
+
+def test_aendern_und_entfernen_offener_posten(client, admin_nutzer):
+    from socos.models import Darlehensposten
+
+    client.force_login(admin_nutzer)
+    _darlehen(client, aktion="anlegen", gesellschafter="florian", text="A", betrag="1.00")
+    p = Darlehensposten.objects.get()
+    florian = _von(_darlehen(client, aktion="aendern", id=p.id, text="Bahn", betrag="2.50", datum="2026-10-02"), "florian")
+    assert florian["offen"] == [{"id": p.id, "datum": "2026-10-02", "text": "Bahn", "betrag": "2.50"}]
+    assert _von(_darlehen(client, aktion="entfernen", id=p.id), "florian")["offen"] == []
+    # Weich entfernt.
+    assert Darlehensposten.alle_objekte.count() == 1
+
+
+def test_nur_die_juengste_rueckueberweisung_laesst_sich_zuruecknehmen(client, admin_nutzer):
+    client.force_login(admin_nutzer)
+    _darlehen(client, aktion="anlegen", gesellschafter="bernd", text="A", betrag="3.00")
+    _darlehen(client, aktion="zurueckzahlen", gesellschafter="bernd", betrag="1.00")
+    _darlehen(client, aktion="anlegen", gesellschafter="bernd", text="B", betrag="1.00")
+    archiv = _von(_darlehen(client, aktion="zurueckzahlen", gesellschafter="bernd", betrag="1.00"), "bernd")["archiv"]
+    juengste, aeltere = archiv[0]["id"], archiv[1]["id"]
+
+    assert _darlehen(client, aktion="zuruecknehmen", id=aeltere).status_code == 400
+    bernd = _von(_darlehen(client, aktion="zuruecknehmen", id=juengste), "bernd")
+    # B ist wieder offen, der Übertrag der ersten Rücküberweisung steht wieder da.
+    assert [p["text"] for p in bernd["offen"]] == ["B"]
+    assert (bernd["uebertrag"], bernd["guthaben"]) == ("2.00", "3.00")
+
+
+def test_die_protokollseite_zeigt_die_darlehen_nicht(client, admin_nutzer):
+    client.force_login(admin_nutzer)
+    _darlehen(client, aktion="anlegen", gesellschafter="bernd", text="A", betrag="1.00")
+    _darlehen(client, aktion="zurueckzahlen", gesellschafter="bernd", betrag="1.00")
+    assert Protokolleintrag.objects.filter(modell="socos.Darlehensposten").exists()
+    eintraege = client.get("/api/protokoll/").json()
+    eintraege = eintraege.get("results", eintraege) if isinstance(eintraege, dict) else eintraege
+    assert not [e for e in eintraege if e["modell"] in bisher.VERBORGENE_MODELLE]

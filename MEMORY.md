@@ -7,6 +7,31 @@ betrifft.
 
 ---
 
+## 2026-11-29 — Rückerstattung Gesellschafterdarlehen hinter dem Diamanten (Migration 0071)
+
+**Bernd:** zweiter Reiter unter `foerderungen/bisher`, eine Liste Bernd, eine
+Florian — kurze Beschreibung und Betrag, ein Knopf „rücküberwiesen", der einen
+Betrag vom Guthaben abzieht und die Posten archiviert. Hinter demselben PIN.
+
+- **Zwei Modelle:** `Darlehensposten` (Gesellschafter, Datum, Text, Betrag,
+  `rueckzahlung`) und `Darlehensrueckzahlung` (Gesellschafter, Datum, Betrag).
+  Gesellschafter ist ein fester Wert (`bernd`/`florian`), **kein Verweis auf
+  `Nutzer`**: Das Darlehen gehört der Person, nicht ihrem Konto.
+- **Teilrückzahlung (Bernd, 2026-11-29):** Eine Rücküberweisung schließt
+  **alle** offenen Posten ab; der Rest steht als Übertrag oben. Der Übertrag
+  ist **gerechnet** (abgeschlossene Posten − Rücküberweisungen,
+  `bisher.darlehen`), kein Feld. Mehr als das Guthaben wird abgelehnt.
+- **Zurücknehmen nur die jüngste Rücküberweisung** — eine ältere hieße, jeden
+  Übertrag danach still neu zu rechnen.
+- **Ein Weg `POST /bisher/darlehen/ {pin, aktion, …}`**, der PIN bei jedem
+  Aufruf, Antwort ist der ganze neue Stand. Eintragen nur Admin
+  (`darf_finanzen_eintragen`); lesen jeder mit PIN, wie die Eingänge.
+- **Nirgends sonst**, wie die Eingänge: keine Änderungsliste, keine Doku;
+  Protokollseite und „Zuletzt passiert" lassen alle drei Modelle über
+  `bisher.VERBORGENE_MODELLE` aus. In der Sicherung stehen sie (Test).
+- **Die Reiter sind ein Umschalter, kein Weg** — ein eigener Weg hieße, beim
+  Wechsel den PIN neu einzugeben.
+
 ## 2026-11-28 — Stückliste: Sammelzeilen, Produkte, Gerätekosten (Migrationen 0069, 0070)
 
 **Bernd:** 102 Zeilen sind zu viel, „geht echt nur um die Zukaufteile".

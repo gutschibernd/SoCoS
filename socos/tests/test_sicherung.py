@@ -710,6 +710,26 @@ def test_die_eingaenge_hinter_dem_diamanten_wandern_mit(tmp_path, medien):
         ("Geber B", "", Decimal("0.20"), 1),
     ]
 
+
+def test_die_gesellschafterdarlehen_wandern_mit(tmp_path, medien):
+    """Offene und abgeschlossene Posten samt der Rücküberweisung, die sie abschloss."""
+    from socos.models import Darlehensposten, Darlehensrueckzahlung
+
+    rz = Darlehensrueckzahlung.objects.create(gesellschafter="bernd", betrag=Decimal("0.25"))
+    Darlehensposten.objects.create(gesellschafter="bernd", text="Porto", betrag=Decimal("0.30"), rueckzahlung=rz)
+    Darlehensposten.objects.create(gesellschafter="florian", text="Messe", betrag=Decimal("0.10"))
+    archiv = tmp_path / "archiv.tar.gz"
+    call_command("sicherung_erstellen", ziel=str(archiv), verbosity=0)
+    Darlehensposten.alle_objekte.all().hart_loeschen()
+    Darlehensrueckzahlung.alle_objekte.all().hart_loeschen()
+    call_command("sicherung_einspielen", str(archiv), ja_bestand_ersetzen=True, verbosity=0)
+
+    assert [(p.gesellschafter, p.text, p.betrag, p.rueckzahlung_id) for p in Darlehensposten.objects.all()] == [
+        ("bernd", "Porto", Decimal("0.30"), rz.id),
+        ("florian", "Messe", Decimal("0.10"), None),
+    ]
+    assert Darlehensrueckzahlung.objects.get().betrag == Decimal("0.25")
+
 # --- Aufräumen am Server ----------------------------------------------------
 
 

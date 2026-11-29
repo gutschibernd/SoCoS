@@ -24,7 +24,8 @@ Vorlesen. Drei Dinge werden deshalb hier ausgedünnt:
 
 from django.utils import timezone
 
-from socos.models import Eingang, Kontakt, Nutzer, Protokolleintrag, Zeitbuchung
+from socos.bisher import VERBORGENE_MODELLE
+from socos.models import Kontakt, Nutzer, Protokolleintrag, Zeitbuchung
 
 # Wie viele Protokollzeilen höchstens durchgesehen werden, um die paar Sätze
 # zu finden. Nach dem Ausdünnen bleibt von einem eingefügten Meetingprotokoll
@@ -197,7 +198,7 @@ def letzte(anzahl=5):
     eintraege = list(
         Protokolleintrag.objects.select_related("nutzer")
         .filter(nutzer__isnull=False)
-        .exclude(modell__in=[Nutzer._meta.label, Eingang._meta.label])
+        .exclude(modell__in=[Nutzer._meta.label, *VERBORGENE_MODELLE])
         .order_by("-zeitpunkt", "-id")[:DURCHSICHT]
     )
 

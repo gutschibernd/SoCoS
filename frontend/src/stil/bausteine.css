@@ -3875,6 +3875,75 @@ textarea.lk-eingabe { resize: vertical; line-height: 1.4; }
   padding: 10px 12px 0; border-top: 1px solid var(--rand-stark); font-size: 14px;
 }
 
+/* Die Reiter über beiden Seiten hinter dem PIN. Am Handy teilen sich die zwei
+   Knöpfe die Breite und dürfen umbrechen — „Rückerstattung
+   Gesellschafterdarlehen" passt sonst nicht neben „Bisher bekommen". */
+.bisher-seite { display: grid; gap: 16px; justify-items: start; }
+.bisher-seite > .bisher, .bisher-seite > .darlehen-seite { width: 100%; }
+.bisher-reiter button { min-height: var(--griff); }
+
+/* Rückerstattung Gesellschafterdarlehen (ansichten/Darlehen.tsx): zwei
+   Listen untereinander — nebeneinander blieben neben Datum und Betrag kaum
+   15 Zeichen für die Beschreibung. Jede Zeile ist ein
+   Raster aus Datum, Beschreibung, Betrag und Knopf — die Felder stehen direkt
+   in der Zeile, weil die Liste zum Hineinschreiben da ist: kein Fenster, kein
+   Bearbeiten-Knopf (Abweichung von der Tabelle der Grundoptik; der Vorteil ist
+   ein Griff weniger je Eintrag). */
+.darlehen-seite { display: grid; gap: 16px; max-width: 760px; }
+.darlehen-kopf { justify-content: space-between; }
+.darlehen-guthaben { font-size: 13px; color: var(--text-leise); }
+.darlehen-guthaben b { margin-left: 6px; font-size: 18px; font-weight: 600; color: var(--text); }
+.darlehen-liste { list-style: none; margin: 0; padding: 0; }
+.darlehen-zeile, .darlehen-neu-form {
+  display: grid; grid-template-columns: 148px minmax(0, 1fr) 104px var(--griff);
+  gap: 8px; align-items: center;
+}
+.darlehen-zeile { padding: 8px 0; border-bottom: 1px solid var(--rand); font-size: 14px; }
+.darlehen-zeile-feld { padding: 4px 0; }
+.darlehen-neu { display: block; border-bottom: 0; }
+.darlehen-datum { color: var(--text-leise); font-size: 13px; }
+.darlehen-zeile .darlehen-betrag { text-align: right; white-space: nowrap; }
+.darlehen-zeile > span.darlehen-text, .darlehen-zeile > span.darlehen-betrag { padding: 0 12px; }
+.darlehen-zeile > span.darlehen-datum { padding-left: 12px; }
+.darlehen-uebertrag { color: var(--text-leise); font-style: italic; }
+.darlehen-weg { min-height: var(--griff); min-width: var(--griff); padding: 0; }
+.darlehen .feld[aria-invalid] { border-color: var(--warnung); }
+.darlehen-rueck { margin-top: 14px; }
+.darlehen-rueck-offen { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+.darlehen-rueck-feld { display: grid; gap: 6px; flex: 1 1 200px; font-size: 13px; font-weight: 600; color: var(--text-leise); }
+.darlehen-archiv { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--rand); }
+.darlehen-archiv summary { cursor: pointer; min-height: var(--griff); display: flex; align-items: center; }
+.darlehen-archiv ol { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 14px; }
+.darlehen-rz-kopf { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+.darlehen-leise { color: var(--text-leise); }
+/* Im Archiv nur gelesen: ohne die vierte Spalte, sonst klafft rechts die
+   Lücke, wo in der offenen Liste der Knopf steht. */
+.darlehen-liste-alt .darlehen-zeile { grid-template-columns: 112px minmax(0, 1fr) 104px; color: var(--text-leise); }
+.darlehen-liste-alt .darlehen-zeile > span { padding-left: 0; }
+
+@media (max-width: 720px) {
+  .bisher-seite { justify-items: stretch; }
+  .bisher-reiter button { flex: 1 1 0; white-space: normal; line-height: 1.25; padding: 6px 10px; }
+  /* Am Handy die Beschreibung oben über die ganze Breite, Datum, Betrag und
+     Knopf darunter — drei Felder in 340 px nebeneinander wären je zu schmal
+     für das, was darin steht. */
+  .darlehen-zeile, .darlehen-neu-form {
+    grid-template-columns: minmax(0, 1fr) 104px var(--griff);
+    grid-template-areas: "text text text" "datum betrag knopf";
+    row-gap: 6px;
+  }
+  /* Zwei Feldreihen je Posten: ohne mehr Luft um die Kante läsen sich
+     Posten und Eingabezeile darunter als ein Block. */
+  .darlehen-zeile-feld { padding: 10px 0; }
+  .darlehen-neu { padding-top: 12px; }
+  .darlehen-zeile > .darlehen-text, .darlehen-neu-form > .darlehen-text { grid-area: text; }
+  .darlehen-zeile > .darlehen-datum, .darlehen-neu-form > .darlehen-datum { grid-area: datum; }
+  .darlehen-zeile > .darlehen-betrag, .darlehen-neu-form > .darlehen-betrag { grid-area: betrag; }
+  .darlehen-zeile > .darlehen-weg, .darlehen-neu-form > .darlehen-weg { grid-area: knopf; }
+  .darlehen-zeile > span.darlehen-text, .darlehen-zeile > span.darlehen-datum, .darlehen-zeile > span.darlehen-betrag { padding: 0; }
+  .darlehen-liste-alt .darlehen-zeile, .darlehen-uebertrag { grid-template-columns: minmax(0, 1fr) 104px; grid-template-areas: "text text" "datum betrag"; }
+}
+
 /* `minmax(0, 1fr)`, nicht `1fr`: Sonst wächst die Spalte auf die Breite der
    Achse, und statt der Achse in ihrer Karte rollt die ganze Seite. */
 .fa-seite { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }

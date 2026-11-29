@@ -2380,6 +2380,68 @@ class Eingang(Basismodell):
         return f"{self.von}: {self.betrag} €"
 
 
+class Gesellschafter(models.TextChoices):
+    # Zwei feste Werte statt eines Verweises auf `Nutzer`: Das Darlehen gehört
+    # dem Gesellschafter, nicht seinem Konto. Ein stillgelegtes oder neu
+    # angelegtes Konto soll keine Liste verschwinden oder doppelt auftauchen
+    # lassen — und ein dritter Gesellschafter wäre ohnehin eine neue Entscheidung.
+    BERND = "bernd", "Bernd"
+    FLORIAN = "florian", "Florian"
+
+
+class Darlehensrueckzahlung(Basismodell):
+    """
+    Eine Rücküberweisung an einen Gesellschafter — der zweite Reiter hinter dem
+    Diamanten (`socos/bisher.py`), erst nach dem PIN.
+
+    Sie schließt alle Posten ab, die bis dahin offen waren; was das Guthaben
+    über ihren Betrag hinaus hatte, steht danach als Übertrag oben in der Liste
+    (Bernd, 2026-11-29). Der Übertrag ist **kein Feld**, sondern gerechnet:
+    alle abgeschlossenen Posten minus alle Rücküberweisungen.
+    """
+
+    gesellschafter = models.CharField("Gesellschafter", max_length=20, choices=Gesellschafter.choices)
+    datum = models.DateField("Datum", default=timezone.localdate)
+    betrag = models.DecimalField("Betrag", max_digits=12, decimal_places=2)
+
+    class Meta(Basismodell.Meta):
+        verbose_name = "Darlehensrückzahlung"
+        verbose_name_plural = "Darlehensrückzahlungen"
+        ordering = ["datum", "id"]
+
+    def __str__(self):
+        return f"Rücküberweisung an {self.get_gesellschafter_display()}: {self.betrag} €"
+
+
+class Darlehensposten(Basismodell):
+    """
+    Was ein Gesellschafter für Sopharmis ausgelegt hat — eine Zeile in seiner
+    Liste, bis eine Rücküberweisung sie abschließt (dann `rueckzahlung`).
+    Steht wie die Eingänge nirgends sonst (`socos/bisher.py`).
+    """
+
+    gesellschafter = models.CharField("Gesellschafter", max_length=20, choices=Gesellschafter.choices)
+    datum = models.DateField("Datum", default=timezone.localdate)
+    text = models.CharField("Beschreibung", max_length=200)
+    betrag = models.DecimalField("Betrag", max_digits=12, decimal_places=2)
+    rueckzahlung = models.ForeignKey(
+        Darlehensrueckzahlung,
+        verbose_name="abgeschlossen durch",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="posten",
+    )
+
+    class Meta(Basismodell.Meta):
+        verbose_name = "Darlehensposten"
+        verbose_name_plural = "Darlehensposten"
+        ordering = ["datum", "id"]
+
+    def __str__(self):
+        return f"{self.text}: {self.betrag} €"
+
+
 # --- Module: Designentscheidungen ------------------------------------------------------
 
 

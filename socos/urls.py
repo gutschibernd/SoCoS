@@ -63,6 +63,7 @@ urlpatterns = [
     path("zeitnachweis/", api.zeitnachweis, name="zeitnachweis"),
     path("foerderauslastung/", api.foerderauslastung, name="foerderauslastung"),
     path("bisher/", api.bisher_bekommen, name="bisher"),
+    path("bisher/darlehen/", api.bisher_darlehen, name="bisher-darlehen"),
     path("planung/<int:phase>/", api.planung, name="planung"),
     path("runway/", api.runway, name="runway"),
     path("runway/ist/", api.runway_ist, name="runway-ist"),
