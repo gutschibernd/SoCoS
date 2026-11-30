@@ -296,8 +296,11 @@ Produktion gilt (Security-Header, axes-Konfiguration), wird einzeln geprüft.
 Bei Aufträgen wie „lege ein Meeting an", „trag den Kontakt ein" o. ä. ist die
 **Live-Seite https://socos.test.sopharmis.com** gemeint, nicht die lokale
 Datenbank. **Zuerst nachfragen, dass der Nutzer sich dort anmeldet**, bevor
-irgendetwas eingetragen wird — im Browserfenster der App, **selbst**. Die
+irgendetwas eingetragen wird — **in Chrome** (Claude in Chrome), **selbst**. Die
 Sitzung bleibt danach bestehen, und Claude arbeitet über die Oberfläche weiter.
+
+**Immer Chrome, nicht das Browserfenster der Desktop-App** (Bernd,
+2026-11-30).
 
 **Warum der Nutzer das Passwort selbst eintippt:** Claude gibt keine echten
 Passwörter in ein Anmeldeformular ein, auch dann nicht, wenn sie im Chat
