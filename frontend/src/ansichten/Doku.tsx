@@ -886,7 +886,7 @@ function ModuleDoku() {
           schritte={[
             "Wer selbst Stränge hat, landet gleich auf seiner Seite. Alle anderen sehen zuerst, wen es gibt, mit seinen Strängen als Linien, und wählen. Oben stehen die Namen als Reiter — sehen darf jeder jeden.",
             "„+ Strang“ legt einen an: für wen, Haupt- oder Nebenstrang, ein Arbeitspaket — neu in einer Phase, die du wählst, oder eines, das es schon gibt —, das Ziel und die Stunden dafür.",
-            "In jedem Strang die To-Dos abhaken oder unten ein neues dazuschreiben und Enter. Die Linie oben füllt sich mit.",
+            "In jedem Strang die To-Dos abhaken oder unten ein neues dazuschreiben und Enter. Ein Klick auf den Text benennt ein To-Do um, der Korb daneben entfernt es. Die Linie oben füllt sich mit.",
             "„Start“ auf der eigenen Seite lässt die Uhr auf diesem Strang laufen. Dasselbe steht im Baustein „Mein Praktikum“ der Übersicht — wer einen Strang hat, bekommt ihn als ersten.",
           ]}
         />

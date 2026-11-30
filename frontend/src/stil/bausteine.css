@@ -2531,10 +2531,21 @@ button.todo-text:focus-visible { outline: 2px solid var(--akzent); outline-offse
 }
 .strang-laeuft .punkt { width: 8px; height: 8px; border-radius: 50%; background: var(--gut); }
 .strang-todos { list-style: none; margin: 0; padding: 0; }
-.strang-todos li { border-bottom: 1px solid var(--flaeche-leise); }
-.strang-todos label { display: flex; align-items: center; gap: 10px; min-height: var(--griff); font-size: 14.5px; cursor: pointer; }
+.strang-todos li { display: flex; align-items: center; gap: 4px; min-height: var(--griff); font-size: 14.5px; border-bottom: 1px solid var(--flaeche-leise); }
+/* Das Kästchen allein ist 18 px — sein Etikett macht daraus ein Fingerziel. */
+.strang-haken { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 32px; min-height: var(--griff); cursor: pointer; }
 .strang-todos input { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; accent-color: var(--marke); }
-.strang-todos li[data-erledigt] span { color: var(--text-leise); text-decoration: line-through; }
+.strang-todo-titel { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+button.strang-todo-titel { margin: 0; }
+.strang-todos li[data-erledigt] .strang-todo-titel { color: var(--text-leise); text-decoration: line-through; }
+/* Der Korb steht leise da und wird erst an der Zeile deutlich — zehn Körbe
+   untereinander wären lauter als die To-Dos selbst. Am Handy gibt es kein
+   Überfahren, dort bleibt er sichtbar. */
+.strang-weg { flex: 0 0 auto; padding: 0 12px; color: var(--text-sehr-leise); background: none; border-color: transparent; }
+@media (hover: hover) {
+  .strang-todos li .strang-weg { opacity: 0; }
+  .strang-todos li:hover .strang-weg, .strang-todos .strang-weg:focus-visible { opacity: 1; }
+}
 .strang-dazu { display: flex; gap: 8px; margin-top: 8px; }
 .strang-dazu .feld { flex: 1 1 auto; min-width: 0; }
 .strang-wahl { width: fit-content; max-width: 100%; margin-top: 4px; }

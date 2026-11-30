@@ -20,7 +20,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 
 import { hole } from "../basis/api";
-import { useLaufend, useNeuLaden, useProjekte, useTeam, type Ich, type Paket, type Projekt } from "../basis/daten";
+import { useLaufend, useNeuLaden, useProjekte, useTeam, type Ich, type Paket, type Projekt, type Unteraufgabe } from "../basis/daten";
 import { melden } from "../basis/meldungen";
 import type { Wechseln } from "../basis/router";
 import { paketgruppen } from "../basis/start";
@@ -39,7 +39,9 @@ import {
 } from "../basis/straenge";
 import { clockIn } from "../basis/uhr";
 import { Zustand } from "../basis/Zustand";
+import { Feldtext } from "../bausteine/Feldtext";
 import { Leerstelle } from "../bausteine/Leerstelle";
+import { Loeschdialog } from "../bausteine/Loeschdialog";
 import { Paketwahl } from "../bausteine/Paketwahl";
 import { Zeichen } from "../bausteine/Zeichen";
 
@@ -411,14 +413,19 @@ export function Strangstart({ paket }: { paket: Paket }) {
 
 /**
  * Die To-Dos des Strangs: die Unteraufgaben des Pakets, die dieser Person
- * gehören oder niemandem. Abhaken und dazuschreiben an Ort und Stelle — ein
- * Fenster für eine Zeile Text wäre ein Klick zu viel. Umbenennen, planen und
- * entfernen geht auf der Projektseite, wo die Unteraufgaben zu Hause sind.
+ * gehören oder niemandem. Abhaken, dazuschreiben, umbenennen und entfernen an
+ * Ort und Stelle — ein Fenster für eine Zeile Text wäre ein Klick zu viel.
+ * Planen (Zeitraum, Verantwortliche) bleibt auf der Projektseite.
+ *
+ * **Umbenennen und Entfernen gab es hier bis 2026-11-30 nicht** — mit dem
+ * Verweis auf die Projektseite. Nur sucht dort niemand die To-Dos eines
+ * Praktikanten, und wer sich vertippt hatte, blieb darauf sitzen (Bernd).
  */
 function Todoliste({ strang, person, darf }: { strang: Strang; person: number; darf: boolean }) {
   const neuLaden = useNeuLaden();
   const [text, setText] = useState("");
   const [legtAn, setLegtAn] = useState(false);
+  const [weg, setWeg] = useState<Unteraufgabe | null>(null);
   // Der Haken steht sofort, nicht erst, wenn die Projekte neu geladen sind —
   // das dauert, und ein Kästchen, das nach dem Klick zurückspringt, wird
   // ein zweites Mal geklickt. Was der Server bestätigt hat, fällt wieder heraus.
@@ -441,6 +448,24 @@ function Todoliste({ strang, person, darf }: { strang: Strang; person: number; d
         const { [id]: _, ...rest } = alt;
         return rest;
       });
+    }
+  }
+
+  async function umbenennen(id: number, titel: string) {
+    if (!titel) return false; // Ein leeres To-Do ist keines — entfernen geht über den Korb.
+    await hole(`/unteraufgaben/${id}/`, { method: "PATCH", body: JSON.stringify({ titel }) });
+    neuLaden();
+  }
+
+  async function entfernen(t: Unteraufgabe, wie: "erledigt" | "weg") {
+    setWeg(null);
+    try {
+      if (wie === "erledigt")
+        await hole(`/unteraufgaben/${t.id}/`, { method: "PATCH", body: JSON.stringify({ erledigt: true }) });
+      else await hole(`/unteraufgaben/${t.id}/`, { method: "DELETE" });
+      neuLaden();
+    } catch {
+      // `hole` hat den Grund schon gemeldet.
     }
   }
 
@@ -474,15 +499,36 @@ function Todoliste({ strang, person, darf }: { strang: Strang; person: number; d
             const erledigt = gesetzt[t.id] ?? t.erledigt;
             return (
               <li key={t.id} data-erledigt={erledigt ? "ja" : undefined}>
-                <label>
+                {/* Das Kästchen hat sein eigenes Etikett: Der Titel ist jetzt
+                    ein Feld zum Umbenennen, und ein Klick darauf soll nicht
+                    nebenbei abhaken. */}
+                <label className="strang-haken">
                   <input
                     type="checkbox"
                     checked={erledigt}
                     disabled={!darf}
+                    aria-label={`„${t.titel}“ erledigt`}
                     onChange={(e) => abhaken(t.id, e.target.checked)}
                   />
-                  <span>{t.titel}</span>
                 </label>
+                <Feldtext
+                  klasse="strang-todo-titel"
+                  wert={t.titel}
+                  aendern={darf}
+                  hoechstens={250}
+                  speichern={(titel) => umbenennen(t.id, titel)}
+                />
+                {darf && (
+                  <button
+                    type="button"
+                    className="knopf-still strang-weg"
+                    aria-label={`„${t.titel}“ entfernen`}
+                    title="Entfernen"
+                    onClick={() => setWeg(t)}
+                  >
+                    <Zeichen name="korb" />
+                  </button>
+                )}
               </li>
             );
           })}
@@ -503,6 +549,15 @@ function Todoliste({ strang, person, darf }: { strang: Strang; person: number; d
             Dazu
           </button>
         </form>
+      )}
+      {weg && (
+        <Loeschdialog
+          name={weg.titel}
+          was="Das To-Do"
+          milder={weg.erledigt ? undefined : { text: "Als erledigt abhaken", tun: () => entfernen(weg, "erledigt") }}
+          abbrechen={() => setWeg(null)}
+          loeschen={() => entfernen(weg, "weg")}
+        />
       )}
     </>
   );
