@@ -434,3 +434,14 @@ export function mailentwurf(kontakt: Pick<Kontakt, "name" | "anrede" | "email">)
   const koerper = `${anredezeile(kontakt)}\n\n`;
   return `mailto:${encodeURIComponent(kontakt.email)}?body=${encodeURIComponent(koerper)}`;
 }
+
+/**
+ * Der Weg zu einer Person: Eine eigene Seite hat sie nicht, sie steht als
+ * Kachel bei ihrem Haus — oder unter den losen Kontakten. Eine Kennung der
+ * Person in den Weg zu schreiben, öffnete die Organisation, die zufällig
+ * dieselbe Nummer trägt.
+ */
+export function kontaktWeg(kontakt: Pick<Kontakt, "organisation"> | undefined): string | null {
+  if (!kontakt) return null;
+  return kontakt.organisation === null ? "lose" : String(kontakt.organisation);
+}

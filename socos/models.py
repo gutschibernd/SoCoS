@@ -1649,11 +1649,18 @@ class Aufgabe(Basismodell):
     Priorität, ein Haken — mehr ist es nicht, und mehr soll es nicht werden.
 
     **Nicht zu verwechseln mit `Unteraufgabe`.** Die hängt an einem
-    Arbeitspaket und beschreibt ein Stück Projektarbeit. Eine `Aufgabe` hängt
-    an niemandem und an nichts: Sie ist der Zettel, der sonst am Bildschirmrand
-    klebt. Es gibt bewusst **keinen** Verweis auf ein Paket — sonst wäre es die
-    dritte Stelle, an der Projektarbeit steht, und die Tafel wäre keine Tafel
-    mehr, sondern eine zweite Projektansicht.
+    Arbeitspaket und beschreibt ein Stück Projektarbeit. Eine `Aufgabe` ist der
+    Zettel, der sonst am Bildschirmrand klebt. Es gibt bewusst **keinen**
+    Verweis auf ein Paket — sonst wäre es die dritte Stelle, an der
+    Projektarbeit steht, und die Tafel wäre keine Tafel mehr, sondern eine
+    zweite Projektansicht.
+
+    **Ein Meeting und Kontakte dürfen dranhängen (seit 2026-12-02), von Hand
+    und freiwillig.** So entschieden auf Bernds Wunsch „Aufgaben mit Meeting
+    oder Personen verknüpfen". Aus dem Protokoll eines Meetings entsteht trotzdem
+    **keine** Aufgabe von selbst: Wer etwas auf die Tafel schreibt, hat
+    entschieden, dass es getan wird; ein Satz im Protokoll hat das nicht. Der
+    Verweis zeigt nur, woher der Zettel kommt — die Tafel gehört ihm nicht.
 
     **Keine Person heißt „Allgemein"** — das, was niemandem gehört. Ein
     eigenes Feld „ist_allgemein" daneben wäre ein zweiter Zustand für
@@ -1702,6 +1709,33 @@ class Aufgabe(Basismodell):
         "Idee",
         default=False,
         help_text="Steht auf der Ideenliste statt auf der Tafel — noch nicht entschieden.",
+    )
+    # Woher der Zettel kommt. Höchstens ein Meeting: Eine Aufgabe, die aus zwei
+    # Terminen stammt, ist in Wahrheit zwei Aufgaben.
+    #
+    # **`SET_NULL` und nicht `PROTECT`:** PROTECT prüft `Basismodell.delete()`
+    # von Hand, und dann ließe sich ein Meeting nicht mehr entfernen, nur weil
+    # jemand einen Zettel daran gehängt hat — die Tafel hielte das Protokoll
+    # fest. **Und nicht `CASCADE`:** Beim echten Löschen (Einspielen einer
+    # Sicherung, Tests) nähme das Meeting die Aufgabe mit, obwohl sie noch zu
+    # tun ist. Beim weichen Löschen feuert ohnehin keines von beiden: Der
+    # Verweis bleibt stehen, wird in der API ausgeblendet und ist mit dem
+    # Meeting wieder da, wenn es wiederhergestellt wird.
+    meeting = models.ForeignKey(
+        Meeting,
+        verbose_name="Meeting",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="aufgaben",
+    )
+    # Wen die Aufgabe betrifft — Personen außerhalb des Teams, anders als
+    # `personen`, die sagen, wer sie erledigt. Ohne `through` und ohne Schutz,
+    # wie `Meeting.kontakte`: Ein weich gelöschter Kontakt bleibt in der
+    # Zwischentabelle stehen und kommt mit dem Wiederherstellen zurück; die
+    # API zeigt ihn solange nicht.
+    kontakte = models.ManyToManyField(
+        Kontakt, verbose_name="Kontakte", blank=True, related_name="aufgaben"
     )
 
     class Meta(Basismodell.Meta):

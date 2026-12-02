@@ -1212,15 +1212,27 @@ class AufgabeViewSet(SocosViewSet):
     wird in `basis/aufgaben.ts` herausgetrennt. Ein `?idee=` daneben wäre ein
     Filter ohne Aufrufer — die Oberfläche lädt die Tafel und die Ideen in
     einem Zug und hat beides ohnehin schon da.
+
+    `?meeting=` und `?kontakt=` sind für die Seite eines Meetings bzw. eines
+    Kontakts da, die nur die eigenen Zettel braucht und nicht die ganze Tafel.
+    Beide lassen sich mit `?erledigt=` verbinden.
     """
 
     serializer_class = ser.AufgabeSerializer
-    queryset = Aufgabe.objects.prefetch_related("personen")
+    # Meeting und Kontakte samt Haus stehen in jeder Zeile — ohne das hier
+    # wären es bei fünfzig Zetteln hundertfünfzig Abfragen.
+    queryset = Aufgabe.objects.select_related("meeting").prefetch_related(
+        "personen", "kontakte__organisation"
+    )
 
     def get_queryset(self):
         menge = super().get_queryset()
         if (erledigt := self.request.query_params.get("erledigt")) in ("ja", "nein"):
             menge = menge.filter(erledigt=erledigt == "ja")
+        if meeting := self.request.query_params.get("meeting"):
+            menge = menge.filter(meeting_id=meeting)
+        if kontakt := self.request.query_params.get("kontakt"):
+            menge = menge.filter(kontakte__id=kontakt)
         return menge
 
 

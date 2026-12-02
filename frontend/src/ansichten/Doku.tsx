@@ -403,6 +403,10 @@ function AufgabenDoku() {
               begriff: "Frist",
               text: "Heute im Kupferton, überfällig in Rot. „Ohne“ nimmt sie wieder weg. Ein anderes Datum als die vier Knöpfe setzt du in der aufgeklappten Zeile.",
             },
+            {
+              begriff: "Meeting und Personen",
+              text: "Unter „Bezug“ hängst du eine Aufgabe an ein Meeting und an Personen — tippen, Enter nimmt den ersten Treffer. Sie steht dann auch auf der Meetingseite und bei der Person, und die Suche über der Tafel findet sie über Meetingtitel, Name und Haus.",
+            },
           ]}
         />
         <p className="doku-text">

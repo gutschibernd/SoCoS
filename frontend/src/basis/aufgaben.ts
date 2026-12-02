@@ -9,7 +9,7 @@
  * der zweite läuft beim nächsten Anfassen auseinander.
  */
 
-import type { Aufgabe, Teammitglied } from "./daten";
+import type { Aufgabe, Kontaktverweis, Teammitglied } from "./daten";
 
 export type Prioritaet = Aufgabe["prioritaet"];
 
@@ -253,4 +253,64 @@ export function fristText(frist: string, heute = new Date()): { text: string; dr
             ? "1 Tag drüber"
             : `${-tage} Tage drüber`;
   return { text: `${datum} · ${wann}`, drueber: tage < 0, bald: tage >= 0 && tage <= 7 };
+}
+
+/**
+ * Ob eine Aufgabe zur Suche passt — über ihren Text **und** das, woran sie
+ * hängt: den Titel des Meetings, die Namen der Personen und ihrer Häuser.
+ * „Was haben wir Berger zugesagt?" ist die Frage, mit der man hier sucht, und
+ * Berger steht selten im Text der Aufgabe selbst.
+ *
+ * Mehrere Wörter müssen alle passen, jedes für sich irgendwo — wie in der
+ * Personensuche (`besteTreffer`).
+ */
+export function passtAufgabe(aufgabe: Aufgabe, suche: string): boolean {
+  const woerter = suche.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (woerter.length === 0) return true;
+  const felder = [
+    aufgabe.text,
+    aufgabe.meeting_zeile?.titel ?? "",
+    ...aufgabe.kontakte_zeilen.map((k) => `${k.name} ${k.organisation}`),
+  ]
+    .join(" ")
+    .toLowerCase();
+  return woerter.every((w) => felder.includes(w));
+}
+
+/**
+ * Die Aufgaben an einem Meeting oder einer Person: das Offene oben, wie auf
+ * der Tafel gereiht, das Erledigte abgesetzt darunter — zuletzt Abgehaktes
+ * zuerst. Ideen stehen beim Offenen; die Zeile sagt, dass es eine ist.
+ */
+export function verknuepfte(aufgaben: Aufgabe[]): { offen: Aufgabe[]; erledigt: Aufgabe[] } {
+  return {
+    offen: sortiere(aufgaben.filter((a) => !a.erledigt)),
+    erledigt: sortiereErledigte(aufgaben.filter((a) => a.erledigt)),
+  };
+}
+
+/**
+ * Der Tag eines Meetings an einer Aufgabe: „14.10." im laufenden Jahr,
+ * „14.10.2025" davor oder danach — ohne Jahr hieße der Oktober vom Vorjahr
+ * dasselbe wie der jetzige.
+ */
+export function kurzdatum(datum: string, heute = new Date()): string {
+  const [j, m, t] = datum.split("-");
+  return Number(j) === heute.getFullYear() ? `${t}.${m}.` : `${t}.${m}.${j}`;
+}
+
+/**
+ * Eine Person an die Bezugsliste hängen bzw. von ihr lösen — als Schritt vom
+ * **jeweils letzten** Stand aus, nicht als fertige neue Liste.
+ *
+ * Warum nicht einfach die neue Liste: Wer zwei Personen kurz hintereinander
+ * wählt, bevor die erste Antwort da ist, baute die zweite Liste aus dem Stand
+ * vor der ersten — und der zweite PATCH löschte die erste Person wieder.
+ */
+export function mitKontakt(liste: Kontaktverweis[], kontakt: Kontaktverweis): Kontaktverweis[] {
+  return liste.some((k) => k.id === kontakt.id) ? liste : [...liste, kontakt];
+}
+
+export function ohneKontakt(liste: Kontaktverweis[], id: number): Kontaktverweis[] {
+  return liste.filter((k) => k.id !== id);
 }

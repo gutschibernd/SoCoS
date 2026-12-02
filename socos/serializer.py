@@ -764,35 +764,120 @@ class AufgabeSerializer(serializers.ModelSerializer):
 
     Namen und Kürzel liefert die Aufgabe nicht mit: Die Oberfläche hat das
     Team ohnehin geladen und schlägt dort nach.
+
+    **Meeting und Kontakte dagegen schon** (`meeting_zeile`,
+    `kontakte_zeilen`): Die hat die Tafel nicht geladen, und es wären bei
+    jeder Aufgabe zwei Abfragen mehr, um eine Überschrift und zwei Namen zu
+    zeigen. Geschrieben wird über `meeting` und `kontakte`.
+
+    Was weich gelöscht ist, taucht in beiden nicht mehr auf — die Zuordnung
+    bleibt aber in der Datenbank stehen und ist mit dem Wiederherstellen
+    wieder da.
     """
+
+    # Ausdrücklich über `objects`, also nur Aktives: Ein gelöschtes Meeting
+    # oder ein gelöschter Kontakt wird abgelehnt, statt still angehängt zu
+    # werden und danach unsichtbar zu sein.
+    meeting = serializers.PrimaryKeyRelatedField(
+        queryset=Meeting.objects.all(), allow_null=True, required=False
+    )
+    kontakte = serializers.PrimaryKeyRelatedField(
+        queryset=Kontakt.objects.all(), many=True, required=False
+    )
+    meeting_zeile = serializers.SerializerMethodField()
+    kontakte_zeilen = serializers.SerializerMethodField()
 
     class Meta:
         model = Aufgabe
         fields = [
             "id", "text", "personen", "prioritaet", "erledigt",
-            "frist", "ist_idee", "erstellt_am", "geaendert_am",
+            "frist", "ist_idee", "meeting", "meeting_zeile",
+            "kontakte", "kontakte_zeilen", "erstellt_am", "geaendert_am",
         ]
         read_only_fields = ["id", "erstellt_am", "geaendert_am"]
 
+    def _aktives_meeting(self, aufgabe):
+        # Der Vorwärtsverweis geht über den Basis-Manager und liefert auch ein
+        # weich gelöschtes Meeting — deshalb hier die Prüfung.
+        meeting = aufgabe.meeting
+        return meeting if meeting is not None and not meeting.ist_geloescht else None
+
+    def _aktive_kontakte(self, aufgabe):
+        # Über `.all()` und nicht `.filter(...)`, damit das `prefetch_related`
+        # im ViewSet greift; gefiltert wird hier in Python.
+        return [k for k in aufgabe.kontakte.all() if not k.ist_geloescht]
+
+    def to_representation(self, aufgabe):
+        daten = super().to_representation(aufgabe)
+        # Sonst stünde in `meeting` noch die Nummer eines gelöschten Meetings,
+        # während `meeting_zeile` schon leer ist — und wer die Aufgabe so
+        # zurückschickt, wie er sie bekommen hat, bekäme eine 400.
+        if self._aktives_meeting(aufgabe) is None:
+            daten["meeting"] = None
+        daten["kontakte"] = [k.id for k in self._aktive_kontakte(aufgabe)]
+        return daten
+
+    def get_meeting_zeile(self, aufgabe):
+        meeting = self._aktives_meeting(aufgabe)
+        if meeting is None:
+            return None
+        return {"id": meeting.id, "titel": meeting.titel, "datum": meeting.datum.isoformat()}
+
+    def get_kontakte_zeilen(self, aufgabe):
+        return [
+            {
+                "id": k.id,
+                "name": k.name,
+                "organisation": k.organisation.name if k.organisation else "",
+            }
+            for k in sorted(self._aktive_kontakte(aufgabe), key=lambda k: k.name.casefold())
+        ]
+
+    @staticmethod
+    def _kontaktstand(aufgabe):
+        # Verglichen wird über die Nummer, ins Protokoll geht der Name: Zwei
+        # Kontakte gleichen Namens gegeneinander zu tauschen ist auch eine
+        # Änderung.
+        return sorted(
+            ((k.name, k.pk) for k in aufgabe.kontakte.filter(geloescht_am__isnull=True)),
+            key=lambda paar: (paar[0].casefold(), paar[1]),
+        )
+
     def update(self, aufgabe, daten):
         """
-        Wer die Personen geändert hat, schreibt das Protokoll hier selbst.
+        Wer die Personen oder Kontakte geändert hat, schreibt das Protokoll
+        hier selbst.
 
         **Warum nicht über die Signale in `protokoll.py`:** Die sehen nur die
         Spalten der Tabelle, und eine Menge ist keine. Ein allgemeines
         `m2m_changed` wäre der breitere Weg, feuert aber auch beim Einspielen
         einer Sicherung — ohne ein `raw`, an dem man das erkennen könnte — und
         schriebe dann für jede Zuordnung einen Eintrag, den niemand gemacht hat.
+
+        Das Meeting braucht das nicht: Es ist eine Spalte und läuft über die
+        Signale mit.
+
+        **Die Kontakte mit Namen, nicht mit Nummern:** Wer das Protokoll liest,
+        hat keine Liste daneben, in der er eine Kontaktnummer nachschlagen
+        könnte — und ist der Kontakt später gelöscht, fände er ihn auch nicht
+        mehr.
         """
         vorher = sorted(aufgabe.personen.values_list("pk", flat=True))
+        kontakte_vorher = self._kontaktstand(aufgabe)
         aufgabe = super().update(aufgabe, daten)
         nachher = sorted(aufgabe.personen.values_list("pk", flat=True))
+        kontakte_nachher = self._kontaktstand(aufgabe)
+
+        aenderungen = {}
         if vorher != nachher:
-            Protokolleintrag.schreiben(
-                aufgabe,
-                Protokolleintrag.Aktion.GEAENDERT,
-                {"personen": {"alt": vorher, "neu": nachher}},
-            )
+            aenderungen["personen"] = {"alt": vorher, "neu": nachher}
+        if kontakte_vorher != kontakte_nachher:
+            aenderungen["kontakte"] = {
+                "alt": [name for name, _ in kontakte_vorher],
+                "neu": [name for name, _ in kontakte_nachher],
+            }
+        if aenderungen:
+            Protokolleintrag.schreiben(aufgabe, Protokolleintrag.Aktion.GEAENDERT, aenderungen)
         return aufgabe
 
     def validate_text(self, text):

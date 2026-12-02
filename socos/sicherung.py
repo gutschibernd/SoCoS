@@ -79,6 +79,11 @@ LOESCHREIHENFOLGE = [
     "socos.Verlaufseintrag",
     "socos.Eventziel",
     "socos.Eventanhang",
+    # Die Aufgabe zeigt auf Meeting, Kontakte und Nutzer und steht deshalb vor
+    # allen dreien. Andersherum ginge es auch (SET_NULL, die Zwischentabelle
+    # fällt mit), aber dann schriebe das Leeren erst jeden Verweis auf null,
+    # bevor es die Aufgabe ohnehin wegwirft.
+    "socos.Aufgabe",
     # Der Abschnitt vor dem Meeting, das Meeting vor Kontakt und Organisation:
     # Es zeigt auf beide (als Menge), und die Zwischentabellen hängen an ihm.
     "socos.Meetingabschnitt",
@@ -127,8 +132,6 @@ LOESCHREIHENFOLGE = [
     # Zeigt auf nichts, und auf ihn zeigt nichts.
     "socos.Runwayplan",
     "socos.Rueckmeldung",
-    # Zeigt auf den Nutzer und steht deshalb vor ihm.
-    "socos.Aufgabe",
     "socos.Praktikumsthema",
     # Zeigt auf nichts, und auf sie zeigt nichts.
     "socos.Nebenaufgabe",

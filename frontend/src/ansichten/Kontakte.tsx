@@ -68,6 +68,7 @@ import { Loeschdialog } from "../bausteine/Loeschdialog";
 import { Notiztext } from "../bausteine/Notizfeld";
 import { Suchfeld } from "../bausteine/Suchfeld";
 import { Verlaufsdialog, type Verlaufswerte, type Zielgruppe } from "../bausteine/Verlaufsdialog";
+import { VerknuepfteAufgaben } from "../bausteine/VerknuepfteAufgaben";
 import { Zeichen } from "../bausteine/Zeichen";
 
 /** Der Weg zu den Personen ohne Organisation. Kein Name kann so heißen. */
@@ -258,6 +259,7 @@ export function Kontakte({
           zumMeeting={(id) => wechseln("meetings", String(id))}
           zumEvent={(id) => wechseln("events", String(id))}
           zurFoerderung={(weg) => wechseln("module", weg)}
+          zurTafel={() => wechseln("aufgaben")}
         />
       ) : unter === LOSE ? (
         <LoseSeite
@@ -269,6 +271,7 @@ export function Kontakte({
           zumLoeschen={setLoeschen}
           zumMeeting={(id) => wechseln("meetings", String(id))}
           zumEvent={(id) => wechseln("events", String(id))}
+          zurTafel={() => wechseln("aufgaben")}
         />
       ) : (
         <Uebersicht
@@ -684,6 +687,7 @@ function Organisationsseite({
   zumMeeting,
   zumEvent,
   zurFoerderung,
+  zurTafel,
 }: {
   org: Organisation;
   organisationen: Organisation[];
@@ -695,6 +699,7 @@ function Organisationsseite({
   zumMeeting: (id: number) => void;
   zumEvent: (id: number) => void;
   zurFoerderung: (weg: string) => void;
+  zurTafel: () => void;
 }) {
   return (
     <>
@@ -803,6 +808,7 @@ function Organisationsseite({
         neuLaden={neuLaden}
         zumLoeschen={zumLoeschen}
         zumEvent={zumEvent}
+        zurTafel={zurTafel}
       />
 
       <Foerderfragenkarte org={org} ich={ich} neuLaden={neuLaden} zurFoerderung={zurFoerderung} />
@@ -991,6 +997,7 @@ function LoseSeite({
   zumLoeschen,
   zumMeeting,
   zumEvent,
+  zurTafel,
 }: {
   kontakte: Kontakt[];
   organisationen: Organisation[];
@@ -1000,6 +1007,7 @@ function LoseSeite({
   zumLoeschen: (auftrag: Loeschauftrag) => void;
   zumMeeting: (id: number) => void;
   zumEvent: (id: number) => void;
+  zurTafel: () => void;
 }) {
   return (
     <>
@@ -1026,6 +1034,7 @@ function LoseSeite({
         neuLaden={neuLaden}
         zumLoeschen={zumLoeschen}
         zumEvent={zumEvent}
+        zurTafel={zurTafel}
       />
 
       <Verlaufskarte
@@ -1065,6 +1074,7 @@ function Personenkarte({
   neuLaden,
   zumLoeschen,
   zumEvent,
+  zurTafel,
 }: {
   kontakte: Kontakt[];
   organisationen: Organisation[];
@@ -1075,6 +1085,7 @@ function Personenkarte({
   neuLaden: () => void;
   zumLoeschen: (auftrag: Loeschauftrag) => void;
   zumEvent: (id: number) => void;
+  zurTafel: () => void;
 }) {
   const [neue, setNeue] = useState({ name: "", funktion: "" });
   const [fehler, setFehler] = useState("");
@@ -1119,6 +1130,7 @@ function Personenkarte({
               neuLaden={neuLaden}
               zumLoeschen={zumLoeschen}
               zumEvent={zumEvent}
+              zurTafel={zurTafel}
             />
           ))}
         </div>
@@ -1166,6 +1178,7 @@ function Personenkachel({
   neuLaden,
   zumLoeschen,
   zumEvent,
+  zurTafel,
 }: {
   kontakt: Kontakt;
   organisationen: Organisation[];
@@ -1174,6 +1187,7 @@ function Personenkachel({
   neuLaden: () => void;
   zumLoeschen: (auftrag: Loeschauftrag) => void;
   zumEvent: (id: number) => void;
+  zurTafel: () => void;
 }) {
   const speichern = async (daten: Record<string, unknown>) => {
     await aendern(`/kontakte/${kontakt.id}/`, daten);
@@ -1287,6 +1301,8 @@ function Personenkachel({
       </div>
 
       <UeberDiePerson kontakt={kontakt} ich={ich} speichern={speichern} />
+
+      <VerknuepfteAufgaben bezug={{ kontakt: kontakt.id }} name={kontakt.name} ich={ich} zurTafel={zurTafel} zugeklappt />
 
       <Personenevents
         kontakt={kontakt}

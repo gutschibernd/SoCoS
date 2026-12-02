@@ -89,7 +89,21 @@ export type Aufgabe = {
   ist_idee: boolean;
   erstellt_am: string;
   geaendert_am: string;
+  /**
+   * Höchstens ein Meeting, aus dem die Aufgabe kommt oder zu dem sie gehört.
+   * `meeting` und `kontakte` sind die Nummern — damit wird geschrieben;
+   * `meeting_zeile` und `kontakte_zeilen` dieselben mit Namen, nur lesbar.
+   */
+  meeting: number | null;
+  kontakte: number[];
+  meeting_zeile: Meetingverweis | null;
+  kontakte_zeilen: Kontaktverweis[];
 };
+
+/** Ein Meeting, wie es an einer Aufgabe steht: genug, um es zu nennen und hinzuspringen. */
+export type Meetingverweis = { id: number; titel: string; datum: string };
+/** Eine Person, wie sie an einer Aufgabe steht. `organisation` ist der Name des Hauses oder "". */
+export type Kontaktverweis = { id: number; name: string; organisation: string };
 
 export type Unteraufgabe = {
   id: number;
@@ -417,8 +431,37 @@ export const useRueckmeldungen = () =>
  * Tafel meinen. Bei drei Leuten und ein paar Dutzend Zeilen ist das die
  * kleinere Lösung.
  */
-export const useAufgaben = () =>
-  useQuery({ queryKey: ["aufgaben"], queryFn: () => hole<Aufgabe[]>("/aufgaben/") });
+const tafelAbfrage = { queryKey: ["aufgaben"], queryFn: () => hole<Aufgabe[]>("/aufgaben/") };
+
+export const useAufgaben = () => useQuery(tafelAbfrage);
+
+/**
+ * Die Aufgaben an einem Meeting oder einer Person — samt Erledigtem.
+ *
+ * **Eine Person liest aus der ganzen Tafel** (dieselbe Abfrage wie
+ * `useAufgaben`) und filtert im Browser. Eine Organisationsseite zeigt jede
+ * Person als Kachel; mit `?kontakt=` je Kachel wären es bei vier Personen vier
+ * Anfragen, bei jedem Neuladen wieder. So ist es eine, und die Tafel hat sie
+ * danach auch schon. Das Meeting steht allein auf seiner Seite und bleibt beim
+ * Filter am Server.
+ *
+ * Beide Schlüssel beginnen mit `"aufgaben"`: `useNeuLaden` verwirft sie
+ * zusammen mit der Tafel. Wer an der Tafel ein Meeting verknüpft, sieht die
+ * Zeile auf der Meetingseite, ohne dass irgendwo eine zweite Liste der
+ * betroffenen Schlüssel stünde.
+ */
+export const useVerknuepfteAufgaben = (bezug: { meeting: number } | { kontakt: number }) =>
+  useQuery(
+    "meeting" in bezug
+      ? {
+          queryKey: ["aufgaben", "meeting", bezug.meeting],
+          queryFn: () => hole<Aufgabe[]>(`/aufgaben/?meeting=${bezug.meeting}`),
+        }
+      : {
+          ...tafelAbfrage,
+          select: (liste: Aufgabe[]) => liste.filter((a) => a.kontakte.includes(bezug.kontakt)),
+        },
+  );
 
 export const useProjekte = () =>
   useQuery({ queryKey: ["projekte"], queryFn: () => hole<Projekt[]>("/projekte/") });

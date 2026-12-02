@@ -6,9 +6,11 @@ import {
   besteTreffer,
   groesse,
   istMaildatei,
+  kontaktSchluessel,
   mailHatAnhaenge,
   mailkopf,
   mailTeilen,
+  meetingSchluessel,
   mitVerlauf,
   passtMeeting,
   teileNachZeit,
@@ -287,29 +289,57 @@ describe("besteTreffer", () => {
   ];
 
   it("liefert ohne Eingabe nichts — die Liste ist ein Vorschlag, kein Verzeichnis", () => {
-    expect(besteTreffer(leute, "  ")).toEqual([]);
+    expect(besteTreffer(leute, kontaktSchluessel, "  ")).toEqual([]);
   });
 
   /* „be" meint Berger, nicht Lieberwirth — der Anfang des Namens schlägt den
      Anfang eines Wortes darin, und der schlägt das bloße Enthalten. */
   it("reiht: Namensanfang vor Wortanfang vor Enthalten vor Haus", () => {
-    expect(besteTreffer(leute, "be", 5).map((k) => k.id)).toEqual([1, 3, 2]);
+    expect(besteTreffer(leute, kontaktSchluessel, "be", 5).map((k) => k.id)).toEqual([1, 3, 2]);
   });
 
   it("findet über das Haus, aber hinter dem Namen", () => {
-    expect(besteTreffer(leute, "nord", 5).map((k) => k.id)).toEqual([4, 1, 5]);
+    expect(besteTreffer(leute, kontaktSchluessel, "nord", 5).map((k) => k.id)).toEqual([4, 1, 5]);
   });
 
   it("verlangt bei mehreren Wörtern jedes", () => {
-    expect(besteTreffer(leute, "berg nord").map((k) => k.id)).toEqual([1]);
+    expect(besteTreffer(leute, kontaktSchluessel, "berg nord").map((k) => k.id)).toEqual([1]);
   });
 
   it("gibt höchstens die gewünschte Zahl zurück", () => {
-    expect(besteTreffer(leute, "e", 2)).toHaveLength(2);
+    expect(besteTreffer(leute, kontaktSchluessel, "e", 2)).toHaveLength(2);
   });
 
   it("findet über die Funktion", () => {
-    expect(besteTreffer(leute, "programm").map((k) => k.id)).toEqual([3]);
+    expect(besteTreffer(leute, kontaktSchluessel, "programm").map((k) => k.id)).toEqual([3]);
+  });
+});
+
+describe("besteTreffer für Meetings", () => {
+  const liste = [
+    meeting({ id: 1, titel: "Abstimmung Förderstelle", datum: "2026-03-02" }),
+    meeting({ id: 2, titel: "Abstimmung Förderstelle", datum: "2026-10-14", uhrzeit: "09:00:00" }),
+    meeting({ id: 3, titel: "Jour fixe Abstimmung", datum: "2026-11-01" }),
+    meeting({
+      id: 4,
+      titel: "Termin Klinikum",
+      datum: "2026-09-01",
+      personen: [{ id: 9, name: "Berger", funktion: "", organisation_name: "Klinikum Süd" }],
+    }),
+  ];
+
+  it("reiht über den Titel: Anfang vor Wortanfang", () => {
+    expect(besteTreffer(liste, meetingSchluessel, "abst", 5).map((m) => m.id)).toEqual([2, 1, 3]);
+  });
+
+  /* Zweimal derselbe Titel: gemeint ist fast immer das jüngere. */
+  it("stellt bei gleichem Rang das neuere Meeting voran", () => {
+    expect(besteTreffer(liste, meetingSchluessel, "förder").map((m) => m.id)).toEqual([2, 1]);
+  });
+
+  it("findet über die Personen und den Tag, aber hinter dem Titel", () => {
+    expect(besteTreffer(liste, meetingSchluessel, "berger").map((m) => m.id)).toEqual([4]);
+    expect(besteTreffer(liste, meetingSchluessel, "14.10.").map((m) => m.id)).toEqual([2]);
   });
 });
 

@@ -26,6 +26,7 @@ from socos.models import (
     Event,
     Eventziel,
     Kontakt,
+    Meeting,
     Nutzer,
     Organisation,
     Pensum,
@@ -473,6 +474,34 @@ def test_die_aufgabentafel_wandert_mit(tmp_path, medien, bearbeiter, admin_nutze
     allgemein = Aufgabe.objects.get(text="Kaffee bestellen")
     assert not allgemein.personen.exists()
     assert allgemein.erledigt
+
+
+@pytest.mark.django_db(transaction=True)
+def test_meeting_und_kontakte_einer_aufgabe_wandern_mit(tmp_path, medien):
+    """
+    Seit 2026-12-02 hängt eine Aufgabe an einem Meeting und an Kontakten. Die
+    Kontakte stehen in einer Zwischentabelle wie die Personen — geprüft wird,
+    dass sie mitwandern und dass das Leeren beim Einspielen nicht an der
+    neuen Reihenfolge Aufgabe → Meeting → Kontakt hängen bleibt.
+    """
+    termin = Meeting.objects.create(titel="Erstgespräch Klinik", datum=date(2026, 11, 20))
+    haus = Organisation.objects.create(name="Klinikum Nord")
+    berta = Kontakt.objects.create(name="Berta Huber", organisation=haus)
+    anton = Kontakt.objects.create(name="Anton Lose")
+    aufgabe = Aufgabe.objects.create(text="Angebot nachfassen", meeting=termin)
+    aufgabe.kontakte.add(berta, anton)
+
+    archiv = tmp_path / "archiv.tar.gz"
+    call_command("sicherung_erstellen", ziel=str(archiv), verbosity=0)
+
+    Aufgabe.objects.all().hart_loeschen()
+    Meeting.alle_objekte.all().hart_loeschen()
+    call_command("sicherung_einspielen", str(archiv), ja_bestand_ersetzen=True, verbosity=0)
+
+    wieder = Aufgabe.objects.get(text="Angebot nachfassen")
+    assert wieder.meeting.titel == "Erstgespräch Klinik"
+    assert {k.name for k in wieder.kontakte.all()} == {"Berta Huber", "Anton Lose"}
+    assert wieder.kontakte.get(name="Berta Huber").organisation.name == "Klinikum Nord"
 
 
 @pytest.mark.django_db(transaction=True)

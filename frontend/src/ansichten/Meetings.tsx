@@ -33,7 +33,7 @@
  * basis/router.ts).
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { hole } from "../basis/api";
 import {
@@ -53,11 +53,12 @@ import { Entwurfsfeld } from "../bausteine/Entwurfsfeld";
 import {
   abschnitteAusText,
   auftragFuerLLM,
-  besteTreffer,
+  kontaktSchluessel,
   passtMeeting,
   teileNachZeit,
   wann,
 } from "../basis/meetings";
+import { kontaktWeg } from "../basis/kontakte";
 import { melden } from "../basis/meldungen";
 import type { Seite } from "../basis/router";
 import { heuteAlsDatum } from "../basis/zeit";
@@ -69,6 +70,8 @@ import { Feldtext } from "../bausteine/Feldtext";
 import { Leerstelle } from "../bausteine/Leerstelle";
 import { Loeschdialog } from "../bausteine/Loeschdialog";
 import { Suchfeld } from "../bausteine/Suchfeld";
+import { Suchwahl } from "../bausteine/Suchwahl";
+import { VerknuepfteAufgaben } from "../bausteine/VerknuepfteAufgaben";
 import { Zeichen } from "../bausteine/Zeichen";
 
 async function aendern(pfad: string, daten: Record<string, unknown>): Promise<void> {
@@ -156,7 +159,8 @@ export function Meetings({
           ich={ich}
           neuLaden={neuLaden}
           zurueck={zurueck}
-          zumKontakt={(id) => wechseln("kontakte", String(id))}
+          zumKontakt={(id) => wechseln("kontakte", kontaktWeg(kontakte.data?.find((k) => k.id === id)))}
+          zurTafel={() => wechseln("aufgaben")}
           zumLoeschen={setLoeschen}
         />
       ) : (
@@ -450,6 +454,7 @@ function Meetingseite({
   neuLaden,
   zurueck,
   zumKontakt,
+  zurTafel,
   zumLoeschen,
 }: {
   meeting: Meeting;
@@ -460,6 +465,7 @@ function Meetingseite({
   neuLaden: () => void;
   zurueck: () => void;
   zumKontakt: (id: number) => void;
+  zurTafel: () => void;
   zumLoeschen: (auftrag: Loeschauftrag) => void;
 }) {
   const speichern = async (daten: Record<string, unknown>) => {
@@ -588,6 +594,14 @@ function Meetingseite({
           speichern={speichern}
           zumKontakt={zumKontakt}
         />
+      </div>
+
+      {/* Gleich unter dem Kopf und nicht unter dem Protokoll: Was aus dem
+          Termin folgt, ist vorher wie nachher die Frage, mit der man die
+          Seite aufmacht — und das Protokoll ist lang. */}
+      <div className="karte">
+        <h2>Aufgaben</h2>
+        <VerknuepfteAufgaben bezug={{ meeting: meeting.id }} name={meeting.titel} ich={ich} zurTafel={zurTafel} />
       </div>
 
       {/* Steht ein Protokoll, ist es das, was gelesen wird — dann rückt es
@@ -739,9 +753,15 @@ function Beteiligte({
 
       {ich.darf.bearbeiten && (
         <div className="feld-reihe">
-          <Personensuche
-            kontakte={offeneKontakte}
-            hinzufuegen={(id) => speichern({ kontakte: [...meeting.kontakte, id] })}
+          <Suchwahl
+            eintraege={offeneKontakte}
+            schluessel={kontaktSchluessel}
+            zeile={(k) => ({ titel: k.name, zusatz: k.organisation_name })}
+            nehmen={(k) => speichern({ kontakte: [...meeting.kontakte, k.id] })}
+            beschriftung="Person hinzufügen"
+            platzhalter="Person hinzufügen — Name, Haus oder Funktion tippen …"
+            alleDa="Alle Personen sind eingetragen."
+            nichts="Niemand passt zu"
           />
 
           {/* Der Wert springt nach dem Hinzufügen zurück auf "" — das Feld ist
@@ -769,81 +789,6 @@ function Beteiligte({
         </div>
       )}
     </>
-  );
-}
-
-/**
- * Eine Person finden statt sie aus einer Liste zu ziehen.
- *
- * **Kein `<select>` und keine Überlagerung**: Die Treffer stehen als Knöpfe
- * unter dem Feld, höchstens drei — das ist eine Antwort auf das Getippte,
- * kein Verzeichnis. Bei dreißig Kontakten ist ein Aufklappmenü noch zu
- * überblicken, bei dreihundert nicht mehr, und die Reihung (siehe
- * `besteTreffer`) sagt schon nach zwei Buchstaben, wer gemeint ist.
- *
- * Enter nimmt den ersten Treffer; der ist deshalb auch so gezeichnet. Nach dem
- * Eintragen bleibt der Fokus im Feld: Meist kommt gleich die nächste Person.
- */
-function Personensuche({
-  kontakte,
-  hinzufuegen,
-}: {
-  kontakte: Kontakt[];
-  hinzufuegen: (id: number) => Promise<void>;
-}) {
-  const [suche, setSuche] = useState("");
-  const feld = useRef<HTMLInputElement>(null);
-  const treffer = besteTreffer(kontakte, suche);
-
-  async function nehmen(k: Kontakt) {
-    setSuche("");
-    await hinzufuegen(k.id);
-    feld.current?.focus();
-  }
-
-  if (kontakte.length === 0)
-    return <p className="tabellen-hinweis personensuche">Alle Personen sind eingetragen.</p>;
-
-  return (
-    <div className="personensuche">
-      <input
-        ref={feld}
-        type="text"
-        className="feld"
-        aria-label="Person hinzufügen"
-        placeholder="Person hinzufügen — Name, Haus oder Funktion tippen …"
-        autoComplete="off"
-        value={suche}
-        onChange={(e) => setSuche(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && treffer[0]) {
-            e.preventDefault();
-            nehmen(treffer[0]);
-          }
-          if (e.key === "Escape") setSuche("");
-        }}
-      />
-      {suche.trim() && (
-        <div className="treffer" aria-live="polite">
-          {treffer.length === 0 ? (
-            <span className="tabellen-hinweis">Niemand passt zu „{suche.trim()}“.</span>
-          ) : (
-            treffer.map((k, i) => (
-              <button
-                type="button"
-                key={k.id}
-                className={i === 0 ? "treffer-knopf treffer-erster" : "treffer-knopf"}
-                onClick={() => nehmen(k)}
-              >
-                <Zeichen name="plus" />
-                <span>{k.name}</span>
-                {k.organisation_name && <em>· {k.organisation_name}</em>}
-              </button>
-            ))
-          )}
-        </div>
-      )}
-    </div>
   );
 }
 

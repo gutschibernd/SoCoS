@@ -33,10 +33,39 @@ export function passtMeeting(meeting: Meeting, suche: string): boolean {
   return felder.join(" ").toLowerCase().includes(wort);
 }
 
-/* --- Personen finden ------------------------------------------------------ */
+/* --- Personen und Meetings finden ---------------------------------------- */
 
 /**
- * Die besten Treffer für „wen trag ich ein" — wenige, gereiht, nicht alle.
+ * Was die Reihung an einem Eintrag liest: den **Namen**, nach dem zuerst
+ * gesucht wird, das, was **nebenbei** auch passt, und — freiwillig — was bei
+ * gleichem Rang **neuer** ist (größer zuerst).
+ */
+export type Suchschluessel = { name: string; nebenbei: string; neuer?: string };
+
+/** Eine Person: Name zuerst, Haus und Funktion nebenbei. */
+export const kontaktSchluessel = (k: Kontakt): Suchschluessel => ({
+  name: k.name,
+  nebenbei: `${k.organisation_name} ${k.funktion}`,
+});
+
+/**
+ * Ein Meeting: der Titel zuerst; nebenbei, wer dabei war, und der Tag, wie er
+ * dasteht („14.10.2026") — „das mit Berger im Oktober" ist die Frage, mit der
+ * man ein Meeting sucht, dessen Titel man vergessen hat.
+ *
+ * Bei gleichem Rang das neuere zuerst: Wer „Abstimmung" tippt, meint fast
+ * immer die von letzter Woche und nicht die vom Frühjahr.
+ */
+export const meetingSchluessel = (m: Meeting): Suchschluessel => ({
+  name: m.titel,
+  nebenbei: [...m.personen.map((p) => p.name), ...m.haeuser.map((h) => h.name), wann(m)].join(" "),
+  neuer: `${m.datum} ${m.uhrzeit ?? ""}`,
+});
+
+/**
+ * Die besten Treffer für „wen (oder was) trag ich ein" — wenige, gereiht,
+ * nicht alle. Für Personen wie für Meetings dieselbe Reihung; was ein Eintrag
+ * „Name" und „nebenbei" nennt, sagt `schluessel`.
  *
  * **Warum eine Rangfolge und nicht bloß ein Filter:** Wer „be" tippt, meint
  * Berger, nicht Lieberwirth — obwohl beide die zwei Buchstaben enthalten. Ein
@@ -46,24 +75,37 @@ export function passtMeeting(meeting: Meeting, suche: string): boolean {
  * jemandem, der Nordmann heißt.
  *
  * Mehrere Wörter müssen alle passen („berger nord"), jedes für sich irgendwo.
- * Gleichstand entscheidet der Name — damit die Liste bei jedem Tippen stabil
- * bleibt und nicht springt.
+ * Gleichstand entscheidet, was neuer ist, dann der Name — damit die Liste bei
+ * jedem Tippen stabil bleibt und nicht springt.
  */
-export function besteTreffer(kontakte: Kontakt[], suche: string, anzahl = 3): Kontakt[] {
+export function besteTreffer<T>(
+  eintraege: T[],
+  schluessel: (eintrag: T) => Suchschluessel,
+  suche: string,
+  anzahl = 3,
+): T[] {
   const woerter = suche.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (woerter.length === 0) return [];
 
-  const gewichtet = kontakte
-    .map((k) => ({ k, gewicht: gewichtVon(k, woerter) }))
+  const gewichtet = eintraege
+    .map((e) => {
+      const s = schluessel(e);
+      return { e, s, gewicht: gewichtVon(s, woerter) };
+    })
     .filter((t) => t.gewicht > 0)
-    .sort((a, b) => b.gewicht - a.gewicht || a.k.name.localeCompare(b.k.name, "de"));
+    .sort(
+      (a, b) =>
+        b.gewicht - a.gewicht ||
+        (b.s.neuer ?? "").localeCompare(a.s.neuer ?? "") ||
+        a.s.name.localeCompare(b.s.name, "de"),
+    );
 
-  return gewichtet.slice(0, anzahl).map((t) => t.k);
+  return gewichtet.slice(0, anzahl).map((t) => t.e);
 }
 
-function gewichtVon(k: Kontakt, woerter: string[]): number {
-  const name = k.name.toLowerCase();
-  const nebenbei = `${k.organisation_name} ${k.funktion}`.toLowerCase();
+function gewichtVon(s: Suchschluessel, woerter: string[]): number {
+  const name = s.name.toLowerCase();
+  const nebenbei = s.nebenbei.toLowerCase();
   let summe = 0;
   for (const wort of woerter) {
     let gewicht = 0;

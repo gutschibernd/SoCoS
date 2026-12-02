@@ -1935,8 +1935,12 @@ a.mini { text-decoration: none; }
 }
 .aufgaben-spaltentitel .zahl { font-family: var(--schrift-zahl); font-size: 12px; font-weight: 400; color: var(--text-sehr-leise); font-variant-numeric: tabular-nums; }
 .aufgaben-kopf { display: flex; flex-direction: column; gap: 12px; }
-.aufgaben-kopf > .spannenwahl { align-self: flex-start; }
-.aufgaben-kopf > .suchfeld { max-width: 560px; }
+/* Reiter und Suche in einer Reihe, am Handy untereinander. Die Suche steht
+   auf allen drei Reitern; in einer eigenen Zeile schöbe sie das Feld zum
+   Anlegen nach unten. */
+.aufgaben-kopfzeile { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.aufgaben-kopfzeile > .spannenwahl { flex: 0 0 auto; }
+.aufgaben-kopfzeile > .suchfeld { flex: 1 1 260px; max-width: 460px; }
 .aufgaben-kopf .spannenwahl .zahl { margin-left: 6px; font-size: 12px; opacity: 0.8; }
 
 /* Knöpfe mit An/Aus: der Filter, die Personen, die Schnellfristen. Einer
@@ -2076,6 +2080,48 @@ a.mini { text-decoration: none; }
 .aufgabe-frist[data-lage="heute"] { background: var(--akzent-hell); color: var(--akzent); font-weight: 600; }
 .aufgabe-frist[data-lage="drueber"] { background: var(--warnung-hell); color: var(--warnung); font-weight: 600; }
 
+/* Woran eine Aufgabe hängt: eine eigene, leise Zeile unter dem Text, bündig
+   mit ihm. Die Marken sind Verweise (Markenfarbe), keine Knöpfe mit Rahmen
+   — eine Zeile mit drei umrandeten Kästchen sähe aus wie ein Formular. Sie
+   kommt nur, wo etwas verknüpft ist. */
+/* Nur Zeilen mit Bezug brechen um — und der Text darin mit Grundbreite 0,
+   sonst rutschte ein langer Satz als Ganzes unter den Haken. Alle anderen
+   Zeilen bleiben, wie sie waren. */
+.aufgabe:has(> .aufgabe-bezug) { flex-wrap: wrap; }
+.aufgabe:has(> .aufgabe-bezug) > .aufgabe-text { flex-basis: 0; }
+.aufgabe-bezug {
+  flex: 1 1 100%; min-width: 0;
+  display: flex; flex-wrap: wrap; gap: 2px 12px;
+  margin-top: -6px; padding: 0 12px 6px var(--griff);
+}
+.bezug-marke {
+  display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-width: 0;
+  min-height: 26px; padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; font-size: 12.5px; color: var(--marke); text-align: left;
+}
+.bezug-marke:hover .bezug-name { text-decoration: underline; }
+.bezug-marke .zeichen { width: 14px; height: 14px; flex: 0 0 auto; }
+.bezug-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 28em; }
+.bezug-marke em { font-style: normal; font-size: 12px; color: var(--text-leise); white-space: nowrap; }
+
+/* Die Wahl im Menü: was gewählt ist, darunter die Suchfelder nebeneinander. */
+.bezugwahl { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.bezugwahl > .beteiligte { margin: 0; }
+.bezugwahl-felder { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.bezugwahl-felder > .suchwahl { flex: 1 1 220px; }
+.bezugwahl-felder > .tabellen-hinweis { margin: 0; align-self: center; }
+
+/* Die Aufgaben an einem Meeting oder einer Person (bausteine/VerknuepfteAufgaben.tsx).
+   Dieselben Zeilen wie auf der Tafel, nur ohne Aufklappen. */
+.verknuepft { display: flex; flex-direction: column; gap: 10px; }
+.verknuepft .aufgabe-text { cursor: default; padding-right: 0; }
+.verknuepft .aufgabe:hover { background: none; }
+.verknuepft-trenner { margin: 6px 0 0; }
+.verknuepft-tafel { align-self: flex-start; gap: 4px; }
+.verknuepft-tafel .zeichen { width: 13px; height: 13px; }
+/* In der Kachel steht die Liste unter „Über die Person" — mit Abstand zur Zeile darüber. */
+.person-mehr > .verknuepft { margin-top: 8px; }
+
 /* Die aufgeklappte Zeile. Eingerückt bis unter den Text, damit klar ist, zu
    welcher Zeile sie gehört. */
 .aufgabe-menue {
@@ -2094,6 +2140,15 @@ a.mini { text-decoration: none; }
 
 @media (pointer: coarse) {
   .aufgaben-chip, .aufgaben-datum, .idee-uebernehmen { min-height: var(--griff); }
+  /* Am Schreibtisch sitzt „Anlegen" mit 34 px im 44 px hohen Feld; am
+     Finger braucht der Knopf selbst die volle Höhe. */
+  .aufgaben-neu-zeile > .knopf { min-height: var(--griff); }
+  /* Am Finger 44 px — die Marken werden dann höher, aber nur an den
+     Zeilen, an denen etwas hängt. */
+  .bezug-marke { min-height: var(--griff); }
+  .aufgabe-bezug { margin-top: -10px; padding-bottom: 0; }
+  .bezugwahl .beteiligt-name, .bezugwahl .beteiligt > .mini { min-height: var(--griff); }
+  .bezugwahl .beteiligt > .mini { min-width: var(--griff); }
 }
 
 /* --- Meetings ------------------------------------------------------------- */
@@ -2118,13 +2173,15 @@ a.mini { text-decoration: none; }
 .beteiligt-name em { font-style: normal; color: var(--text-sehr-leise); }
 /* Ein Haus ist kein Weg: Es gibt keine Seite „diese Organisation" außerhalb
    der Kontakte, und ein Knopf, der nirgends hinführt, ist ein Versprechen. */
-.beteiligt-haus { color: var(--text); cursor: default; padding-right: 4px; }
+.beteiligt-haus, .beteiligt-fest { color: var(--text); cursor: default; padding-right: 4px; }
 .beteiligt > .mini { border: 0; background: none; min-width: 28px; }
 
-/* Das Suchfeld für Personen mit seinen Treffern darunter — im Fluss, keine
-   Überlagerung: Nichts verdeckt die Liste der schon Eingetragenen. Breiter
-   als das Haus-Feld daneben, weil hier getippt wird. */
-.personensuche { display: flex; flex-direction: column; gap: 6px; flex: 2 1 240px; }
+/* Das Suchfeld mit seinen Treffern darunter (bausteine/Suchwahl.tsx) — im
+   Fluss, keine Überlagerung: Nichts verdeckt die Liste der schon
+   Eingetragenen. Am Meeting breiter als das Haus-Feld daneben, weil hier
+   getippt wird. */
+.suchwahl { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.feld-reihe > .suchwahl { flex: 2 1 240px; }
 .treffer { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .treffer-knopf {
   display: inline-flex; align-items: center; gap: 6px;
@@ -2132,8 +2189,16 @@ a.mini { text-decoration: none; }
   border: 1px solid var(--rand-stark); border-radius: var(--kante);
   background: var(--flaeche); color: var(--marke); cursor: pointer;
   font-family: inherit; font-size: 13px; text-align: left;
+  max-width: 100%;
 }
-.treffer-knopf em { font-style: normal; color: var(--text-sehr-leise); }
+/* Am Handy ist der Knopf schmaler als Name und Haus zusammen. Gekürzt wird
+   das Haus, nie der Name: Den sucht man, das Haus unterscheidet nur zwei
+   Gleichnamige — und dafür reicht sein Anfang. */
+.treffer-knopf > span { white-space: nowrap; }
+.treffer-knopf em {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-style: normal; color: var(--text-sehr-leise);
+}
 .treffer-knopf:hover { border-color: var(--marke-rand); }
 /* Der erste ist der, den Enter nimmt — das soll man sehen, bevor man drückt. */
 .treffer-erster { border-color: var(--marke); }

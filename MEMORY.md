@@ -2780,6 +2780,9 @@ nächsten Tastendruck am falschen Ort.
 - **Keine Aufgaben aus dem Protokoll.** „Nächste Schritte" ist ein Abschnitt,
   keine Verknüpfung auf die Aufgabentafel. Die Verbindung wäre reizvoll und
   wäre der zweite Ort, an dem dieselbe Zusage steht.
+  *Seit 2026-12-02 darf eine Tafel-Aufgabe von Hand an ein Meeting gehängt
+  werden (Bernd: „Aufgaben mit Meeting oder Personen verknüpfen", siehe die
+  Aufgabentafel unten). Aus dem Protokoll entsteht weiterhin nichts von selbst.*
 
 ---
 
@@ -2842,6 +2845,28 @@ sie nicht: Das Änderungsprotokoll hängt an jedem Fachmodell und damit auch hie
 Weiches Löschen gibt es wie überall, aber **keinen Knopf dafür in der Tafel** —
 abgehakt wird mit dem Haken, und das genügt für einen Vertipper. Entfernen ist
 Adminsache und geht über die API.
+
+### Nachtrag 2026-12-02: Meeting und Kontakte an der Aufgabe (Migration 0072)
+
+Auf Bernds Wunsch „Aufgaben mit Meeting oder Personen verknüpfen" darf eine
+Tafel-Aufgabe **von Hand** an höchstens ein Meeting (`meeting`, FK) und an
+beliebig viele Kontakte (`kontakte`, M2M) gehängt werden. Automatisch aus dem
+Protokoll eines Meetings entsteht weiterhin keine Aufgabe; Praktikanten-To-Dos
+und Unteraufgaben bleiben unverknüpft.
+
+- `on_delete=SET_NULL` am Meeting, nicht PROTECT: Ein Zettel darf das Löschen
+  eines Meetings nicht mit 409 blockieren. Nicht CASCADE: Beim echten Löschen
+  (Einspielen) ginge sonst eine offene Aufgabe mit.
+- Weich Gelöschtes bleibt verknüpft, die API blendet es aber aus (`meeting`
+  wird null, `meeting_zeile`/`kontakte_zeilen` lassen es weg). Wiederhergestellt
+  ist die Verknüpfung wieder da. Gelöschtes neu anzuhängen lehnt die API ab.
+  Ausnahme: Ein voller PUT, der `meeting: null` für eine Aufgabe schreibt,
+  deren Meeting weich gelöscht ist, löst die Verknüpfung endgültig — sie kommt
+  beim Wiederherstellen des Meetings dann nicht zurück; die Oberfläche schickt
+  deshalb nur PATCH mit dem geänderten Feld.
+- Kontakte protokolliert der Serializer selbst (wie `personen`), aber mit
+  Namen statt Nummern; das Meeting läuft als Spalte über die Signale.
+- In `LOESCHREIHENFOLGE` steht die Aufgabe jetzt vor Meeting und Kontakt.
 
 ---
 

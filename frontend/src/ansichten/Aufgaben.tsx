@@ -27,6 +27,12 @@
  * Bearbeiten klappt **in der Zeile** auf, kein Fenster. Jeder Griff darin
  * gilt sofort; es gibt kein „Speichern", das man vergessen könnte.
  *
+ * Eine Aufgabe kann an **einem Meeting** und an **Personen** hängen (seit
+ * 2026-12-02). Gewählt wird im Menü unter dem Feld und in der aufgeklappten
+ * Zeile, gezeigt als leise Marken unter dem Text, die zum Meeting oder zur
+ * Person springen. Unverknüpfte Zeilen sehen aus wie vorher. Die
+ * Rückrichtung steht auf der Meetingseite und in der Personenkachel
+ * (`bausteine/VerknuepfteAufgaben.tsx`).
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -35,22 +41,40 @@ import { hole } from "../basis/api";
 import {
   archiv,
   datumIn,
-  fristText,
   gehoertZu,
   ideen,
+  kurzdatum,
   leute,
+  mitKontakt,
+  ohneKontakt,
+  passtAufgabe,
   PRIORITAETEN,
   prioritaetstext,
   SCHNELLFRISTEN,
   tafel,
   type Filter,
 } from "../basis/aufgaben";
+import { kontaktWeg } from "../basis/kontakte";
+import { kontaktSchluessel, meetingSchluessel } from "../basis/meetings";
 import { melden } from "../basis/meldungen";
 import type { Wechseln } from "../basis/router";
-import { useAufgaben, useNeuLaden, useTeam, type Aufgabe, type Ich, type Teammitglied } from "../basis/daten";
+import {
+  useAufgaben,
+  useKontakte,
+  useMeetings,
+  useNeuLaden,
+  useTeam,
+  type Aufgabe,
+  type Ich,
+  type Kontaktverweis,
+  type Meetingverweis,
+  type Teammitglied,
+} from "../basis/daten";
 import { Zustand } from "../basis/Zustand";
 import { Leerstelle } from "../bausteine/Leerstelle";
 import { Suchfeld } from "../bausteine/Suchfeld";
+import { Suchwahl } from "../bausteine/Suchwahl";
+import { Frist } from "../bausteine/VerknuepfteAufgaben";
 import { Zeichen } from "../bausteine/Zeichen";
 
 type Speichern = (aufgabe: Aufgabe, daten: Partial<Aufgabe>) => Promise<void>;
@@ -67,10 +91,19 @@ export function Aufgaben({
 }) {
   const liste = useAufgaben();
   const team = useTeam();
+  // Nur für den Sprung zu einer Person: Sie hat keine eigene Seite, sondern
+  // steht bei ihrem Haus (siehe `kontaktWeg`). Keine Bedingung für die Tafel —
+  // fehlt die Liste noch, führt der Sprung zu allen Kontakten.
+  const kontakte = useKontakte();
+  // Die Meetings braucht erst die Bezugswahl im Menü — geladen werden sie
+  // aber schon hier. Sonst stünde beim ersten Aufklappen die Reihe „Bezug"
+  // erst ohne Suchfelder da und spränge nach, sobald die Liste kommt.
+  useMeetings();
   const neuLaden = useNeuLaden();
   const [filter, setFilter] = useState<Filter>("allgemein");
-  // Nur im Archiv: Es wächst jede Woche, und „wann haben wir das erledigt?"
-  // ließ sich vorher nur durch Scrollen durch die Monate beantworten.
+  // Eine Suche für alle drei Reiter, und sie bleibt beim Wechsel stehen: Wer
+  // auf der Tafel „Berger" sucht und dann ins Archiv schaut, will dort
+  // dasselbe wissen — was mit Berger schon erledigt ist.
   const [suche, setSuche] = useState("");
   // Welche Zeile aufgeklappt ist, samt Spalte: Eine Aufgabe steht oft links
   // **und** rechts, und aufklappen soll nur die, auf die getippt wurde.
@@ -115,12 +148,30 @@ export function Aufgaben({
   const sichtbar = (a: Aufgabe) =>
     ansicht === "tafel" ? gehoertZu(a, "ich", ich.id) || gehoertZu(a, wirksam, ich.id) : gehoertZu(a, wirksam, ich.id);
 
-  const gemeinsam = { ich, personen, darfSchreiben, speichern, offen, setOffen };
+  const gemeinsam = {
+    ich,
+    personen,
+    darfSchreiben,
+    speichern,
+    offen,
+    setOffen,
+    ungefiltert: aufgaben,
+    sucheLeeren: () => setSuche(""),
+    zumMeeting: (id: number) => wechseln("meetings", String(id)),
+    zumKontakt: (id: number) => wechseln("kontakte", kontaktWeg(kontakte.data?.find((k) => k.id === id))),
+  };
 
-  const gesucht = suche.trim().toLowerCase();
-  const imArchiv = gesucht ? aufgaben.filter((a) => a.text.toLowerCase().includes(gesucht)) : aufgaben;
+  const gefunden = aufgaben.filter((a) => passtAufgabe(a, suche));
   const archivZahl = (liste: Aufgabe[]) =>
     archiv(liste, wirksam, ich.id).reduce((n, m) => n + m.aufgaben.length, 0);
+  // „3 von 40" zählt, was der Reiter zeigt: auf der Tafel das Offene beider
+  // Spalten, in den Ideen die Ideen, im Archiv das Abgehakte unter dem Filter.
+  const sichtbarZahl = (liste: Aufgabe[]) =>
+    ansicht === "tafel"
+      ? liste.filter((a) => !a.ist_idee && !a.erledigt && sichtbar(a)).length
+      : ansicht === "ideen"
+        ? ideen(liste).length
+        : archivZahl(liste);
 
   const filterleiste = (mitMeinen: boolean) => (
     <Filterleiste
@@ -137,32 +188,34 @@ export function Aufgaben({
   return (
     <div className="aufgabenseite">
       <div className="aufgaben-kopf">
-        {/* Ein Umschalter, kein Verweis: Er ersetzt den Eintrag in der
-            Geschichte, damit „Zurück" auf die Seite davor führt und nicht
-            durch jeden angetippten Reiter (siehe basis/router.ts). */}
-        <div className="spannenwahl" role="group" aria-label="Ansicht">
-          <button type="button" aria-pressed={ansicht === "tafel"} onClick={() => wechseln("aufgaben", null, { ersetzen: true })}>
-            Tafel <span className="zahl">{zahl("alle")}</span>
-          </button>
-          <button type="button" aria-pressed={ansicht === "ideen"} onClick={() => wechseln("aufgaben", "ideen", { ersetzen: true })}>
-            Ideen <span className="zahl">{zahlIdeen}</span>
-          </button>
-          <button type="button" aria-pressed={ansicht === "archiv"} onClick={() => wechseln("aufgaben", "archiv", { ersetzen: true })}>
-            Archiv
-          </button>
+        {/* Reiter und Suche in einer Reihe: Die Suche schiebt das Feld zum
+            Anlegen nicht um eine Zeile nach unten — das ist der Griff, für
+            den man die Seite meistens aufmacht. */}
+        <div className="aufgaben-kopfzeile">
+          {/* Ein Umschalter, kein Verweis: Er ersetzt den Eintrag in der
+              Geschichte, damit „Zurück" auf die Seite davor führt und nicht
+              durch jeden angetippten Reiter (siehe basis/router.ts). */}
+          <div className="spannenwahl" role="group" aria-label="Ansicht">
+            <button type="button" aria-pressed={ansicht === "tafel"} onClick={() => wechseln("aufgaben", null, { ersetzen: true })}>
+              Tafel <span className="zahl">{zahl("alle")}</span>
+            </button>
+            <button type="button" aria-pressed={ansicht === "ideen"} onClick={() => wechseln("aufgaben", "ideen", { ersetzen: true })}>
+              Ideen <span className="zahl">{zahlIdeen}</span>
+            </button>
+            <button type="button" aria-pressed={ansicht === "archiv"} onClick={() => wechseln("aufgaben", "archiv", { ersetzen: true })}>
+              Archiv
+            </button>
+          </div>
+
+          <Suchfeld
+            wert={suche}
+            setzen={setSuche}
+            platzhalter="Text, Meeting, Person, Haus …"
+            treffer={{ gezeigt: sichtbarZahl(gefunden), von: sichtbarZahl(aufgaben) }}
+          />
         </div>
 
-        {ansicht === "archiv" && (
-          <>
-            <Suchfeld
-              wert={suche}
-              setzen={setSuche}
-              platzhalter="Im Archiv suchen …"
-              treffer={{ gezeigt: archivZahl(imArchiv), von: archivZahl(aufgaben) }}
-            />
-            {filterleiste(true)}
-          </>
-        )}
+        {ansicht === "archiv" && filterleiste(true)}
       </div>
 
       {darfSchreiben && ansicht !== "archiv" && (
@@ -185,25 +238,22 @@ export function Aufgaben({
                 Meine <span className="zahl">{zahl("ich")}</span>
               </h2>
             </div>
-            <Tafelliste aufgaben={aufgaben} spalte="meine" filter="ich" {...gemeinsam} />
+            <Tafelliste aufgaben={gefunden} spalte="meine" filter="ich" {...gemeinsam} />
           </section>
           <section className="aufgaben-spalte" aria-label="Allgemeine und andere Aufgaben">
             <div className="aufgaben-spaltenkopf">{filterleiste(false)}</div>
-            <Tafelliste aufgaben={aufgaben} spalte="alle" filter={wirksam} {...gemeinsam} />
+            <Tafelliste
+              aufgaben={gefunden}
+              spalte="alle"
+              filter={wirksam}
+              nebenanGesagt={tafel(gefunden, "ich", ich.id).length === 0 && tafel(aufgaben, "ich", ich.id).length > 0}
+              {...gemeinsam}
+            />
           </section>
         </div>
       )}
-      {ansicht === "ideen" && <Ideenliste aufgaben={aufgaben} spalte="ideen" filter="alle" {...gemeinsam} />}
-      {ansicht === "archiv" &&
-        (gesucht && archivZahl(imArchiv) === 0 ? (
-          <Leerstelle
-            was="Nichts gefunden"
-            satz="Keine erledigte Aufgabe passt zur Suche."
-            aktion={{ text: "Suche zurücksetzen", tun: () => setSuche("") }}
-          />
-        ) : (
-          <Archivliste aufgaben={imArchiv} spalte="archiv" filter={wirksam} {...gemeinsam} />
-        ))}
+      {ansicht === "ideen" && <Ideenliste aufgaben={gefunden} spalte="ideen" filter="alle" {...gemeinsam} />}
+      {ansicht === "archiv" && <Archivliste aufgaben={gefunden} spalte="archiv" filter={wirksam} {...gemeinsam} />}
     </div>
   );
 }
@@ -419,6 +469,10 @@ function Neuzeile({
   const [text, setText] = useState("");
   const [frist, setFrist] = useState<string | null>(null);
   const [fuer, setFuer] = useState<number[]>(vorgabe);
+  // Meeting und Personen bleiben nach dem Enter stehen wie das „Für": Nach
+  // einem Termin schreibt man meist mehrere Aufgaben aus demselben auf.
+  const [meeting, setMeeting] = useState<Meetingverweis | null>(null);
+  const [kontakte, setKontakte] = useState<Kontaktverweis[]>([]);
   const [menue, setMenue] = useState(false);
   const feld = useRef<HTMLInputElement>(null);
 
@@ -446,7 +500,11 @@ function Neuzeile({
     setText("");
     setFrist(null);
     try {
-      await anlegen(idee ? { text: sauber, ist_idee: true } : { text: sauber, personen: fuer, frist });
+      await anlegen(
+        idee
+          ? { text: sauber, ist_idee: true }
+          : { text: sauber, personen: fuer, frist, meeting: meeting?.id ?? null, kontakte: kontakte.map((k) => k.id) },
+      );
       // Wer für jemand anderen anlegt, als gerade gefiltert ist, sähe die
       // Zeile sonst einfach nicht erscheinen — und tippte sie ein zweites Mal.
       if (!idee && !sichtbar({ personen: fuer } as Aufgabe)) {
@@ -495,7 +553,13 @@ function Neuzeile({
       </div>
 
       {menue && !idee && (
-        <div className="aufgaben-neu-menue" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()}>
+        <div
+          className="aufgaben-neu-menue"
+          // Die Suchfelder für Meeting und Person brauchen den Fokus selbst —
+          // nur ihnen wird der Griff gelassen.
+          onPointerDown={(e) => behalteFokus(e)}
+          onMouseDown={(e) => behalteFokus(e)}
+        >
           <div className="aufgaben-reihe">
             <span className="beschriftung-klein">Frist</span>
             <Fristwahl frist={frist} aendern={setFrist} mitDatum={false} />
@@ -504,10 +568,29 @@ function Neuzeile({
             <span className="beschriftung-klein">Für</span>
             <Personenwahl personen={personen} ich={ich} gewaehlt={fuer} aendern={setFuer} />
           </div>
+          <div className="aufgaben-reihe">
+            <span className="beschriftung-klein">Bezug</span>
+            {/* Nach dem Meeting zurück ins Textfeld: Sein Suchfeld verschwindet
+                mit der Wahl, und der Fokus fiele sonst ins Leere. */}
+            <Bezugwahl
+              meeting={meeting}
+              kontakte={kontakte}
+              meetingSetzen={(m) => {
+                setMeeting(m);
+                feld.current?.focus();
+              }}
+              kontakteSetzen={setKontakte}
+            />
+          </div>
         </div>
       )}
     </form>
   );
+}
+
+/** Ein Knopf im Menü nimmt dem Feld den Fokus nicht — ein Eingabefeld darin schon. */
+function behalteFokus(e: React.SyntheticEvent) {
+  if (!(e.target as HTMLElement).closest("input")) e.preventDefault();
 }
 
 type Listenteile = {
@@ -521,11 +604,42 @@ type Listenteile = {
   /** Welche Liste das ist — damit eine Aufgabe, die links und rechts steht, nur einmal aufklappt. */
   spalte: string;
   filter: Filter;
+  /**
+   * Dieselbe Liste vor der Suche. Ist eine Liste erst durch die Suche leer,
+   * heißt das „nichts gefunden"; war sie es vorher schon, bleibt ihre gewohnte
+   * Leerstelle — „nichts gefunden" über einer Spalte, in der ohnehin nichts
+   * stand, schickte einen auf die Suche nach dem Tippfehler.
+   */
+  ungefiltert: Aufgabe[];
+  sucheLeeren: () => void;
+  zumMeeting: (id: number) => void;
+  zumKontakt: (id: number) => void;
 };
 
-function Tafelliste({ aufgaben, ...rest }: Listenteile) {
-  const gruppen = tafel(aufgaben, rest.filter, rest.ich.id);
+/** Die eine Leerstelle für „die Suche findet hier nichts" — in jedem Reiter dieselbe. */
+function NichtsGefunden({ sucheLeeren }: { sucheLeeren: () => void }) {
+  return (
+    <Leerstelle
+      was="Nichts gefunden"
+      satz="Keine Aufgabe passt zur Suche — weder im Text noch am Meeting oder an der Person."
+      aktion={{ text: "Suche zurücksetzen", tun: sucheLeeren }}
+    />
+  );
+}
 
+/**
+ * `nebenanGesagt`: Die Spalte „Meine" daneben steht schon mit „nichts
+ * gefunden" da. Derselbe Satz samt Knopf zweimal nebeneinander liest sich wie
+ * ein Fehler der Seite; die zweite Spalte sagt deshalb nur, dass die Suche
+ * auch für sie gilt.
+ */
+function Tafelliste({ aufgaben, nebenanGesagt = false, ...rest }: Listenteile & { nebenanGesagt?: boolean }) {
+  const gruppen = tafel(aufgaben, rest.filter, rest.ich.id);
+  const weggesucht = gruppen.length === 0 && tafel(rest.ungefiltert, rest.filter, rest.ich.id).length > 0;
+
+  if (weggesucht && nebenanGesagt)
+    return <Leerstelle was="Auch hier nichts" satz="Die Suche gilt für beide Listen." />;
+  if (weggesucht) return <NichtsGefunden sucheLeeren={rest.sucheLeeren} />;
   if (gruppen.length === 0)
     return (
       <Leerstelle
@@ -565,6 +679,7 @@ function Tafelliste({ aufgaben, ...rest }: Listenteile) {
  */
 function Ideenliste({ aufgaben, ...rest }: Listenteile) {
   const liste = ideen(aufgaben);
+  if (liste.length === 0 && ideen(rest.ungefiltert).length > 0) return <NichtsGefunden sucheLeeren={rest.sucheLeeren} />;
   if (liste.length === 0)
     return (
       <Leerstelle
@@ -584,6 +699,8 @@ function Ideenliste({ aufgaben, ...rest }: Listenteile) {
 /** Das Abgehakte, nach Monaten. Ein Tipp auf den Haken holt eine Zeile zurück. */
 function Archivliste({ aufgaben, ...rest }: Listenteile) {
   const monate = archiv(aufgaben, rest.filter, rest.ich.id);
+  if (monate.length === 0 && archiv(rest.ungefiltert, rest.filter, rest.ich.id).length > 0)
+    return <NichtsGefunden sucheLeeren={rest.sucheLeeren} />;
   if (monate.length === 0)
     return <Leerstelle was="Noch nichts abgehakt" satz="Was auf der Tafel oder den Ideen abgehakt wird, steht hier." />;
   return (
@@ -620,6 +737,8 @@ function Zeile({
   setOffen,
   spalte,
   filter,
+  zumMeeting,
+  zumKontakt,
 }: Omit<Listenteile, "aufgaben"> & { aufgabe: Aufgabe }) {
   const schluessel = `${spalte}:${aufgabe.id}`;
   const auf = offen === schluessel;
@@ -707,6 +826,11 @@ function Zeile({
             <Zeichen name="zeiger" />
           </button>
         )}
+
+        {/* Woran die Aufgabe hängt, als eigene Zeile unter dem Text und
+            außerhalb des Knopfs, der aufklappt — ein Knopf im Knopf ginge
+            nicht. Aufgeklappt steht dasselbe im Menü darunter, änderbar. */}
+        {!auf && <Bezugsmarken aufgabe={aufgabe} zumMeeting={zumMeeting} zumKontakt={zumKontakt} />}
       </li>
 
       {auf && (
@@ -723,13 +847,143 @@ function Zeile({
   );
 }
 
-function Frist({ frist }: { frist: string }) {
-  const { text, drueber } = fristText(frist);
-  const heute = frist === datumIn(0);
+/**
+ * Meeting und Personen an einer Zeile: leise Marken in der Farbe der
+ * Verweise, jede ein Sprung. Ohne Verknüpfung steht hier nichts — die Zeile
+ * sieht dann aus wie vorher.
+ */
+function Bezugsmarken({
+  aufgabe,
+  zumMeeting,
+  zumKontakt,
+}: {
+  aufgabe: Aufgabe;
+  zumMeeting: (id: number) => void;
+  zumKontakt: (id: number) => void;
+}) {
+  const m = aufgabe.meeting_zeile;
+  if (!m && aufgabe.kontakte_zeilen.length === 0) return null;
   return (
-    <span className="aufgabe-frist" data-lage={drueber ? "drueber" : heute ? "heute" : "spaeter"}>
-      {text}
+    <span className="aufgabe-bezug">
+      {m && (
+        <button type="button" className="bezug-marke" title={`Zum Meeting „${m.titel}“`} onClick={() => zumMeeting(m.id)}>
+          <Zeichen name="meeting" />
+          <span className="bezug-name">{m.titel}</span>
+          <em className="zahl">{kurzdatum(m.datum)}</em>
+        </button>
+      )}
+      {aufgabe.kontakte_zeilen.map((k) => (
+        <button
+          key={k.id}
+          type="button"
+          className="bezug-marke"
+          title={k.organisation ? `${k.name} · ${k.organisation}` : k.name}
+          onClick={() => zumKontakt(k.id)}
+        >
+          <Zeichen name="kontakte" />
+          <span className="bezug-name">{k.name}</span>
+        </button>
+      ))}
     </span>
+  );
+}
+
+/**
+ * Woran eine Aufgabe hängt: höchstens ein Meeting, beliebig viele Personen.
+ * Dieselbe Wahl im Menü unter dem Feld und in der aufgeklappten Zeile — wie
+ * die Personenwahl.
+ *
+ * Gesucht wird in den Listen, die der Browser ohnehin hat (Meetings,
+ * Kontakte), mit derselben Reihung wie am Meeting (`besteTreffer`). Die
+ * Listen sind hier eine Beigabe: Solange sie fehlen, stehen die gewählten
+ * Marken schon da, die Suchfelder noch nicht.
+ */
+function Bezugwahl({
+  meeting,
+  kontakte,
+  meetingSetzen,
+  kontakteSetzen,
+}: {
+  meeting: Meetingverweis | null;
+  kontakte: Kontaktverweis[];
+  meetingSetzen: (neu: Meetingverweis | null) => Promise<void> | void;
+  /** Bekommt einen Schritt vom jeweils letzten Stand aus, keine fertige Liste — siehe `mitKontakt`. */
+  kontakteSetzen: (aendern: (vorher: Kontaktverweis[]) => Kontaktverweis[]) => void;
+}) {
+  const meetings = useMeetings();
+  const alle = useKontakte();
+  const gewaehlt = new Set(kontakte.map((k) => k.id));
+
+  return (
+    <div className="bezugwahl">
+      {(meeting || kontakte.length > 0) && (
+        <div className="beteiligte">
+          {meeting && (
+            <span className="beteiligt">
+              <span className="beteiligt-name beteiligt-fest">
+                <span>{meeting.titel}</span>
+                <em>· {kurzdatum(meeting.datum)}</em>
+              </span>
+              <button
+                type="button"
+                className="mini"
+                aria-label={`Verknüpfung mit „${meeting.titel}“ lösen`}
+                onClick={() => meetingSetzen(null)}
+              >
+                <Zeichen name="kreuz" />
+              </button>
+            </span>
+          )}
+          {kontakte.map((k) => (
+            <span key={k.id} className="beteiligt">
+              <span className="beteiligt-name beteiligt-fest">
+                <span>{k.name}</span>
+                {k.organisation && <em>· {k.organisation}</em>}
+              </span>
+              <button
+                type="button"
+                className="mini"
+                aria-label={`${k.name} entfernen`}
+                onClick={() => kontakteSetzen((vorher) => ohneKontakt(vorher, k.id))}
+              >
+                <Zeichen name="kreuz" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+
+      {meetings.data && alle.data && (
+        <div className="bezugwahl-felder">
+          {/* Höchstens ein Meeting: Ist eines gewählt, verschwindet das Feld,
+              statt beim nächsten Treffer das erste still zu ersetzen. */}
+          {!meeting && (
+            <Suchwahl
+              eintraege={meetings.data}
+              schluessel={meetingSchluessel}
+              zeile={(m) => ({ titel: m.titel, zusatz: kurzdatum(m.datum) })}
+              nehmen={(m) => meetingSetzen({ id: m.id, titel: m.titel, datum: m.datum })}
+              beschriftung="Meeting verknüpfen"
+              platzhalter="Meeting — Titel, Person, Tag …"
+              alleDa="Es gibt noch kein Meeting."
+              nichts="Kein Meeting passt zu"
+            />
+          )}
+          <Suchwahl
+            eintraege={alle.data.filter((k) => !gewaehlt.has(k.id))}
+            schluessel={kontaktSchluessel}
+            zeile={(k) => ({ titel: k.name, zusatz: k.organisation_name })}
+            nehmen={(k) =>
+              kontakteSetzen((vorher) => mitKontakt(vorher, { id: k.id, name: k.name, organisation: k.organisation_name }))
+            }
+            beschriftung="Person verknüpfen"
+            platzhalter="Person — Name, Haus, Funktion …"
+            alleDa="Alle Personen sind verknüpft."
+            nichts="Niemand passt zu"
+          />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -754,6 +1008,9 @@ function Zeilenmenue({
   schliessen: () => void;
 }) {
   const [text, setText] = useState(aufgabe.text);
+  const [kontakte, kontakteSetzen] = useSchreibstand(aufgabe.kontakte_zeilen, (neu) =>
+    speichern(aufgabe, { kontakte: neu.map((k) => k.id) }),
+  );
 
   useEffect(() => {
     const taste = (e: KeyboardEvent) => e.key === "Escape" && schliessen();
@@ -827,6 +1084,18 @@ function Zeilenmenue({
         </>
       )}
 
+      {/* Auch an einer Idee: „kam im Termin mit Berger auf" ist dort die
+          halbe Erinnerung daran, warum sie auf der Liste steht. */}
+      <div className="aufgaben-reihe">
+        <span className="beschriftung-klein">Bezug</span>
+        <Bezugwahl
+          meeting={aufgabe.meeting_zeile}
+          kontakte={kontakte}
+          meetingSetzen={(m) => speichern(aufgabe, { meeting: m?.id ?? null })}
+          kontakteSetzen={kontakteSetzen}
+        />
+      </div>
+
       <div className="aufgabe-menue-fuss">
         {!aufgabe.ist_idee && (
           <button
@@ -847,4 +1116,64 @@ function Zeilenmenue({
       </div>
     </li>
   );
+}
+
+/**
+ * Ein Feld der aufgeklappten Zeile, das kurz hintereinander mehrmals
+ * geschrieben werden kann — die Personen am Bezug.
+ *
+ * **Der örtliche Stand gilt, bis die letzte Antwort da ist.** Aus dem Stand
+ * vom Server gebaut, ginge eine zweite Wahl vom Stand vor der ersten aus, und
+ * der zweite PATCH löschte die erste wieder. Ebenso käme eine neu geladene
+ * Liste, die zwischen zwei PATCHes eintrifft, mit dem halben Stand zurück.
+ *
+ * Die PATCHes laufen **nacheinander**: Zwei gleichzeitige könnten sich am
+ * Server überholen, und dann bliebe der ältere stehen. Geht einer schief, hat
+ * `hole` den Grund gemeldet; sobald nichts mehr offen ist, gilt wieder der
+ * Stand vom Server.
+ */
+function useSchreibstand<T>(
+  server: T,
+  schreiben: (neu: T) => Promise<void>,
+): [T, (aendern: (vorher: T) => T) => void] {
+  const [stand, setStand] = useState(server);
+  const letzter = useRef(server);
+  const vomServer = useRef(server);
+  vomServer.current = server;
+  const offen = useRef(0);
+  const fehlschlag = useRef(false);
+  const kette = useRef<Promise<void>>(Promise.resolve());
+
+  // Neu Geladenes übernehmen, aber nur, solange nichts unterwegs ist. Nach
+  // dem letzten PATCH kommt die neu geladene Liste ohnehin noch.
+  useEffect(() => {
+    if (offen.current > 0) return;
+    letzter.current = server;
+    setStand(server);
+  }, [server]);
+
+  function setzen(aendern: (vorher: T) => T) {
+    const neu = aendern(letzter.current);
+    letzter.current = neu;
+    setStand(neu);
+    offen.current += 1;
+    kette.current = kette.current
+      .then(() => schreiben(neu))
+      .catch(() => {
+        fehlschlag.current = true;
+      })
+      .finally(() => {
+        offen.current -= 1;
+        // Nach einem Fehlschlag lädt `speichern` nichts neu — den Stand vom
+        // Server also selbst zurückholen, sonst bliebe die Wahl stehen, die
+        // nie angekommen ist.
+        if (offen.current === 0 && fehlschlag.current) {
+          fehlschlag.current = false;
+          letzter.current = vomServer.current;
+          setStand(vomServer.current);
+        }
+      });
+  }
+
+  return [stand, setzen];
 }

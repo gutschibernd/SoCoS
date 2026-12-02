@@ -1,7 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import { archiv, datumIn, fristText, gehoertZu, ideen, leute, sortiere, tafel, tageBis } from "./aufgaben";
-import type { Aufgabe, Teammitglied } from "./daten";
+import {
+  archiv,
+  datumIn,
+  fristText,
+  gehoertZu,
+  ideen,
+  kurzdatum,
+  leute,
+  mitKontakt,
+  ohneKontakt,
+  passtAufgabe,
+  sortiere,
+  tafel,
+  tageBis,
+  verknuepfte,
+} from "./aufgaben";
+import type { Aufgabe, Kontaktverweis, Teammitglied } from "./daten";
 
 function aufgabe(teil: Partial<Aufgabe> & { id: number }): Aufgabe {
   return {
@@ -13,6 +28,10 @@ function aufgabe(teil: Partial<Aufgabe> & { id: number }): Aufgabe {
     ist_idee: false,
     erstellt_am: "2026-09-01T08:00:00Z",
     geaendert_am: "2026-09-01T08:00:00Z",
+    meeting: null,
+    kontakte: [],
+    meeting_zeile: null,
+    kontakte_zeilen: [],
     ...teil,
   };
 }
@@ -206,5 +225,90 @@ describe("Frist", () => {
     expect(fristText("2026-09-23", heute).text).toBe("23.09. · morgen");
     expect(fristText("2026-09-22", heute)).toMatchObject({ text: "22.09. · heute", bald: true });
     expect(fristText("2026-09-19", heute)).toMatchObject({ text: "19.09. · 3 Tage drüber", drueber: true });
+  });
+});
+
+describe("Suche auf der Tafel", () => {
+  const liste = [
+    aufgabe({ id: 1, text: "Angebot schicken" }),
+    aufgabe({
+      id: 2,
+      text: "Unterlagen nachreichen",
+      meeting: 7,
+      meeting_zeile: { id: 7, titel: "Abstimmung Förderstelle", datum: "2026-10-14" },
+    }),
+    aufgabe({
+      id: 3,
+      text: "Rückruf",
+      kontakte: [4],
+      kontakte_zeilen: [{ id: 4, name: "Anna Berger", organisation: "Klinikum Süd" }],
+    }),
+  ];
+  const gefunden = (suche: string) => liste.filter((a) => passtAufgabe(a, suche)).map((a) => a.id);
+
+  it("lässt ohne Eingabe alles stehen", () => {
+    expect(gefunden("  ")).toEqual([1, 2, 3]);
+  });
+
+  it("findet über den Text", () => {
+    expect(gefunden("angebot")).toEqual([1]);
+  });
+
+  /* Wer „Förderstelle" sucht, will auch das, was im Meeting dort entstand —
+     auch wenn das Wort in der Aufgabe selbst nicht vorkommt. */
+  it("findet über den Titel des verknüpften Meetings", () => {
+    expect(gefunden("förderstelle")).toEqual([2]);
+  });
+
+  it("findet über Name und Haus der verknüpften Person", () => {
+    expect(gefunden("berger")).toEqual([3]);
+    expect(gefunden("klinikum")).toEqual([3]);
+  });
+
+  it("verlangt bei mehreren Wörtern jedes", () => {
+    expect(gefunden("rückruf berger")).toEqual([3]);
+    expect(gefunden("angebot berger")).toEqual([]);
+  });
+});
+
+describe("verknüpfte Aufgaben", () => {
+  it("stellt das Offene nach Priorität voran und setzt das Erledigte ab, zuletzt Abgehaktes zuerst", () => {
+    const { offen, erledigt } = verknuepfte([
+      aufgabe({ id: 1, erledigt: true, geaendert_am: "2026-10-01T08:00:00Z" }),
+      aufgabe({ id: 2 }),
+      aufgabe({ id: 3, prioritaet: "hoch" }),
+      aufgabe({ id: 4, erledigt: true, geaendert_am: "2026-10-05T08:00:00Z" }),
+    ]);
+    expect(offen.map((a) => a.id)).toEqual([3, 2]);
+    expect(erledigt.map((a) => a.id)).toEqual([4, 1]);
+  });
+});
+
+describe("kurzdatum", () => {
+  const heute = new Date(2026, 9, 20);
+  it("lässt im laufenden Jahr das Jahr weg", () => {
+    expect(kurzdatum("2026-10-14", heute)).toBe("14.10.");
+  });
+  it("nennt es in jedem anderen", () => {
+    expect(kurzdatum("2025-10-14", heute)).toBe("14.10.2025");
+  });
+});
+
+describe("Bezugspersonen", () => {
+  const berger: Kontaktverweis = { id: 1, name: "Berger", organisation: "Klinikum Süd" };
+  const zeller: Kontaktverweis = { id: 2, name: "Zeller", organisation: "" };
+
+  it("verliert bei zwei schnellen Wahlen die erste nicht", () => {
+    // Beide Schritte gehen vom selben alten Stand aus abgeschickt los —
+    // angewandt werden sie nacheinander, jeder auf das Ergebnis des vorigen.
+    const schritte = [(l: Kontaktverweis[]) => mitKontakt(l, berger), (l: Kontaktverweis[]) => mitKontakt(l, zeller)];
+    expect(schritte.reduce((l, s) => s(l), [] as Kontaktverweis[])).toEqual([berger, zeller]);
+  });
+  it("nimmt dieselbe Person nicht doppelt", () => {
+    expect(mitKontakt([berger], berger)).toEqual([berger]);
+  });
+  it("holt beim zweiten Entfernen die erste nicht zurück", () => {
+    const schritte = [(l: Kontaktverweis[]) => ohneKontakt(l, 1), (l: Kontaktverweis[]) => ohneKontakt(l, 2)];
+    expect(schritte.reduce((l, s) => s(l), [berger, zeller])).toEqual([]);
   });
 });
