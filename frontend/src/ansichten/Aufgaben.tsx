@@ -50,6 +50,7 @@ import {
   ohneKontakt,
   passtAufgabe,
   PRIORITAETEN,
+  umschalten,
   prioritaetstext,
   SCHNELLFRISTEN,
   tafel,
@@ -72,6 +73,7 @@ import {
   type Meetingverweis,
   type Teammitglied,
 } from "../basis/daten";
+import { schreibfolge } from "../basis/schreibfolge";
 import { Zustand } from "../basis/Zustand";
 import { Leerstelle } from "../bausteine/Leerstelle";
 import { Suchfeld } from "../bausteine/Suchfeld";
@@ -80,7 +82,12 @@ import { Klappreihe } from "../bausteine/Klappreihe";
 import { Frist, Kuerzel } from "../bausteine/VerknuepfteAufgaben";
 import { Zeichen } from "../bausteine/Zeichen";
 
-type Speichern = (aufgabe: Aufgabe, daten: Partial<Aufgabe>) => Promise<void>;
+/**
+ * `laden: false` schreibt, ohne die Liste neu zu laden — für die Zwischenschritte
+ * einer Schreibfolge (`useSchreibstand`), die erst nach der letzten Antwort
+ * einmal lädt. Alle anderen Aufrufer laden nach jedem Schreiben.
+ */
+type Speichern = (aufgabe: Aufgabe, daten: Partial<Aufgabe>, laden?: boolean) => Promise<void>;
 type Anlegen = (daten: Partial<Aufgabe>) => Promise<void>;
 
 export function Aufgaben({
@@ -140,9 +147,9 @@ export function Aufgaben({
     await hole("/aufgaben/", { method: "POST", body: JSON.stringify(daten) });
     neuLaden();
   };
-  const speichern: Speichern = async (aufgabe, daten) => {
+  const speichern: Speichern = async (aufgabe, daten, laden = true) => {
     await hole(`/aufgaben/${aufgabe.id}/`, { method: "PATCH", body: JSON.stringify(daten) });
-    neuLaden();
+    if (laden) neuLaden();
   };
 
   const zahl = (f: Filter) => aufgaben.filter((a) => !a.ist_idee && !a.erledigt && gehoertZu(a, f, ich.id)).length;
@@ -331,6 +338,11 @@ function Filterleiste({
  * oder ab, „Allgemein" leert die Auswahl. Dieselbe Wahl im Menü unter dem
  * Eingabefeld und in der aufgeklappten Zeile — eine zweite liefe beim
  * nächsten neuen Knopf auseinander.
+ *
+ * `aendern` bekommt einen **Schritt vom jeweils letzten Stand** (`umschalten`),
+ * keine fertige Liste — aus demselben Grund wie die Personen am Bezug: Zwei
+ * schnelle Tipps in der aufgeklappten Zeile bauten sonst beide auf dem Stand
+ * vor dem ersten auf, und der zweite PATCH nähme den ersten zurück.
  */
 function Personenwahl({
   personen,
@@ -342,7 +354,7 @@ function Personenwahl({
   personen: Teammitglied[];
   ich: number;
   gewaehlt: number[];
-  aendern: (neu: number[]) => void;
+  aendern: (schritt: (vorher: number[]) => number[]) => void;
   gesperrt?: boolean;
 }) {
   return (
@@ -356,7 +368,7 @@ function Personenwahl({
             className="aufgaben-chip"
             aria-pressed={an}
             disabled={gesperrt}
-            onClick={() => aendern(an ? gewaehlt.filter((g) => g !== p.id) : [...gewaehlt, p.id])}
+            onClick={() => aendern((vorher) => umschalten(vorher, p.id))}
           >
             <Kuerzel person={p} />
             {p.id === ich ? "Ich" : vorname(p)}
@@ -368,7 +380,7 @@ function Personenwahl({
         className="aufgaben-chip"
         aria-pressed={gewaehlt.length === 0}
         disabled={gesperrt}
-        onClick={() => aendern([])}
+        onClick={() => aendern(() => [])}
       >
         Allgemein
       </button>
@@ -590,7 +602,7 @@ type Listenteile = {
   darfSchreiben: boolean;
   speichern: Speichern;
   offen: string | null;
-  setOffen: (schluessel: string | null) => void;
+  setOffen: React.Dispatch<React.SetStateAction<string | null>>;
   /** Welche Liste das ist — damit eine Aufgabe, die links und rechts steht, nur einmal aufklappt. */
   spalte: string;
   filter: Filter;
@@ -830,7 +842,9 @@ function Zeile({
           personen={personen}
           filter={filter}
           speichern={speichern}
-          schliessen={() => setOffen(null)}
+          // Nur diese Zeile: Kommt die Antwort auf eine Wahl erst, nachdem
+          // schon eine andere aufgeklappt ist, bleibt die andere offen.
+          schliessen={() => setOffen((jetzt) => (jetzt === schluessel ? null : jetzt))}
         />
       )}
     </>
@@ -1004,8 +1018,28 @@ function Zeilenmenue({
   schliessen: () => void;
 }) {
   const [text, setText] = useState(aufgabe.text);
-  const [kontakte, kontakteSetzen] = useSchreibstand(aufgabe.kontakte_zeilen, (neu) =>
-    speichern(aufgabe, { kontakte: neu.map((k) => k.id) }),
+  // Alles, was in kurzer Folge mehrmals geschrieben werden kann, läuft über
+  // den örtlichen Schreibstand: die Personen, das Meeting und die Personen am
+  // Bezug. Text, Frist und Priorität sind ein einzelner Wert, dessen letzter
+  // Klick ohnehin gewinnt.
+  const neuLaden = useNeuLaden();
+  const [kontakte, kontakteSetzen] = useSchreibstand(
+    aufgabe.kontakte_zeilen,
+    (neu) => speichern(aufgabe, { kontakte: neu.map((k) => k.id) }, false),
+    neuLaden,
+  );
+  // Das Meeting auch: Ohne ihn stünde bis zum Neuladen noch das Suchfeld da
+  // und die Marke fehlte — oder bliebe nach dem Lösen stehen.
+  const [meeting, meetingSchritt] = useSchreibstand(
+    aufgabe.meeting_zeile,
+    (neu) => speichern(aufgabe, { meeting: neu?.id ?? null }, false),
+    neuLaden,
+  );
+  const [fuer, fuerSetzen] = useSchreibstand(
+    aufgabe.personen,
+    (neu) => speichern(aufgabe, { personen: neu }, false),
+    neuLaden,
+    personenGeschrieben,
   );
 
   useEffect(() => {
@@ -1020,8 +1054,8 @@ function Zeilenmenue({
     if (!sauber) setText(aufgabe.text);
   }
 
-  async function personenAendern(neu: number[]) {
-    await speichern(aufgabe, { personen: neu });
+  /** Erst wenn die letzte Wahl angekommen ist — nach einem Zwischenstand zu schließen, nähme den nächsten Tipp weg. */
+  function personenGeschrieben(neu: number[]) {
     // Fällt die Zeile damit aus dem Filter, verschwindet sie aus der Liste.
     // Ohne Satz dazu sähe das aus wie verloren.
     if (!gehoertZu({ ...aufgabe, personen: neu }, filter, ich)) {
@@ -1071,7 +1105,7 @@ function Zeilenmenue({
         <>
           <div className="aufgaben-reihe">
             <span className="beschriftung-klein">Für</span>
-            <Personenwahl personen={personen} ich={ich} gewaehlt={aufgabe.personen} aendern={personenAendern} />
+            <Personenwahl personen={personen} ich={ich} gewaehlt={fuer} aendern={fuerSetzen} />
           </div>
           <div className="aufgaben-reihe">
             <span className="beschriftung-klein">Frist</span>
@@ -1083,9 +1117,9 @@ function Zeilenmenue({
       {/* Auch an einer Idee: „kam im Termin mit Berger auf" ist dort die
           halbe Erinnerung daran, warum sie auf der Liste steht. */}
       <Bezugwahl
-        meeting={aufgabe.meeting_zeile}
+        meeting={meeting}
         kontakte={kontakte}
-        meetingSetzen={(m) => speichern(aufgabe, { meeting: m?.id ?? null })}
+        meetingSetzen={(m) => meetingSchritt(() => m)}
         kontakteSetzen={kontakteSetzen}
       />
 
@@ -1113,60 +1147,50 @@ function Zeilenmenue({
 
 /**
  * Ein Feld der aufgeklappten Zeile, das kurz hintereinander mehrmals
- * geschrieben werden kann — die Personen am Bezug.
+ * geschrieben werden kann — die Personen („Für"), das Meeting und die
+ * Personen am Bezug. Ein Mechanismus für alle drei; die Regeln stehen in
+ * `basis/schreibfolge.ts`.
  *
- * **Der örtliche Stand gilt, bis die letzte Antwort da ist.** Aus dem Stand
- * vom Server gebaut, ginge eine zweite Wahl vom Stand vor der ersten aus, und
- * der zweite PATCH löschte die erste wieder. Ebenso käme eine neu geladene
- * Liste, die zwischen zwei PATCHes eintrifft, mit dem halben Stand zurück.
- *
- * Die PATCHes laufen **nacheinander**: Zwei gleichzeitige könnten sich am
- * Server überholen, und dann bliebe der ältere stehen. Geht einer schief, hat
- * `hole` den Grund gemeldet; sobald nichts mehr offen ist, gilt wieder der
- * Stand vom Server.
+ * **Der örtliche Stand gilt, bis die letzte Antwort da ist.** Neu geladen
+ * wird erst dann, einmal (`laden`). Danach, wenn alles angekommen ist,
+ * `fertig` mit dem letzten Stand; scheiterte der letzte Schritt, gilt wieder
+ * der Stand vom Server, bis die neu geladene Liste sagt, was dort wirklich
+ * steht — `hole` hat den Grund dann schon gemeldet.
  */
 function useSchreibstand<T>(
   server: T,
   schreiben: (neu: T) => Promise<void>,
+  laden: () => void,
+  fertig?: (stand: T) => void,
 ): [T, (aendern: (vorher: T) => T) => void] {
   const [stand, setStand] = useState(server);
-  const letzter = useRef(server);
   const vomServer = useRef(server);
   vomServer.current = server;
-  const offen = useRef(0);
-  const fehlschlag = useRef(false);
-  const kette = useRef<Promise<void>>(Promise.resolve());
+  // Die Rückrufe aus dem jüngsten Zeichnen — die Folge lebt länger als eines.
+  const rueck = useRef({ schreiben, laden, fertig });
+  rueck.current = { schreiben, laden, fertig };
+  const [folge] = useState(() => {
+    const f = schreibfolge<T>(
+      server,
+      (neu) => rueck.current.schreiben(neu),
+      ({ stand: zuletzt, gelungen }) => {
+        rueck.current.laden();
+        if (gelungen) {
+          rueck.current.fertig?.(zuletzt);
+          return;
+        }
+        f.uebernehmen(vomServer.current);
+        setStand(vomServer.current);
+      },
+    );
+    return f;
+  });
 
   // Neu Geladenes übernehmen, aber nur, solange nichts unterwegs ist. Nach
-  // dem letzten PATCH kommt die neu geladene Liste ohnehin noch.
+  // der letzten Antwort kommt die neu geladene Liste ohnehin noch.
   useEffect(() => {
-    if (offen.current > 0) return;
-    letzter.current = server;
-    setStand(server);
-  }, [server]);
+    if (folge.uebernehmen(server)) setStand(server);
+  }, [folge, server]);
 
-  function setzen(aendern: (vorher: T) => T) {
-    const neu = aendern(letzter.current);
-    letzter.current = neu;
-    setStand(neu);
-    offen.current += 1;
-    kette.current = kette.current
-      .then(() => schreiben(neu))
-      .catch(() => {
-        fehlschlag.current = true;
-      })
-      .finally(() => {
-        offen.current -= 1;
-        // Nach einem Fehlschlag lädt `speichern` nichts neu — den Stand vom
-        // Server also selbst zurückholen, sonst bliebe die Wahl stehen, die
-        // nie angekommen ist.
-        if (offen.current === 0 && fehlschlag.current) {
-          fehlschlag.current = false;
-          letzter.current = vomServer.current;
-          setStand(vomServer.current);
-        }
-      });
-  }
-
-  return [stand, setzen];
+  return [stand, (aendern) => setStand(folge.setzen(aendern))];
 }

@@ -15,6 +15,7 @@ import {
   sortiere,
   tafel,
   tageBis,
+  umschalten,
   verknuepfte,
   vorbelegung,
 } from "./aufgaben";
@@ -354,5 +355,18 @@ describe("Vorbelegung aus Meeting und Kachel", () => {
   });
   it("gibt ohne Team nichts vor — das heißt „Allgemein“", () => {
     expect(vorbelegung([])).toEqual([]);
+  });
+});
+
+describe("Personen umschalten", () => {
+  it("schaltet an und wieder ab", () => {
+    expect(umschalten([1], 2)).toEqual([1, 2]);
+    expect(umschalten([1, 2], 1)).toEqual([2]);
+  });
+  it("verliert bei zwei schnellen Tipps den ersten nicht", () => {
+    // Beide Tipps gehen vom selben alten Stand aus los — angewandt werden
+    // sie nacheinander, jeder auf das Ergebnis des vorigen.
+    const schritte = [(l: number[]) => umschalten(l, 2), (l: number[]) => umschalten(l, 3)];
+    expect(schritte.reduce((l, s) => s(l), [1])).toEqual([1, 2, 3]);
   });
 });

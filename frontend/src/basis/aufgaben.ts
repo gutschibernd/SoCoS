@@ -338,6 +338,15 @@ export function ohneKontakt(liste: Kontaktverweis[], id: number): Kontaktverweis
 }
 
 /**
+ * Eine Person in der Auswahl „Für" an- oder abschalten — als Schritt vom
+ * **jeweils letzten** Stand aus, wie `mitKontakt`. Ob sie an ist, entscheidet
+ * dieser Stand, nicht der, den der Knopf beim Zeichnen gesehen hat.
+ */
+export function umschalten(liste: number[], id: number): number[] {
+  return liste.includes(id) ? liste.filter((x) => x !== id) : [...liste, id];
+}
+
+/**
  * Was an einer Aufgabe hängt, in einer Zeile — für den zugeklappten „Bezug".
  * Wer nur nachsehen will, ob schon etwas verknüpft ist, soll dafür nicht
  * aufklappen müssen.
