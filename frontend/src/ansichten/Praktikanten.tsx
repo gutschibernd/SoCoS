@@ -451,10 +451,13 @@ function Todoliste({ strang, person, darf }: { strang: Strang; person: number; d
     }
   }
 
+  // Lädt nicht selbst neu: Das tut der Aufrufer am Feldtext, wo die Prüfung
+  // in test_oberflaeche.py es sucht. `false` heißt „nicht gespeichert" — der
+  // Feldtext stellt dann den alten Titel wieder her, und neu geladen wird nichts.
   async function umbenennen(id: number, titel: string) {
     if (!titel) return false; // Ein leeres To-Do ist keines — entfernen geht über den Korb.
     await hole(`/unteraufgaben/${id}/`, { method: "PATCH", body: JSON.stringify({ titel }) });
-    neuLaden();
+    return true;
   }
 
   async function entfernen(t: Unteraufgabe, wie: "erledigt" | "weg") {
@@ -516,7 +519,12 @@ function Todoliste({ strang, person, darf }: { strang: Strang; person: number; d
                   wert={t.titel}
                   aendern={darf}
                   hoechstens={250}
-                  speichern={(titel) => umbenennen(t.id, titel)}
+                  speichern={(titel) =>
+                    umbenennen(t.id, titel).then((gespeichert) => {
+                      if (gespeichert) neuLaden();
+                      return gespeichert;
+                    })
+                  }
                 />
                 {darf && (
                   <button
