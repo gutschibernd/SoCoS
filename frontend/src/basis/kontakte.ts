@@ -437,11 +437,22 @@ export function mailentwurf(kontakt: Pick<Kontakt, "name" | "anrede" | "email">)
 
 /**
  * Der Weg zu einer Person: Eine eigene Seite hat sie nicht, sie steht als
- * Kachel bei ihrem Haus — oder unter den losen Kontakten. Eine Kennung der
- * Person in den Weg zu schreiben, öffnete die Organisation, die zufällig
- * dieselbe Nummer trägt.
+ * Kachel bei ihrem Haus — oder unter den losen Kontakten. Ihre Kennung steht
+ * deshalb **hinter** dem Haus (`12/34`, `lose/34`): an erster Stelle öffnete
+ * sie die Organisation, die zufällig dieselbe Nummer trägt.
+ *
+ * Seit 2026-12-02 führt der Weg bis zur Kachel (Bernd, E-6): Die Seite des
+ * Hauses rollt dorthin und zeigt sie kurz an. Im Weg und nicht in einem
+ * Zustand daneben, damit es auch nach dem Neuladen und beim Zurück gilt.
  */
-export function kontaktWeg(kontakt: Pick<Kontakt, "organisation"> | undefined): string | null {
+export function kontaktWeg(kontakt: Pick<Kontakt, "id" | "organisation"> | undefined): string | null {
   if (!kontakt) return null;
-  return kontakt.organisation === null ? "lose" : String(kontakt.organisation);
+  return `${kontakt.organisation === null ? "lose" : kontakt.organisation}/${kontakt.id}`;
+}
+
+/** Das Gegenstück zu `kontaktWeg`: welches Haus (oder „lose") und welche Person der Weg nennt. */
+export function kontaktZiel(unter: string | null): { haus: string | null; person: number | null } {
+  if (!unter) return { haus: null, person: null };
+  const [haus, person] = unter.split("/");
+  return { haus, person: person && /^\d+$/.test(person) ? Number(person) : null };
 }

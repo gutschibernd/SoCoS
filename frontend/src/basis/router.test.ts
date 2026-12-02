@@ -54,12 +54,22 @@ describe("ausPfad", () => {
     // Direkt aufgerufen, nicht nur über den Diamanten erreicht.
     expect(ausPfad("/module/foerderungen/bisher")).toEqual({ seite: "module", unter: "foerderungen/bisher" });
     // Die dritte Stufe gilt nur, wo sie vorgesehen ist.
-    expect(ausPfad("/kontakte/12/34")).toEqual({ seite: "kontakte", unter: null });
+    expect(ausPfad("/events/3/4")).toEqual({ seite: "events", unter: null });
+    expect(ausPfad("/kontakte/12/34/5")).toEqual({ seite: "kontakte", unter: null });
+    expect(ausPfad("/kontakte/12/quatsch")).toEqual({ seite: "kontakte", unter: null });
   });
 
   it("liest die gewählte Organisation und die losen Kontakte", () => {
     expect(ausPfad("/kontakte/12")).toEqual({ seite: "kontakte", unter: "12" });
     expect(ausPfad("/kontakte/lose")).toEqual({ seite: "kontakte", unter: "lose" });
+  });
+
+  // Seit 2026-12-02 (E-6): Hinter dem Haus darf die Person stehen, zu deren
+  // Kachel die Seite rollt. „Zurück" ohne Geschichte führt dann zum Haus.
+  it("liest die Person hinter dem Haus", () => {
+    expect(ausPfad("/kontakte/12/34")).toEqual({ seite: "kontakte", unter: "12/34" });
+    expect(ausPfad("/kontakte/lose/34")).toEqual({ seite: "kontakte", unter: "lose/34" });
+    expect(wohinZurueck({ seite: "kontakte", unter: "12/34" }, null)).toEqual({ seite: "kontakte", unter: "12" });
   });
 
   // Eine erfundene zweite Stufe darf keine Ansicht in einen Zustand bringen,

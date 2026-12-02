@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   archiv,
+  bezugKurz,
   datumIn,
   fristText,
   gehoertZu,
@@ -15,6 +16,7 @@ import {
   tafel,
   tageBis,
   verknuepfte,
+  vorbelegung,
 } from "./aufgaben";
 import type { Aufgabe, Kontaktverweis, Teammitglied } from "./daten";
 
@@ -310,5 +312,47 @@ describe("Bezugspersonen", () => {
   it("holt beim zweiten Entfernen die erste nicht zurück", () => {
     const schritte = [(l: Kontaktverweis[]) => ohneKontakt(l, 1), (l: Kontaktverweis[]) => ohneKontakt(l, 2)];
     expect(schritte.reduce((l, s) => s(l), [berger, zeller])).toEqual([]);
+  });
+});
+
+describe("Bezug in einer Zeile", () => {
+  const kickoff = { id: 7, titel: "Kick-off", datum: "2026-12-01" };
+  const berger: Kontaktverweis = { id: 1, name: "Berger", organisation: "Klinikum Süd" };
+  const zeller: Kontaktverweis = { id: 2, name: "Zeller", organisation: "" };
+
+  it("sagt nichts, wenn nichts dranhängt", () => {
+    expect(bezugKurz(null, [])).toBeNull();
+  });
+  it("nennt das Meeting und eine Person beim Namen", () => {
+    expect(bezugKurz(kickoff, [])).toBe("Kick-off");
+    expect(bezugKurz(null, [berger])).toBe("Berger");
+    expect(bezugKurz(kickoff, [berger])).toBe("Kick-off · Berger");
+  });
+  it("zählt mehrere Personen, statt Namen abzuschneiden", () => {
+    expect(bezugKurz(kickoff, [berger, zeller])).toBe("Kick-off · 2 Personen");
+    expect(bezugKurz(null, [berger, zeller])).toBe("2 Personen");
+  });
+});
+
+describe("Vorbelegung aus Meeting und Kachel", () => {
+  it("nimmt jeden aktiven Admin", () => {
+    const team = [
+      mitglied({ id: 1, name: "Eins", rolle: "admin" }),
+      mitglied({ id: 2, name: "Zwei", rolle: "admin" }),
+      mitglied({ id: 3, name: "Drei" }),
+    ];
+    expect(vorbelegung(team)).toEqual([1, 2]);
+  });
+  it("lässt stillgelegte Admins, Bearbeiter und Leser weg", () => {
+    const team = [
+      mitglied({ id: 1, name: "Eins", rolle: "admin", is_active: false }),
+      mitglied({ id: 2, name: "Zwei", rolle: "bearbeiter" }),
+      mitglied({ id: 3, name: "Drei", rolle: "leser" }),
+      mitglied({ id: 4, name: "Vier", rolle: null }),
+    ];
+    expect(vorbelegung(team)).toEqual([]);
+  });
+  it("gibt ohne Team nichts vor — das heißt „Allgemein“", () => {
+    expect(vorbelegung([])).toEqual([]);
   });
 });

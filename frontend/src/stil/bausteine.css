@@ -1463,6 +1463,16 @@ select.status { border: 1px solid transparent; min-height: var(--griff); padding
   border: 1px solid var(--rand); border-radius: var(--kante-karte); padding: 11px 12px;
   display: flex; flex-direction: column; gap: 9px;
 }
+/* Die Kachel, zu der ein Sprung von einer Aufgabe oder einem Meeting führt:
+   kurz ein Rahmen in der Farbe der Verweise, dann verblasst er. Ein Umriss
+   und keine getönte Fläche: Auf einem neuen Untergrund müsste jeder Textton
+   der Kachel neu gerechnet werden, und ein Umriss verschiebt nichts darum
+   herum. */
+.person { outline: 2px solid transparent; outline-offset: 2px; transition: outline-color 0.8s; }
+.person[data-angesprungen="ja"] { outline-color: var(--marke); transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .person { transition: none; }
+}
 .person-kopf { display: flex; align-items: flex-start; justify-content: space-between; gap: 9px; }
 .person-name { font-size: 15px; font-weight: 600; }
 .person-rolle { font-size: 12px; color: var(--text-sehr-leise); margin-top: 2px; }
@@ -2104,6 +2114,33 @@ a.mini { text-decoration: none; }
 .bezug-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 28em; }
 .bezug-marke em { font-style: normal; font-size: 12px; color: var(--text-leise); white-space: nowrap; }
 
+/* Eine Reihe zum Auf- und Zuklappen (bausteine/Klappreihe.tsx) — der „Bezug".
+   Dasselbe Muster wie „Über die Person": Zeiger, der sich dreht, Titel, der
+   beim Überfahren die Verweisfarbe nimmt, leiser Stand daneben. Die
+   Kopfzeile liegt auf dem Raster der Reihe (`subgrid`), damit „Bezug" unter
+   „Frist" und „Für" steht und der Stand dort, wo die Knöpfe anfangen. */
+.klappreihe-kopf {
+  grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center;
+  min-height: 32px; padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; color: inherit; text-align: left;
+}
+.klappreihe-titel { display: inline-flex; align-items: center; gap: 4px; margin: 0; }
+.klappreihe-titel .zeiger-klapp { width: 12px; height: 12px; }
+.klappreihe[data-offen="ja"] .zeiger-klapp { transform: rotate(90deg); }
+/* Nur mit Maus: Am Handy bliebe der Titel nach dem Antippen in der Verweisfarbe stehen. */
+@media (hover: hover) {
+  .klappreihe-kopf:hover .klappreihe-titel { color: var(--marke); }
+}
+.klappreihe-stand {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 13px; color: var(--text-leise);
+}
+/* Letzte Spalte statt „Spalte 2": Am Handy hat die Reihe nur eine. */
+.klappreihe-inhalt { grid-column: -2 / -1; min-width: 0; }
+@media (pointer: coarse) {
+  .klappreihe-kopf { min-height: var(--griff); }
+}
+
 /* Die Wahl im Menü: was gewählt ist, darunter die Suchfelder nebeneinander. */
 .bezugwahl { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .bezugwahl > .beteiligte { margin: 0; }
@@ -2119,6 +2156,28 @@ a.mini { text-decoration: none; }
 .verknuepft-trenner { margin: 6px 0 0; }
 .verknuepft-tafel { align-self: flex-start; gap: 4px; }
 .verknuepft-tafel .zeichen { width: 13px; height: 13px; }
+/* Wem die neue Aufgabe gehört: die vorbelegten Kürzel in der Eingabezeile,
+   ein Tipp wählt ab. Abgewählt steht das Kürzel ohne Personenfarbe und
+   durchgestrichen da — sichtbar, dass jemand fehlt, nicht einfach weg. */
+/* In einer schmalen Karte (Personenkachel, Handy) bekäme das Feld neben
+   Kürzeln und „Anlegen" nur ein paar Buchstaben Breite. Die Zeile bricht
+   deshalb um: Das Feld hält mindestens 14em und nimmt fast allen freien
+   Platz (Wachstum 1000), Kürzel und Knopf stehen als Gruppe daneben — oder,
+   wenn es nicht reicht, darunter, Kürzel links, „Anlegen" rechts. Breite
+   Karten bleiben einzeilig. Ein Umbruch und keine zweite Ansicht. */
+.verknuepft-neu .aufgaben-neu-zeile { flex-wrap: wrap; }
+.verknuepft-neu .aufgaben-neu-feld { flex: 1000 1 14em; }
+.verknuepft-neu-fuss { flex: 1 0 auto; min-height: var(--griff); display: flex; align-items: center; gap: 8px; }
+.verknuepft-neu-fuss > .knopf { flex: 0 0 auto; margin-left: auto; min-height: 34px; padding: 0 14px; }
+.verknuepft-fuer {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 28px; min-height: 28px; padding: 0; border: 0; background: none; cursor: pointer;
+}
+.verknuepft-fuer .kuerzel { padding: 2px 5px; color: var(--marke-tiefer); }
+.verknuepft-fuer[aria-pressed="false"] .kuerzel { color: var(--text-leise); text-decoration: line-through; }
+@media (pointer: coarse) {
+  .verknuepft-fuer { min-width: var(--griff); min-height: var(--griff); }
+}
 /* In der Kachel steht die Liste unter „Über die Person" — mit Abstand zur Zeile darüber. */
 .person-mehr > .verknuepft { margin-top: 8px; }
 
@@ -2143,6 +2202,7 @@ a.mini { text-decoration: none; }
   /* Am Schreibtisch sitzt „Anlegen" mit 34 px im 44 px hohen Feld; am
      Finger braucht der Knopf selbst die volle Höhe. */
   .aufgaben-neu-zeile > .knopf { min-height: var(--griff); }
+  .verknuepft-neu-fuss > .knopf { min-height: var(--griff); }
   /* Am Finger 44 px — die Marken werden dann höher, aber nur an den
      Zeilen, an denen etwas hängt. */
   .bezug-marke { min-height: var(--griff); }
@@ -3163,6 +3223,8 @@ textarea.lk-eingabe { resize: vertical; line-height: 1.4; }
      Handbreit Buchstaben. Das Umbrechen selbst steht oben. */
   .aufgabe-wort { flex-basis: 100%; }
   .aufgaben-reihe { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  /* In der einen Spalte stünde der Stand sonst unter „Bezug". */
+  .klappreihe-kopf { display: flex; gap: 12px; }
   .aufgabe-menue { padding-left: 12px; padding-right: 12px; }
   .aufgaben-neu-menue { padding-left: 12px; padding-right: 12px; }
 

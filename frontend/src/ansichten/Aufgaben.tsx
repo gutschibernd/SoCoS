@@ -29,8 +29,8 @@
  *
  * Eine Aufgabe kann an **einem Meeting** und an **Personen** hängen (seit
  * 2026-12-02). Gewählt wird im Menü unter dem Feld und in der aufgeklappten
- * Zeile, gezeigt als leise Marken unter dem Text, die zum Meeting oder zur
- * Person springen. Unverknüpfte Zeilen sehen aus wie vorher. Die
+ * Zeile unter „Bezug" (zugeklappt, bis man ihn öffnet), gezeigt als leise
+ * Marken unter dem Text, die zum Meeting oder zur Kachel der Person springen. Unverknüpfte Zeilen sehen aus wie vorher. Die
  * Rückrichtung steht auf der Meetingseite und in der Personenkachel
  * (`bausteine/VerknuepfteAufgaben.tsx`).
  */
@@ -40,6 +40,7 @@ import { useEffect, useRef, useState } from "react";
 import { hole } from "../basis/api";
 import {
   archiv,
+  bezugKurz,
   datumIn,
   gehoertZu,
   ideen,
@@ -52,6 +53,7 @@ import {
   prioritaetstext,
   SCHNELLFRISTEN,
   tafel,
+  vorname,
   type Filter,
 } from "../basis/aufgaben";
 import { kontaktWeg } from "../basis/kontakte";
@@ -74,7 +76,8 @@ import { Zustand } from "../basis/Zustand";
 import { Leerstelle } from "../bausteine/Leerstelle";
 import { Suchfeld } from "../bausteine/Suchfeld";
 import { Suchwahl } from "../bausteine/Suchwahl";
-import { Frist } from "../bausteine/VerknuepfteAufgaben";
+import { Klappreihe } from "../bausteine/Klappreihe";
+import { Frist, Kuerzel } from "../bausteine/VerknuepfteAufgaben";
 import { Zeichen } from "../bausteine/Zeichen";
 
 type Speichern = (aufgabe: Aufgabe, daten: Partial<Aufgabe>) => Promise<void>;
@@ -265,16 +268,6 @@ function vorgabePersonen(filter: Filter, ich: number): number[] {
   return [ich];
 }
 
-function Kuerzel({ person }: { person: Teammitglied | undefined }) {
-  if (!person) return null;
-  return (
-    <i className="kuerzel" style={{ background: person.farbe }} title={person.name}>
-      {person.initialen}
-    </i>
-  );
-}
-
-const vorname = (p: Teammitglied) => p.name.split(" ")[0];
 
 function Filterleiste({
   aufgaben,
@@ -568,20 +561,17 @@ function Neuzeile({
             <span className="beschriftung-klein">Für</span>
             <Personenwahl personen={personen} ich={ich} gewaehlt={fuer} aendern={setFuer} />
           </div>
-          <div className="aufgaben-reihe">
-            <span className="beschriftung-klein">Bezug</span>
-            {/* Nach dem Meeting zurück ins Textfeld: Sein Suchfeld verschwindet
-                mit der Wahl, und der Fokus fiele sonst ins Leere. */}
-            <Bezugwahl
-              meeting={meeting}
-              kontakte={kontakte}
-              meetingSetzen={(m) => {
-                setMeeting(m);
-                feld.current?.focus();
-              }}
-              kontakteSetzen={setKontakte}
-            />
-          </div>
+          {/* Nach dem Meeting zurück ins Textfeld: Sein Suchfeld verschwindet
+              mit der Wahl, und der Fokus fiele sonst ins Leere. */}
+          <Bezugwahl
+            meeting={meeting}
+            kontakte={kontakte}
+            meetingSetzen={(m) => {
+              setMeeting(m);
+              feld.current?.focus();
+            }}
+            kontakteSetzen={setKontakte}
+          />
         </div>
       )}
     </form>
@@ -893,6 +883,10 @@ function Bezugsmarken({
  * Dieselbe Wahl im Menü unter dem Feld und in der aufgeklappten Zeile — wie
  * die Personenwahl.
  *
+ * Zugeklappt, bis man darauf klickt oder mit der Maus darüberfährt
+ * (`Klappreihe`, Bernd, 2026-12-02). Was schon verknüpft ist, steht
+ * zugeklappt in einer Zeile daneben — nachsehen geht ohne Aufklappen.
+ *
  * Gesucht wird in den Listen, die der Browser ohnehin hat (Meetings,
  * Kontakte), mit derselben Reihung wie am Meeting (`besteTreffer`). Die
  * Listen sind hier eine Beigabe: Solange sie fehlen, stehen die gewählten
@@ -915,75 +909,77 @@ function Bezugwahl({
   const gewaehlt = new Set(kontakte.map((k) => k.id));
 
   return (
-    <div className="bezugwahl">
-      {(meeting || kontakte.length > 0) && (
-        <div className="beteiligte">
-          {meeting && (
-            <span className="beteiligt">
-              <span className="beteiligt-name beteiligt-fest">
-                <span>{meeting.titel}</span>
-                <em>· {kurzdatum(meeting.datum)}</em>
+    <Klappreihe titel="Bezug" stand={bezugKurz(meeting, kontakte)} klasse="aufgaben-reihe">
+      <div className="bezugwahl">
+        {(meeting || kontakte.length > 0) && (
+          <div className="beteiligte">
+            {meeting && (
+              <span className="beteiligt">
+                <span className="beteiligt-name beteiligt-fest">
+                  <span>{meeting.titel}</span>
+                  <em>· {kurzdatum(meeting.datum)}</em>
+                </span>
+                <button
+                  type="button"
+                  className="mini"
+                  aria-label={`Verknüpfung mit „${meeting.titel}“ lösen`}
+                  onClick={() => meetingSetzen(null)}
+                >
+                  <Zeichen name="kreuz" />
+                </button>
               </span>
-              <button
-                type="button"
-                className="mini"
-                aria-label={`Verknüpfung mit „${meeting.titel}“ lösen`}
-                onClick={() => meetingSetzen(null)}
-              >
-                <Zeichen name="kreuz" />
-              </button>
-            </span>
-          )}
-          {kontakte.map((k) => (
-            <span key={k.id} className="beteiligt">
-              <span className="beteiligt-name beteiligt-fest">
-                <span>{k.name}</span>
-                {k.organisation && <em>· {k.organisation}</em>}
+            )}
+            {kontakte.map((k) => (
+              <span key={k.id} className="beteiligt">
+                <span className="beteiligt-name beteiligt-fest">
+                  <span>{k.name}</span>
+                  {k.organisation && <em>· {k.organisation}</em>}
+                </span>
+                <button
+                  type="button"
+                  className="mini"
+                  aria-label={`${k.name} entfernen`}
+                  onClick={() => kontakteSetzen((vorher) => ohneKontakt(vorher, k.id))}
+                >
+                  <Zeichen name="kreuz" />
+                </button>
               </span>
-              <button
-                type="button"
-                className="mini"
-                aria-label={`${k.name} entfernen`}
-                onClick={() => kontakteSetzen((vorher) => ohneKontakt(vorher, k.id))}
-              >
-                <Zeichen name="kreuz" />
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
 
-      {meetings.data && alle.data && (
-        <div className="bezugwahl-felder">
-          {/* Höchstens ein Meeting: Ist eines gewählt, verschwindet das Feld,
-              statt beim nächsten Treffer das erste still zu ersetzen. */}
-          {!meeting && (
+        {meetings.data && alle.data && (
+          <div className="bezugwahl-felder">
+            {/* Höchstens ein Meeting: Ist eines gewählt, verschwindet das Feld,
+                statt beim nächsten Treffer das erste still zu ersetzen. */}
+            {!meeting && (
+              <Suchwahl
+                eintraege={meetings.data}
+                schluessel={meetingSchluessel}
+                zeile={(m) => ({ titel: m.titel, zusatz: kurzdatum(m.datum) })}
+                nehmen={(m) => meetingSetzen({ id: m.id, titel: m.titel, datum: m.datum })}
+                beschriftung="Meeting verknüpfen"
+                platzhalter="Meeting — Titel, Person, Tag …"
+                alleDa="Es gibt noch kein Meeting."
+                nichts="Kein Meeting passt zu"
+              />
+            )}
             <Suchwahl
-              eintraege={meetings.data}
-              schluessel={meetingSchluessel}
-              zeile={(m) => ({ titel: m.titel, zusatz: kurzdatum(m.datum) })}
-              nehmen={(m) => meetingSetzen({ id: m.id, titel: m.titel, datum: m.datum })}
-              beschriftung="Meeting verknüpfen"
-              platzhalter="Meeting — Titel, Person, Tag …"
-              alleDa="Es gibt noch kein Meeting."
-              nichts="Kein Meeting passt zu"
+              eintraege={alle.data.filter((k) => !gewaehlt.has(k.id))}
+              schluessel={kontaktSchluessel}
+              zeile={(k) => ({ titel: k.name, zusatz: k.organisation_name })}
+              nehmen={(k) =>
+                kontakteSetzen((vorher) => mitKontakt(vorher, { id: k.id, name: k.name, organisation: k.organisation_name }))
+              }
+              beschriftung="Person verknüpfen"
+              platzhalter="Person — Name, Haus, Funktion …"
+              alleDa="Alle Personen sind verknüpft."
+              nichts="Niemand passt zu"
             />
-          )}
-          <Suchwahl
-            eintraege={alle.data.filter((k) => !gewaehlt.has(k.id))}
-            schluessel={kontaktSchluessel}
-            zeile={(k) => ({ titel: k.name, zusatz: k.organisation_name })}
-            nehmen={(k) =>
-              kontakteSetzen((vorher) => mitKontakt(vorher, { id: k.id, name: k.name, organisation: k.organisation_name }))
-            }
-            beschriftung="Person verknüpfen"
-            platzhalter="Person — Name, Haus, Funktion …"
-            alleDa="Alle Personen sind verknüpft."
-            nichts="Niemand passt zu"
-          />
-        </div>
-      )}
-    </div>
+          </div>
+        )}
+      </div>
+    </Klappreihe>
   );
 }
 
@@ -1086,15 +1082,12 @@ function Zeilenmenue({
 
       {/* Auch an einer Idee: „kam im Termin mit Berger auf" ist dort die
           halbe Erinnerung daran, warum sie auf der Liste steht. */}
-      <div className="aufgaben-reihe">
-        <span className="beschriftung-klein">Bezug</span>
-        <Bezugwahl
-          meeting={aufgabe.meeting_zeile}
-          kontakte={kontakte}
-          meetingSetzen={(m) => speichern(aufgabe, { meeting: m?.id ?? null })}
-          kontakteSetzen={kontakteSetzen}
-        />
-      </div>
+      <Bezugwahl
+        meeting={aufgabe.meeting_zeile}
+        kontakte={kontakte}
+        meetingSetzen={(m) => speichern(aufgabe, { meeting: m?.id ?? null })}
+        kontakteSetzen={kontakteSetzen}
+      />
 
       <div className="aufgabe-menue-fuss">
         {!aufgabe.ist_idee && (

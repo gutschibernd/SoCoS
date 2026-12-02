@@ -17,6 +17,8 @@ import {
   prioritaetsrang,
   sortiereOrganisationen,
   mailentwurf,
+  kontaktWeg,
+  kontaktZiel,
 } from "./kontakte";
 import type { Kontakt, Organisation, Verlaufseintrag } from "./daten";
 
@@ -521,5 +523,21 @@ describe("Anrede und Mailentwurf", () => {
     expect(url).toBe(
       "mailto:anna%40muster.at?body=Sehr%20geehrte%20Frau%20Muster%2C%0A%0A",
     );
+  });
+});
+
+describe("Weg zu einer Person", () => {
+  it("führt über ihr Haus bis zu ihrer Kachel", () => {
+    expect(kontaktWeg({ id: 34, organisation: 12 })).toBe("12/34");
+    expect(kontaktWeg({ id: 34, organisation: null })).toBe("lose/34");
+    // Fehlt die Liste noch, führt der Sprung zu allen Kontakten.
+    expect(kontaktWeg(undefined)).toBeNull();
+  });
+  it("liest Haus und Person wieder heraus", () => {
+    expect(kontaktZiel("12/34")).toEqual({ haus: "12", person: 34 });
+    expect(kontaktZiel("lose/34")).toEqual({ haus: "lose", person: 34 });
+    // Ein alter Weg ohne Person öffnet weiter nur das Haus.
+    expect(kontaktZiel("12")).toEqual({ haus: "12", person: null });
+    expect(kontaktZiel(null)).toEqual({ haus: null, person: null });
   });
 });

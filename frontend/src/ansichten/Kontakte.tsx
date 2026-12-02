@@ -13,7 +13,7 @@
  * Seite, statt dorthin, woher er kam. Siehe basis/router.ts.
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { hole } from "../basis/api";
 import {
@@ -38,6 +38,7 @@ import {
   letzterKontakt,
   offenerPunkt,
   gesuchtePersonen,
+  kontaktZiel,
   passtKontakt,
   passtOrganisation,
   sortiereOrganisationen,
@@ -203,6 +204,10 @@ export function Kontakte({
 
   const [loeschen, setLoeschen] = useState<Loeschauftrag | null>(null);
   const [fehler, setFehler] = useState("");
+  // Ob die Listen beim Öffnen schon da waren. Nur dann steht die Seite, und
+  // der Sprung zu einer Person darf sanft rollen; kommen die Kacheln erst mit
+  // den Daten, wächst die Seite noch, während gerollt wird (siehe `useAnsprung`).
+  const [stand] = useState(() => Boolean(organisationen.data && kontakte.data && events.data));
 
   if (!organisationen.data)
     return <Zustand abfrage={organisationen} erneut={() => organisationen.refetch()} />;
@@ -235,7 +240,10 @@ export function Kontakte({
   // Ein Weg ins Leere — eine Organisation, die inzwischen weg ist, oder ein
   // altes Lesezeichen — zeigt die Liste. Der nächste Klick rückt auch den Weg
   // wieder gerade; ein Umleiten beim Zeichnen wäre der teurere Weg dorthin.
-  const gewaehlt = organisationen.data.find((o) => String(o.id) === unter) ?? null;
+  // Steht eine Person dahinter (`12/34`), rollt die Seite zu ihrer Kachel.
+  const { haus, person } = kontaktZiel(unter);
+  const ziel: Sprungziel = person === null ? null : { person, sanft: stand };
+  const gewaehlt = organisationen.data.find((o) => String(o.id) === haus) ?? null;
 
   return (
     <div className="spalte">
@@ -260,8 +268,9 @@ export function Kontakte({
           zumEvent={(id) => wechseln("events", String(id))}
           zurFoerderung={(weg) => wechseln("module", weg)}
           zurTafel={() => wechseln("aufgaben")}
+          ziel={ziel}
         />
-      ) : unter === LOSE ? (
+      ) : haus === LOSE ? (
         <LoseSeite
           kontakte={lose}
           organisationen={organisationen.data}
@@ -272,6 +281,7 @@ export function Kontakte({
           zumMeeting={(id) => wechseln("meetings", String(id))}
           zumEvent={(id) => wechseln("events", String(id))}
           zurTafel={() => wechseln("aufgaben")}
+          ziel={ziel}
         />
       ) : (
         <Uebersicht
@@ -688,6 +698,7 @@ function Organisationsseite({
   zumEvent,
   zurFoerderung,
   zurTafel,
+  ziel,
 }: {
   org: Organisation;
   organisationen: Organisation[];
@@ -700,6 +711,8 @@ function Organisationsseite({
   zumEvent: (id: number) => void;
   zurFoerderung: (weg: string) => void;
   zurTafel: () => void;
+  /** Die Person, zu deren Kachel die Seite rollt — aus dem Weg (`12/34`). */
+  ziel: Sprungziel;
 }) {
   return (
     <>
@@ -809,6 +822,7 @@ function Organisationsseite({
         zumLoeschen={zumLoeschen}
         zumEvent={zumEvent}
         zurTafel={zurTafel}
+        ziel={ziel}
       />
 
       <Foerderfragenkarte org={org} ich={ich} neuLaden={neuLaden} zurFoerderung={zurFoerderung} />
@@ -998,6 +1012,7 @@ function LoseSeite({
   zumMeeting,
   zumEvent,
   zurTafel,
+  ziel,
 }: {
   kontakte: Kontakt[];
   organisationen: Organisation[];
@@ -1008,6 +1023,7 @@ function LoseSeite({
   zumMeeting: (id: number) => void;
   zumEvent: (id: number) => void;
   zurTafel: () => void;
+  ziel: Sprungziel;
 }) {
   return (
     <>
@@ -1035,6 +1051,7 @@ function LoseSeite({
         zumLoeschen={zumLoeschen}
         zumEvent={zumEvent}
         zurTafel={zurTafel}
+        ziel={ziel}
       />
 
       <Verlaufskarte
@@ -1075,6 +1092,7 @@ function Personenkarte({
   zumLoeschen,
   zumEvent,
   zurTafel,
+  ziel,
 }: {
   kontakte: Kontakt[];
   organisationen: Organisation[];
@@ -1086,6 +1104,7 @@ function Personenkarte({
   zumLoeschen: (auftrag: Loeschauftrag) => void;
   zumEvent: (id: number) => void;
   zurTafel: () => void;
+  ziel: Sprungziel;
 }) {
   const [neue, setNeue] = useState({ name: "", funktion: "" });
   const [fehler, setFehler] = useState("");
@@ -1131,6 +1150,7 @@ function Personenkarte({
               zumLoeschen={zumLoeschen}
               zumEvent={zumEvent}
               zurTafel={zurTafel}
+              angesprungen={k.id === ziel?.person ? ziel : null}
             />
           ))}
         </div>
@@ -1161,6 +1181,55 @@ function Personenkarte({
   );
 }
 
+/** Die Person, zu deren Kachel die Seite rollt, und ob sanft gerollt werden darf. */
+type Sprungziel = { person: number; sanft: boolean } | null;
+
+/**
+ * Zur Kachel rollen, auf die der Weg zeigt, und sie kurz anzeigen.
+ *
+ * Gerufen wird es **in der Kachel**, nicht in der Seite: Die Kachel gibt es
+ * erst, wenn die Listen da sind — läuft der Effekt mit ihr an, rollt die
+ * Seite auch dann richtig, wenn sie beim Sprung noch lud. Ein zweiter Klick
+ * auf dieselbe Person kommt von einer anderen Seite und baut die Kachel neu.
+ *
+ * **Sanft nur, wenn die Seite schon stand** (`sanft`). Beim ersten Laden
+ * wächst sie noch, während gerollt würde — die Aufgabenzeilen der Kacheln
+ * kommen einzeln nach —, und das sanfte Rollen blieb am Handy zweimal vor
+ * der Kachel stehen. Dann wird nach dem fertigen Layout (zwei Bilder später)
+ * gesprungen. Steht die Kachel kurz darauf trotzdem nicht in der oberen
+ * Bildhälfte, wird einmal nachgesprungen. Wer weniger Bewegung will, bekommt
+ * immer den Sprung (`prefers-reduced-motion`).
+ *
+ * Mitte statt oben: Oben stünde sie unter der Titelleiste, und darüber sieht
+ * man nicht mehr, zu welchem Haus sie gehört.
+ */
+function useAnsprung<T extends HTMLElement>(ziel: Sprungziel) {
+  const ref = useRef<T>(null);
+  const [leuchtet, setLeuchtet] = useState(false);
+  const aktiv = ziel !== null;
+  const sanft = ziel?.sanft ?? false;
+  useEffect(() => {
+    if (!aktiv) return;
+    const ruhig = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const rollen = (behavior: ScrollBehavior) => ref.current?.scrollIntoView?.({ behavior, block: "center" });
+    let bild = requestAnimationFrame(() => {
+      bild = requestAnimationFrame(() => rollen(sanft && !ruhig ? "smooth" : "auto"));
+    });
+    const nachsehen = window.setTimeout(() => {
+      const lage = ref.current?.getBoundingClientRect();
+      if (lage && (lage.top < 0 || lage.top > window.innerHeight / 2)) rollen("auto");
+    }, 900);
+    setLeuchtet(true);
+    const aus = window.setTimeout(() => setLeuchtet(false), 2400);
+    return () => {
+      cancelAnimationFrame(bild);
+      window.clearTimeout(nachsehen);
+      window.clearTimeout(aus);
+    };
+  }, [aktiv, sanft]);
+  return [ref, leuchtet] as const;
+}
+
 async function telefonKopieren(telefon: string) {
   try {
     await navigator.clipboard.writeText(telefon);
@@ -1179,6 +1248,7 @@ function Personenkachel({
   zumLoeschen,
   zumEvent,
   zurTafel,
+  angesprungen,
 }: {
   kontakt: Kontakt;
   organisationen: Organisation[];
@@ -1188,14 +1258,17 @@ function Personenkachel({
   zumLoeschen: (auftrag: Loeschauftrag) => void;
   zumEvent: (id: number) => void;
   zurTafel: () => void;
+  /** Gesetzt, wenn der Weg auf diese Person zeigt (von einer Aufgabe, einem Meeting aus). */
+  angesprungen: Sprungziel;
 }) {
   const speichern = async (daten: Record<string, unknown>) => {
     await aendern(`/kontakte/${kontakt.id}/`, daten);
     neuLaden();
   };
+  const [kachel, leuchtet] = useAnsprung<HTMLDivElement>(angesprungen);
 
   return (
-    <div className="person">
+    <div className="person" ref={kachel} data-angesprungen={leuchtet ? "ja" : undefined}>
       <div className="person-kopf">
         <div style={{ minWidth: 0 }}>
           <div className="person-name">

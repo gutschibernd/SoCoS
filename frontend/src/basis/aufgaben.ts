@@ -9,7 +9,7 @@
  * der zweite läuft beim nächsten Anfassen auseinander.
  */
 
-import type { Aufgabe, Kontaktverweis, Teammitglied } from "./daten";
+import type { Aufgabe, Kontaktverweis, Meetingverweis, Teammitglied } from "./daten";
 
 export type Prioritaet = Aufgabe["prioritaet"];
 
@@ -204,6 +204,28 @@ export function leute(aufgaben: Aufgabe[], team: Teammitglied[], ich: number): T
   ];
 }
 
+/** Wie eine Person auf Knöpfen und in Meldungen heißt: beim Vornamen. */
+export const vorname = (p: Teammitglied) => p.name.split(" ")[0];
+
+/**
+ * Wem eine Aufgabe gehört, die an einem Meeting oder in einer Personenkachel
+ * angelegt wird, solange niemand etwas abwählt: allen **aktiven Admins**.
+ *
+ * Bernd, 2026-12-02 (E-7): Gemeint sind er und Florian — was aus einem
+ * Termin oder einem Gespräch kommt, landet bei ihnen statt unter
+ * „Allgemein", wo es keiner aufnimmt. Namen dürfen nicht im Code stehen, und
+ * die Rolle ist das einzige vorhandene Merkmal, das die beiden trägt.
+ *
+ * **Das ist keine Berechtigungsprüfung**, nur eine Vorauswahl, die man vor
+ * dem Anlegen abwählen kann — wer was darf, steht weiter allein in
+ * `socos/berechtigung.py`. Die Kopplung hat einen Preis: Wer einen dritten
+ * Admin anlegt, bekommt ihn hier mit vorbelegt. Dann wäre ein eigener
+ * Schalter am Konto fällig, nicht eine Ausnahme hier.
+ */
+export function vorbelegung(team: Teammitglied[]): number[] {
+  return team.filter((m) => m.is_active && m.rolle === "admin").map((m) => m.id);
+}
+
 /**
  * Die Fristen, die man mit einem Tipp setzt. Gezählt in Tagen ab heute und
  * nicht als Wochentag („Freitag"): „in 7 Tagen" heißt an jedem Tag dasselbe.
@@ -313,4 +335,21 @@ export function mitKontakt(liste: Kontaktverweis[], kontakt: Kontaktverweis): Ko
 
 export function ohneKontakt(liste: Kontaktverweis[], id: number): Kontaktverweis[] {
   return liste.filter((k) => k.id !== id);
+}
+
+/**
+ * Was an einer Aufgabe hängt, in einer Zeile — für den zugeklappten „Bezug".
+ * Wer nur nachsehen will, ob schon etwas verknüpft ist, soll dafür nicht
+ * aufklappen müssen.
+ *
+ * Das Meeting mit Titel, eine Person mit Namen, mehrere als Zahl: Drei Namen
+ * nebeneinander wären in der schmalen Zeile abgeschnitten, und welche es sind,
+ * steht nach dem Aufklappen ohnehin da. `null`, wenn nichts dranhängt.
+ */
+export function bezugKurz(meeting: Meetingverweis | null, kontakte: Kontaktverweis[]): string | null {
+  const teile: string[] = [];
+  if (meeting) teile.push(meeting.titel);
+  if (kontakte.length === 1) teile.push(kontakte[0].name);
+  if (kontakte.length > 1) teile.push(`${kontakte.length} Personen`);
+  return teile.length ? teile.join(" · ") : null;
 }

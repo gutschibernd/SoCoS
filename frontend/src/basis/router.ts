@@ -102,7 +102,9 @@ const UNTERWEG: Partial<Record<Seite, (unter: string) => boolean>> = {
   // „bearbeiten", oder die Nummer der Phase, die unter dem Gantt aufgeht.
   projekt: (unter) => unter === "bearbeiten" || /^\d+$/.test(unter),
   aufgaben: (unter) => unter === "ideen" || unter === "archiv",
-  kontakte: (unter) => unter === "lose" || /^\d+$/.test(unter),
+  // Das Haus oder „lose", dahinter wahlweise die Person, zu deren Kachel die
+  // Seite rollt (siehe `kontaktWeg`).
+  kontakte: (unter) => /^(lose|\d+)(\/\d+)?$/.test(unter),
   events: (unter) => /^\d+$/.test(unter),
   meetings: (unter) => /^\d+$/.test(unter),
   // Ein Teil eines Moduls: `/module/praktikum`, `/module/thoughts`. Die

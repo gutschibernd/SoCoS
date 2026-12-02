@@ -22,6 +22,30 @@ Die Liste steht **neueste zuerst**.
 
 VERSIONEN = [
     {
+        "version": "2026-12-02",
+        "titel": "Aufgaben mit Meeting und Personen",
+        "punkte": [
+            {
+                "titel": "Woran eine Aufgabe hängt",
+                "text": (
+                    "Unter „Bezug“ hängst du eine Aufgabe an ein Meeting und an Personen — tippen, Enter nimmt "
+                    "den ersten Treffer. Über der Tafel gibt es eine Suche, die auch Meetingtitel, Namen und "
+                    "Häuser findet."
+                ),
+                "wo": "aufgaben",
+            },
+            {
+                "titel": "Aufgaben am Meeting und bei der Person",
+                "text": (
+                    "Die Meetingseite und jede Personenkachel zeigen ihre Aufgaben; abhaken geht gleich dort. "
+                    "Was du dort neu anlegst, hängt schon am Meeting oder an der Person und steht auf der Tafel "
+                    "bei den Admins — ein Tipp auf ein Kürzel in der Zeile wählt jemanden vorher ab."
+                ),
+                "wo": "meetings",
+            },
+        ],
+    },
+    {
         "version": "2026-11-28",
         "titel": "Was ein Gerät kostet",
         "punkte": [

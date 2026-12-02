@@ -405,7 +405,7 @@ function AufgabenDoku() {
             },
             {
               begriff: "Meeting und Personen",
-              text: "Unter „Bezug“ hängst du eine Aufgabe an ein Meeting und an Personen — tippen, Enter nimmt den ersten Treffer. Sie steht dann auch auf der Meetingseite und bei der Person, und die Suche über der Tafel findet sie über Meetingtitel, Name und Haus.",
+              text: "Unter „Bezug“ hängst du eine Aufgabe an ein Meeting und an Personen. Er ist zugeklappt und zeigt in einer Zeile, was schon dranhängt; ein Klick öffnet ihn, mit der Maus genügt Darüberfahren. Tippen, Enter nimmt den ersten Treffer. Die Aufgabe steht dann auch auf der Meetingseite und in der Kachel der Person — ein Klick auf den Namen an der Aufgabe führt dorthin —, und die Suche über der Tafel findet sie über Meetingtitel, Name und Haus.",
             },
           ]}
         />
