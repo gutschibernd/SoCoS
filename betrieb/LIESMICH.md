@@ -160,7 +160,7 @@ tail /var/log/socos-sicherung.log
 > Sie liegen auf derselben Platte derselben Maschine. Auch ein Hetzner-Snapshot
 > ist es nur halb: derselbe Anbieter, dasselbe Konto.
 
-Die Kopie außer Haus holt Bernds Laptop einmal die Woche nach Synology Drive
+Die Kopie außer Haus holt Bernds Laptop alle zwei Stunden nach Synology Drive
 (`skripte/sicherung_holen.sh`, siehe [skripte/LIESMICH.md](../skripte/LIESMICH.md)).
 Der Server schickt dafür nichts hinaus und hat keinen Zugang zur Synology.
 

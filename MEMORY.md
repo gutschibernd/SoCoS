@@ -7,6 +7,40 @@ betrifft.
 
 ---
 
+## 2026-12-07 — Kopie außer Haus: alle zwei Stunden, nach hinten ausgedünnt (kein Schema)
+
+**Bernd:** im Synology-Ordner „stupid viele" Sicherungen (152, 2,2 GB). Dicht
+am Heute, nach hinten weniger: heute und gestern alle, Rest der ersten Woche
+eine je Tag, zweite Woche drei, Woche 3–4 je eine, dann um einen Monat, zwei
+Monate, ein halbes Jahr, ein Jahr.
+
+**Ursache der Menge:** macOS lässt einen launchd-Auftrag in
+`~/Library/CloudStorage` den Ordner **nicht auflisten** (`ls`, `find`, Glob,
+`os.listdir`: „Operation not permitted"); Dateien mit bekanntem Namen lesen,
+schreiben und löschen darf er. Die Prüfung „letzte Kopie älter als sieben
+Tage?" lief über `find`, scheiterte still, und jeder Lauf holte. Ausprobiert
+mit einem Probe-Auftrag.
+
+- **Jeder Lauf holt**, so wie es de facto schon lief — Bernd will heute und
+  gestern alle. Die Siebentagefrist ist weg.
+- **Ausgedünnt wird in `sicherung_holen.sh`** (`entbehrlich`, awk, Alter aus
+  dem Dateinamen in Kalendertagen). Je Art und Fach bleibt die **älteste**,
+  sonst käme keine über den Anfang ihres Fachs hinaus. **Die neueste bleibt
+  immer** — war der Laptop wochenlang aus, fiele sonst der letzte Stand weg.
+  Ab einem Jahr eine je Jahr; ganz weg fällt nichts nur wegen des Alters.
+- **Eine eigene Bestandsliste** (`~/Library/Application Support/SoCoS/bestand.txt`)
+  statt Auflisten. Aus dem Terminal (Einrichten, `--aufraeumen`) wird sie aus
+  dem Ordner neu geschrieben, im Hintergrund nur fortgeschrieben. Was nicht
+  darin steht, wird nie gelöscht. Kein voller Plattenzugriff für bash.
+- **Am Server wird die eigens geschriebene Kopie nach dem Ablegen entfernt.**
+  Sonst lägen dort mit der 28-Tage-Frist über 300 Laptop-Kopien.
+- **Kein Hinweis mehr für ein gelungenes Holen**, nur für Fehler — alle zwei
+  Stunden derselbe Hinweis wird nicht mehr gelesen.
+- Test: `test_sicherung_holen.py` (Fächer, neueste bleibt, fremde Namen,
+  zwei Jahre Simulation: gut 35 Dateien).
+
+---
+
 ## 2026-11-29 — Rückerstattung Gesellschafterdarlehen hinter dem Diamanten (Migration 0071)
 
 **Bernd:** zweiter Reiter unter `foerderungen/bisher`, eine Liste Bernd, eine
@@ -672,6 +706,7 @@ sollen nicht ewig viele Daten herumliegen".
   Kopie je bei einem fremden Anbieter, kommt die Verschlüsselung dazu.
 - **Auf der Synology wird nichts gelöscht.** Ein Archiv hat heute rund 12 MB,
   im Jahr also gut 600 MB. Wird das zu viel, kommt das Aufräumen dort dazu.
+  *(Überholt am 2026-12-07: alle zwei Stunden geholt, dort ausgedünnt.)*
 
 ---
 

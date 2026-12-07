@@ -7,7 +7,8 @@
 #
 # Behalten werden 28 Tage. Das Aufräumen gilt für den ganzen Ordner, also auch
 # für die Archive, die deploy.sh vor jedem Deploy schreibt — sonst sammelten
-# sich die weiter an. Die Kopie außer Haus holt der Laptop wöchentlich ab
+# sich die weiter an. Die Kopie außer Haus holt der Laptop alle zwei Stunden
+# ab und entfernt die eigens dafür geschriebene danach hier wieder
 # (skripte/sicherung_holen.sh); was älter als 28 Tage ist, liegt nur noch dort.
 #
 # Eine Änderung an dieser Datei wirkt erst, wenn sie neu nach /etc/cron.d

@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Richtet die wöchentliche Kopie außer Haus auf diesem Mac ein (Doppelklick).
+# Richtet die Kopie außer Haus auf diesem Mac ein (Doppelklick).
 # Darf beliebig oft laufen — nach jeder Änderung an sicherung_holen.sh muss
 # es das sogar, weil launchd die Kopie ausführt, nicht die Datei hier.
 #
@@ -24,15 +24,26 @@ SKRIPT="$ORT/sicherung_holen.sh"
 AUFTRAG="$HOME/Library/LaunchAgents/$KENNUNG.plist"
 PROTOKOLL="$HOME/Library/Logs/SoCoS-Sicherung.log"
 
-titel "Wöchentliche SoCoS-Sicherung einrichten"
+titel "SoCoS-Sicherung außer Haus einrichten"
 
 mkdir -p "$ORT" "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
 cp "$hier/sicherung_holen.sh" "$SKRIPT"
 chmod 755 "$SKRIPT"
 gut "Skript abgelegt: $SKRIPT"
 
-# StartInterval 7200: alle zwei Stunden, solange der Mac wach ist. Was das
-# Skript dann tut, entscheidet das Alter der letzten Kopie (siehe dort).
+# Der alte Auftrag hält an, solange hier ausgedünnt wird — zwei Läufe
+# gleichzeitig schrieben sonst beide an der Bestandsliste.
+launchctl bootout "gui/$(id -u)/$KENNUNG" 2>/dev/null || true
+
+# Einmal im Vordergrund ausdünnen: Hier, aus dem Terminal, darf das Skript
+# den Synology-Ordner auflisten und schreibt die Bestandsliste neu. Der
+# Hintergrundauftrag darf das nicht und kennt danach nur, was in ihr steht
+# (siehe sicherung_holen.sh).
+"$SKRIPT" --aufraeumen
+gut "Ausgedünnt."
+
+# StartInterval 7200: alle zwei Stunden, solange der Mac wach ist. Jeder
+# Lauf holt und dünnt danach aus (siehe sicherung_holen.sh).
 cat > "$AUFTRAG" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -52,10 +63,9 @@ PLIST
 plutil -lint "$AUFTRAG" >/dev/null
 gut "Auftrag angelegt: $AUFTRAG"
 
-launchctl bootout "gui/$(id -u)/$KENNUNG" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$AUFTRAG"
 gut "Bei launchd angemeldet — läuft ab jetzt alle zwei Stunden an."
 
 melde ""
 melde "Protokoll:  $PROTOKOLL"
-melde "Das erste Holen läuft gerade im Hintergrund; der Hinweis kommt rechts oben."
+melde "Das erste Holen läuft gerade im Hintergrund. Ein Hinweis rechts oben kommt nur, wenn etwas scheitert."
