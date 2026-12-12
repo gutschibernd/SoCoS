@@ -138,3 +138,62 @@ class TestUeberDieSchnittstelle:
         antwort = client.get("/api/zeitnachweis/")
         assert antwort.status_code == 200
         assert f"{timezone.localdate():%Y-%m}" in antwort["Content-Disposition"]
+
+
+@pytest.mark.django_db
+class TestGetippterTextIstKeineAuszeichnung:
+    """
+    reportlab liest in einem `Paragraph` Auszeichnung. Was jemand in eine Notiz
+    oder einen Titel tippt, darf dort nur Text sein (Audit 2026-12): Ein
+    einzelnes `<` ließ sonst den Nachweis des ganzen Teams scheitern, und
+    `<img src=…>` ließ den Server die Adresse abrufen.
+    """
+
+    BOESE = [
+        "<b>fett",
+        '<img src="http://x/"/>',
+        '<img src="http://x/">',
+        "a < b",
+        "<unbekannt>",
+        '<a href="http://x/">hier</a>',
+        "Müller & Söhne </para>",
+    ]
+
+    @pytest.mark.parametrize("text", BOESE)
+    def test_notiz(self, bearbeiter, paket, text):
+        b = buchung(bearbeiter, paket, 3, 9, 120)
+        b.notiz = text
+        b.save()
+        assert zeitnachweis.erzeugen(date(2026, 9, 1), bearbeiter)[:5] == b"%PDF-"
+
+    @pytest.mark.parametrize("text", BOESE)
+    def test_titel_und_name(self, bearbeiter, admin_nutzer, paket, text):
+        paket.titel = text
+        paket.save()
+        paket.phase.projekt.titel = text
+        paket.phase.projekt.save()
+        bearbeiter.name = text
+        bearbeiter.save()
+        buchung(bearbeiter, paket, 3, 9, 120)
+        # Einzeln (Name in der Unterzeile) und fürs Team (Name als Überschrift).
+        assert zeitnachweis.erzeugen(date(2026, 9, 1), bearbeiter)[:5] == b"%PDF-"
+        assert zeitnachweis.erzeugen(date(2026, 9, 1))[:5] == b"%PDF-"
+
+    def test_ein_bild_in_der_notiz_wird_nicht_geholt(self, bearbeiter, paket):
+        """Nicht nur „kein Absturz": Der Server fragt die Adresse gar nicht an."""
+        from unittest import mock
+
+        b = buchung(bearbeiter, paket, 3, 9, 120)
+        b.notiz = '<img src="http://intern.invalid/x.png" width="10" height="10"/>'
+        b.save()
+        with mock.patch("reportlab.lib.utils.rlUrlRead", side_effect=AssertionError("geholt")), \
+                mock.patch("reportlab.lib.utils.open_for_read", side_effect=AssertionError("geholt")):
+            assert zeitnachweis.erzeugen(date(2026, 9, 1), bearbeiter)[:5] == b"%PDF-"
+
+    def test_der_text_bleibt_woertlich(self):
+        """Escapen heißt nicht verschlucken: `<b>` kommt als Zeichenfolge an."""
+        from reportlab.lib.styles import getSampleStyleSheet
+        from reportlab.platypus import Paragraph
+
+        absatz = Paragraph(zeitnachweis._x("a <b> & c"), getSampleStyleSheet()["Normal"])
+        assert absatz.getPlainText() == "a <b> & c"

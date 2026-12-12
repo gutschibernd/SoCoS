@@ -77,6 +77,21 @@ Accept-Kopf mit langen Parametern hielt einen Worker sekundenlang fest —
   Test meldet, wenn der erste je fehlt.
 - Wirksam am Server erst mit dem nächsten Bau des Abbilds (Deploy).
 
+### PDF: getippter Text geht nie roh in einen `Paragraph`
+
+reportlab liest dort Auszeichnung (`<b>`, `<a>`, `<img>`). Der Zeitnachweis
+gab Notiz, Projekt- und Pakettitel und Personennamen ungeprüft hinein: Ein
+einzelnes `<` in einer Notiz ließ den Nachweis des **ganzen Teams** mit 500
+scheitern, `<img src=…>` ließ den Server die Adresse abrufen.
+
+- `_x` in `zeitnachweis.py`, wie in `antragsuebersicht.py`; die anderen drei
+  Erzeuger (Designentscheidung, Antragsübersicht, Ausschreibung) waren beim
+  Durchsehen aller `Paragraph(`-Stellen schon sauber.
+- **Regel:** Wer einen neuen PDF-Erzeuger baut, escapt jeden Wert aus der
+  Datenbank; Auszeichnung kommt nur aus dem Code.
+- Nicht gesetzt: `rl_config.trustedHosts` (Vorschlag des Berichts als zweite
+  Schicht) — mit dem Escapen erreicht kein getippter Text mehr den Bildlader.
+
 ---
 
 ## 2026-12-07 — Kopie außer Haus: alle zwei Stunden, nach hinten ausgedünnt (kein Schema)

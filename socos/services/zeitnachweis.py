@@ -15,6 +15,7 @@ statt sie stillschweigend wegzulassen.
 """
 
 from io import BytesIO
+from xml.sax.saxutils import escape
 
 from django.utils import timezone
 from reportlab.lib import colors
@@ -70,6 +71,19 @@ def _stile():
         "fuss": ParagraphStyle("fuss", parent=grund["Normal"], fontName="Helvetica",
                                fontSize=8, leading=11, textColor=LEISE),
     }
+
+
+def _x(text):
+    """
+    Text aus der Datenbank, bevor er in einen `Paragraph` geht.
+
+    reportlab liest dort eine kleine Auszeichnungssprache (`<b>`, `<font>`,
+    `<a>`, `<img>`). Eine Notiz mit einem einzelnen `<` ließ das PDF des
+    **ganzen Teams** mit einem Parserfehler scheitern, und `<img src=…>` ließ
+    den Server die Adresse abrufen (Audit 2026-12). Dieselbe Funktion wie in
+    antragsuebersicht.py — jeder Wert, den jemand getippt hat, geht hier durch.
+    """
+    return escape(str(text))
 
 
 def monatstitel(monat):
@@ -136,12 +150,12 @@ def _tabelle(buchungen):
         zeilen.append([
             Paragraph(f"{start:%d.%m.}", stile["zelle"]),
             Paragraph(
-                f"{b.paket.phase.projekt.titel} · {b.paket.titel}", stile["zelle"]
+                _x(f"{b.paket.phase.projekt.titel} · {b.paket.titel}"), stile["zelle"]
             ),
             Paragraph(f"{start:%H:%M}", stile["zahl"]),
             Paragraph(f"{ende:%H:%M}" if ende else "läuft", stile["zahl"]),
             Paragraph(zeitdienst.als_dauer(sekunden), stile["zahl"]),
-            Paragraph(b.notiz or "—", stile["zelle"]),
+            Paragraph(_x(b.notiz or "—"), stile["zelle"]),
         ])
 
     zeilen.append([
@@ -201,7 +215,7 @@ def erzeugen(monat, person=None):
         Paragraph("Zeitnachweis", stile["titel"]),
         Paragraph(
             f"{monatstitel(monat)} · {von:%d.%m.%Y} bis {bis:%d.%m.%Y}"
-            + (f" · {person.name}" if person else " · gesamtes Team"),
+            + (f" · {_x(person.name)}" if person else " · gesamtes Team"),
             stile["unter"],
         ),
         Spacer(1, 8 * mm),
@@ -216,7 +230,7 @@ def erzeugen(monat, person=None):
             person=p, ist_entwurf=True, start__date__gte=von, start__date__lte=bis
         ).count()
 
-        block = [Paragraph(p.name, stile["person"]), Spacer(1, 2 * mm)]
+        block = [Paragraph(_x(p.name), stile["person"]), Spacer(1, 2 * mm)]
 
         if not buchungen:
             block.append(Paragraph("Keine Buchungen in diesem Monat.", stile["unter"]))
