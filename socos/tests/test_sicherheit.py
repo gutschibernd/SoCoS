@@ -127,6 +127,37 @@ def test_caddy_begrenzt_anfragen_ausser_beim_einspielen():
     assert ANHANG_HOECHSTENS < grenze * 1000 * 1000 < ANHANG_HOECHSTENS + 1024 * 1024
 
 
+def test_caddy_reicht_fremden_stacks_keine_socos_cookies():
+    """
+    Was unter einem Pfad dieses Hosts an einen **anderen** Stack geht, liegt im
+    selben Ursprung: Der Browser schickt `sessionid` und `csrftoken` mit. Jeder
+    solche Block muss die Cookies in beide Richtungen abschneiden — sonst liest
+    der Nachbar die Sitzungen aller, die seine Seite öffnen (Audit 2026-12).
+
+    Geprüft wird jeder `reverse_proxy` im Auftritt von SoCoS, der nicht auf
+    `socos:8000` zeigt — nicht nur der Monitor, damit der nächste Untermieter
+    von selbst darunterfällt.
+    """
+    import re
+
+    from django.conf import settings
+
+    caddy = (settings.WURZEL / "betrieb" / "Caddyfile").read_text(encoding="utf-8")
+    ohne_kommentare = "\n".join(z for z in caddy.splitlines() if not z.lstrip().startswith("#"))
+    # Nur der Auftritt von SoCoS: Andere Hosts haben andere Cookies.
+    auftritt = ohne_kommentare.split("\nassistent.test.sopharmis.com", 1)[0]
+    assert auftritt.lstrip().startswith("socos.test.sopharmis.com")
+
+    ziele = re.findall(r"reverse_proxy\s+(\S+)([^\n]*)\n((?:\t\t\t[^\n]*\n)*)", auftritt)
+    fremde = [(ziel, rest, block) for ziel, rest, block in ziele if ziel != "socos:8000"]
+    assert fremde, "Kein fremder Stack mehr — dann kann dieser Test weg."
+    for ziel, rest, block in fremde:
+        assert rest.strip() == "{", f"{ziel}: reverse_proxy ohne Block, Cookies gehen durch."
+        zeilen = [z.strip() for z in block.splitlines()]
+        assert "header_up -Cookie" in zeilen, f"{ziel} bekommt die SoCoS-Cookies."
+        assert "header_down -Set-Cookie" in zeilen, f"{ziel} kann Cookies für SoCoS setzen."
+
+
 # --- Audit 2026-12: die Login-Adresse im Konsolenbefehl des Admins -----------
 #
 # Die Adresse steht in dem Befehl, den die Nutzerverwaltung zum Einfügen in die

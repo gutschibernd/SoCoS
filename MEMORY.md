@@ -40,6 +40,28 @@ seiner Shell **am Host**, außerhalb des Containers.
   zu sperren (Vorschlag des Berichts) wäre ein geänderter Arbeitsablauf und
   Bernds Entscheidung.
 
+### Der AMS-Monitor sieht keine SoCoS-Cookies mehr — getrennt ist er damit nicht
+
+`/ams-monitor/*` geht am selben Host an einen fremden Stack
+(`betrieb/Caddyfile`, Provisorium). Der Browser schickte ihm `sessionid` und
+`csrftoken` mit; wer den Monitor kontrolliert, hätte Sitzungen mitgelesen.
+
+- **Jetzt:** `header_up -Cookie` und `header_down -Set-Cookie` im Block. Der
+  Monitor braucht keine Cookies (HTTP Basic für die Seite, Bearer-Token fürs
+  Gerät; nachgesehen in `sopharmis-ams/production/fernmonitor/monitor.py`).
+  Der Test prüft **jeden** `reverse_proxy` im Auftritt von SoCoS, der nicht
+  auf `socos:8000` zeigt — der nächste Untermieter fällt von selbst darunter.
+- **Was bleibt, und zwar grundsätzlich:** Skript, das der Monitor ausliefert,
+  läuft im Ursprung von SoCoS. Es kann `/api/…` mit den Cookies des
+  angemeldeten Nutzers aufrufen und das `csrftoken` lesen. Ein Proxy kann das
+  nicht verhindern; **die Trennung ist eine eigene Subdomain** (A-Record,
+  eigener Block im Caddyfile, Deploy). Offen, Bernds Entscheidung — siehe
+  Offene Punkte.
+- **Regel daraus:** Kein fremder Stack mehr unter einem Pfad dieses Hosts.
+  Der Assistent hat es richtig vorgemacht (eigene Subdomain).
+- Wirksam erst nach dem Neuerzeugen von Caddy am Server; lokal nicht mit
+  `caddy validate` geprüft (kein Caddy auf dem Laptop).
+
 ---
 
 ## 2026-12-07 — Kopie außer Haus: alle zwei Stunden, nach hinten ausgedünnt (kein Schema)
@@ -4788,4 +4810,8 @@ nicht überall gibt. Es gibt keinen Grund, das Risiko für nichts einzugehen.
 - [ ] Termine/Tasks: Modell festlegen, sobald Bernd die Liste gekürzt hat.
       **Events sind das nicht** — sie haben keine Uhrzeit und keine Erinnerung.
       Wer das später baut, soll sie nicht dafür umwidmen.
+- [ ] **AMS-Monitor auf eine eigene Subdomain** (oder weg, wenn Patient 0
+      durch ist). Solange er unter `/ams-monitor/` am SoCoS-Host hängt, läuft
+      sein Skript im Ursprung von SoCoS (Eintrag 2026-12-12). Braucht DNS und
+      Deploy — Bernd.
 - [ ] Datenimport bauen, sobald `daten/sopharmis-daten.json` bereinigt ist.

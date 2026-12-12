@@ -35,10 +35,29 @@ socos.test.sopharmis.com {
 	# PROVISORIUM: AMS-Fernmonitor fuer Patient 0 (Repo MVP-UI, fernmonitor/).
 	# Eigener Stack `ams-monitor` am proxy-netz; SoCoS weiss nichts davon.
 	# Ohne Subdomain, weil der Monitor in wenigen Monaten wieder wegkommt —
-	# dann diese vier Zeilen loeschen und Caddy neu erzeugen.
+	# dann diesen Block loeschen und Caddy neu erzeugen.
+	#
+	# Der Monitor liegt damit im selben Ursprung wie SoCoS, und der Browser
+	# schickt ihm ungefragt `sessionid` und `csrftoken` mit. Deshalb:
+	#
+	# `header_up -Cookie`      Der Monitor-Server bekommt keine SoCoS-Sitzung
+	#                          zu sehen. Er braucht keine Cookies — er meldet
+	#                          mit HTTP Basic an, das Geraet mit einem Token im
+	#                          Authorization-Kopf (monitor.py dort).
+	# `header_down -Set-Cookie` Er kann dem Browser auch keines fuer diesen
+	#                          Host setzen (etwa eine untergeschobene Sitzung).
+	#
+	# **Was das nicht loest:** Skript, das der Monitor ausliefert, laeuft
+	# weiter im Ursprung von SoCoS. Es kann `/api/…` mit den Cookies des
+	# angemeldeten Nutzers aufrufen und das csrftoken lesen. Dagegen hilft nur
+	# ein eigener Ursprung, also eine eigene Subdomain (DNS + Deploy) — offen,
+	# siehe MEMORY.md 2026-12-12. Festgehalten in socos/tests/test_sicherheit.py.
 	redir /ams-monitor /ams-monitor/
 	handle /ams-monitor/* {
-		reverse_proxy ams-monitor:8000
+		reverse_proxy ams-monitor:8000 {
+			header_up -Cookie
+			header_down -Set-Cookie
+		}
 	}
 
 	reverse_proxy socos:8000
