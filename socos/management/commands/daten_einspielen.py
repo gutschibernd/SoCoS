@@ -16,11 +16,13 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from django.contrib.auth.models import Group
+from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from socos import berechtigung
 from socos.models import (
+    EINFACHE_ADRESSE,
     Arbeitspaket,
     Nutzer,
     Paketstatus,
@@ -181,6 +183,16 @@ class Command(BaseCommand):
         for person in daten.get("team", []):
             if not person.get("email"):
                 fehler.append(f"Team „{person.get('name')}“: keine E-Mail-Adresse.")
+            else:
+                # Dieselbe Regel wie überall (socos/models.py). Hier schon
+                # geprüft, damit sie mit den anderen Fehlern der Datei
+                # gemeldet wird und nicht mitten im Einspielen abbricht.
+                try:
+                    EINFACHE_ADRESSE(person["email"].strip().lower())
+                except ValidationError as abgelehnt:
+                    fehler.append(
+                        f"Team „{person.get('name')}“: {' '.join(abgelehnt.messages)}"
+                    )
             if person.get("rolle") not in berechtigung.ALLE_ROLLEN:
                 fehler.append(
                     f"Team „{person.get('name')}“: rolle={person.get('rolle')!r} "

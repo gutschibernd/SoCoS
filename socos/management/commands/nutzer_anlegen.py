@@ -8,6 +8,7 @@ Beides überlebt die Sitzung.
 """
 
 from django.contrib.auth.models import Group
+from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 
 from socos import berechtigung
@@ -33,9 +34,14 @@ class Command(BaseCommand):
         if Nutzer.objects.filter(email=email).exists():
             raise CommandError(f"{email} gibt es schon.")
 
-        nutzer = Nutzer.objects.create_user(
-            email=email, name=optionen["name"], farbe=optionen["farbe"]
-        )
+        try:
+            nutzer = Nutzer.objects.create_user(
+                email=email, name=optionen["name"], farbe=optionen["farbe"]
+            )
+        except ValidationError as fehler:
+            # Die Regel selbst steht in socos/models.py (EINFACHE_ADRESSE);
+            # hier wird sie nur zu einer Meldung statt zu einem Traceback.
+            raise CommandError(f"{email}: {' '.join(fehler.messages)}") from fehler
         # Der Admin braucht den Django-Admin als Notzugang.
         if optionen["rolle"] == berechtigung.ADMIN:
             nutzer.is_staff = True

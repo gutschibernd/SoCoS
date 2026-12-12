@@ -7,6 +7,41 @@ betrifft.
 
 ---
 
+## 2026-12-12 — Security-Audit: was behoben ist und was offen bleibt
+
+Bericht außerhalb des Repositorys (`~/security-audit-skill/SoCoS/run-1/`,
+Stand `ba5c271`). Hier steht, was sich daraus an Regeln ergeben hat.
+
+### Die Login-Adresse: gequotet im Befehl, eng am Server (Migration `0073`)
+
+**Der Befund:** Der Passwort-Befehl aus der Nutzerverwaltung
+(`serverbefehl.ts`) hängte die Adresse ungequotet an. Ein Bearbeiter darf die
+eigene Adresse ändern, und Djangos `EmailValidator` lässt `| $ { } `` ` `` '`
+und quoted-strings mit `$(…)` zu. Fügte der Admin den Befehl ein, lief das in
+seiner Shell **am Host**, außerhalb des Containers.
+
+- **Beide Ebenen, nicht eine.** Im Frontend setzt `shellWort` jedes Argument
+  in einfache Quotes (`'` → `'\''`) und wirft Steuerzeichen weg — ein
+  eingefügter Zeilenumbruch wirkt im Terminal, bevor die Shell Quotes zählt.
+  Der Test fragt `/bin/sh` selbst, kein Muster. Am Server gilt
+  `EINFACHE_ADRESSE` (`socos/models.py`): Buchstaben, Ziffern, `. _ % + -`,
+  gewöhnlicher Hostname.
+- **Die Regel steht an einer Stelle, greift aber an zweien:** als Validator am
+  Feld (API für Profil und Admin, Django-Admin) und in `create_user` /
+  `create_superuser` (die Befehle `nutzer_anlegen`, `daten_einspielen` gehen
+  nicht über Formulare).
+- **Bewusst nicht erlaubt:** quoted-strings und Umlaut-Domains (nur als
+  Punycode). Drei Nutzer mit gewöhnlichen Adressen; kein Sonderfall zu stützen.
+- **Nicht abgedeckt, bewusst:** Das Einspielen einer Sicherung prüft Adressen
+  nicht — es ist dem Admin vorbehalten und spielt zurück, was da war. Deshalb
+  quotet das Frontend auch dann, wenn der Server längst prüft. Bestehende
+  Konten prüft die Migration nicht; lokal und in `daten/` verstößt keines.
+- **Die Adresse bleibt für den Nutzer selbst änderbar.** Sie für Nicht-Admins
+  zu sperren (Vorschlag des Berichts) wäre ein geänderter Arbeitsablauf und
+  Bernds Entscheidung.
+
+---
+
 ## 2026-12-07 — Kopie außer Haus: alle zwei Stunden, nach hinten ausgedünnt (kein Schema)
 
 **Bernd:** im Synology-Ordner „stupid viele" Sicherungen (152, 2,2 GB). Dicht
