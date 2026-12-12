@@ -267,3 +267,60 @@ def test_daten_einspielen_meldet_die_adresse_statt_abzubrechen(tmp_path):
     with pytest.raises(CommandError, match="Die Adresse darf nur"):
         call_command("daten_einspielen", datei=str(datei))
     assert not Nutzer.objects.filter(name="X").exists()
+
+
+# --- Audit 2026-12: zwei Lücken in djangorestframework 3.17.2 ----------------
+#
+# Behoben durch die Version in requirements.txt. Die Tests halten fest, dass
+# sie nicht mit einem versehentlichen Zurückdrehen wiederkommen.
+
+
+@pytest.mark.django_db
+def test_ein_charset_das_entpackt_wird_abgelehnt(client, leser):
+    """
+    `charset=bz2_codec` ist für Python ein „Zeichensatz": Der JSON-Parser
+    entpackte damit den Body, an jeder Größengrenze vorbei — 100 Byte wurden
+    zu 100 MB im Worker. Wer so etwas schickt, bekommt 400.
+    """
+    import bz2
+
+    from socos.models import Rueckmeldung
+
+    client.force_login(leser)
+    # Gültiges JSON, damit die Ablehnung am Zeichensatz liegt und nicht am
+    # Inhalt: Im Klartext geht genau dieser Body durch.
+    klartext = b'{"titel": "Entpackt"}'
+    assert client.generic(
+        "POST", "/api/rueckmeldungen/", klartext, content_type="application/json"
+    ).status_code == 201
+
+    # `generic`, nicht `post`: `post` würde den Body selbst in den genannten
+    # „Zeichensatz" umkodieren wollen.
+    antwort = client.generic(
+        "POST",
+        "/api/rueckmeldungen/",
+        bz2.compress(klartext),
+        content_type="application/json; charset=bz2_codec",
+    )
+    assert antwort.status_code == 400
+    assert Rueckmeldung.objects.count() == 1
+
+
+def test_ein_riesiger_accept_kopf_haelt_keinen_worker_fest(client):
+    """
+    Die Aushandlung des Formats läuft **vor** der Anmeldung. Ein Accept-Kopf
+    aus vielen langen Parametern kostete je Anfrage viele Sekunden — bei drei
+    Workern steht SoCoS mit einer Handvoll Anfragen still, ohne Konto.
+    """
+    import time
+
+    # Ein Parameter in Anführungszeichen voller Semikolons: Das Zerlegen war
+    # quadratisch in seiner Länge. Zwei davon kosteten mit 3.17.2 vier Sekunden.
+    teil = 'application/json;x="' + ";" * 60000 + '"'
+    kopf = ",".join([teil] * 2)
+    beginn = time.monotonic()
+    antwort = client.get("/api/ich/", HTTP_ACCEPT=kopf)
+    dauer = time.monotonic() - beginn
+    assert antwort.status_code in (400, 403, 406)
+    # Großzügig bemessen, damit ein langsamer Rechner den Test nicht kippt.
+    assert dauer < 1.0, f"{dauer:.1f} s für einen Accept-Kopf"

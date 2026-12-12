@@ -62,6 +62,21 @@ seiner Shell **am Host**, außerhalb des Containers.
 - Wirksam erst nach dem Neuerzeugen von Caddy am Server; lokal nicht mit
   `caddy validate` geprüft (kein Caddy auf dem Laptop).
 
+### djangorestframework 3.17.2 → 3.18.2, und kein eigener Parser daneben
+
+Zwei Lücken der alten Version: `Content-Type: …; charset=bz2_codec` ließ den
+JSON-Parser den Body entpacken, an Caddys 13 MB vorbei (angemeldet); ein
+Accept-Kopf mit langen Parametern hielt einen Worker sekundenlang fest —
+**vor** der Anmeldung, bei drei Workern genügt eine Handvoll Anfragen.
+
+- Behoben allein durch die neue Version. Zwei Tests in `test_sicherheit.py`
+  halten es fest; beide waren mit 3.17.2 rot (201 statt 400; 4 s statt
+  Millisekunden).
+- **Kein eigener Parser, der nur utf-8 zulässt** — erwogen und gelassen: Er
+  wäre ein zweiter Mechanismus neben dem, den DRF jetzt selbst hat, und der
+  Test meldet, wenn der erste je fehlt.
+- Wirksam am Server erst mit dem nächsten Bau des Abbilds (Deploy).
+
 ---
 
 ## 2026-12-07 — Kopie außer Haus: alle zwei Stunden, nach hinten ausgedünnt (kein Schema)

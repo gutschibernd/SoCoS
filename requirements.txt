@@ -1,6 +1,6 @@
 # Anwendung
 Django==5.2.17
-djangorestframework==3.17.2
+djangorestframework==3.18.2
 psycopg[binary]==3.2.10
 django-environ==0.12.0
 whitenoise==6.9.0
